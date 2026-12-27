@@ -88,6 +88,9 @@ const BetaActivityShare = lazyPage(() => import('./beta-activity-share'));
 const ContactPage = lazyPage(() => import('./contact').then(module => ({ default: module.ContactPage })));
 const Music = lazyPage(() => import('./music').then(module => ({ default: module.Music })));
 const MusicEntryPage = lazyPage(() => import('./music-entry').then(module => ({ default: module.MusicEntryPage })));
+const BetaMusicFields=lazyPage(()=>import('./beta-music-tools').then(module=>({default:module.BetaMusicFields})));
+const BetaMusicContact=lazyPage(()=>import('./beta-music-tools').then(module=>({default:module.BetaMusicContact})));
+const BetaMusicShare=lazyPage(()=>import('./beta-music-tools').then(module=>({default:module.BetaMusicShare})));
 const MusicSharePage = lazyPage(() => import('./music-share').then(module => ({ default: module.MusicSharePage })));
 const MusicTrendPage = lazyPage(() => import('./music-trend').then(module => ({ default: module.MusicTrendPage })));
 const MusicShoutsPage = lazyPage(() => import('./music-shouts').then(module => ({ default: module.MusicShoutsPage })));
@@ -163,6 +166,9 @@ function createAppRouter() { const pages = [
   { path: 'beta/me/payment-codes', element: <BetaPaymentCodes /> },
   { path: 'beta/me/songs', element: <BetaPersonalSongs /> },
   { path: 'beta/me', element: <BetaPersonal /> },
+  { path: 'beta/me/music/details', element:<BetaMusicFields/> },
+  { path: 'beta/me/music/contact', element:<BetaMusicContact/> },
+  { path: 'beta/me/music/share', element:<BetaMusicShare/> },
   { path: 'beta/me/music', element: <BetaMyMusic /> },
   { path: 'beta/me/anime', element: <BetaMyAnime /> },
   { path: 'beta/me/profile', element: <BetaAccountProfile /> },

@@ -69,7 +69,7 @@ test('Beta and old editor share the same durable draft across navigation', async
   await page.getByRole('button', { name: '恢復本機原稿', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'YOASOBI喜歡程度' })).toContainText('聽過一些');
   await page.getByRole('button', { name: '更多成分功能' }).click(); await page.getByRole('menuitem', { name: /^分享成分/ }).click();
-  await page.getByRole('button', { name: '保留原稿並離開', exact: true }).click(); await expect(page).toHaveURL(/\/me\/music\/share$/);
+  await page.getByRole('button', { name: '保留原稿並離開', exact: true }).click(); await expect(page).toHaveURL(origin+'/beta/me/music/share');
   await page.goto('/me/music');
   await page.getByRole('button', { name: '恢復本機原稿', exact: true }).click();
   await expectOption(page, 'YOASOBI喜歡程度', '2');

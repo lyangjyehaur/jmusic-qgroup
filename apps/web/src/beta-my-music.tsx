@@ -19,7 +19,7 @@ import { musicLevels } from './music-levels';
 import { useMusicSearch } from './music-search';
 import { MusicTranslation } from './music-name-display';
 import { betaLoginLink } from './beta-navigation';
-import { betaMe, betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';
+import { betaMe, betaMyMusic, betaMusicFields, betaMusicContact, betaMusicShare, betaPersonalReturn } from './beta-personal-navigation';
 import { useContext } from 'react';
 import './beta-personal.css';
 import { useBetaListPosition } from './beta-list-navigation';
@@ -27,11 +27,11 @@ import { useBetaListPosition } from './beta-list-navigation';
 type Member = Extract<Viewer, { authenticated: true }>;
 function Tools({ disabled }: { disabled: boolean }) {
   const container = useContext(BetaSurface);
-  const links = [['分享成分', '/me/music/share'], ['成分資料', '/me/music/details'], ['我的詞條', '/me/music/entries'],
-    ['聯絡 QQ', '/me/music/contact'], ['找回成分', '/me/music/recover'], ['音樂詞庫', '/music']] as const;
-  return <Menu.Root><Menu.Trigger className="quiet circle" aria-label="更多成分功能" disabled={disabled}><MoreHorizontal className="icon"/></Menu.Trigger>
+  const links = [['分享成分', betaMusicShare], ['成分資料', betaMusicFields], ['我的詞條', '/me/music/entries'],
+    ['聯絡 QQ', betaMusicContact], ['找回成分', '/me/music/recover'], ['音樂詞庫', '/music']] as const;
+  return <Menu.Root><Menu.Trigger id="beta-music-tools-trigger" className="quiet circle" aria-label="更多成分功能" disabled={disabled}><MoreHorizontal className="icon"/></Menu.Trigger>
     <Menu.Portal container={container}><Menu.Positioner className="beta-positioner" sideOffset={8} align="end" collisionPadding={12}>
-      <Menu.Popup className="beta-account-popup">{links.map(([label, to]) => <Menu.Item key={to} render={<Link to={to}/> }>{label}<small>舊版</small></Menu.Item>)}</Menu.Popup>
+      <Menu.Popup className="beta-account-popup">{links.map(([label, to]) => <Menu.Item key={to} render={<Link to={to} data-return-focus="beta-music-tools-trigger" state={to.startsWith('/beta/')?{betaFrom:betaMyMusic}:undefined}/> }>{label}{!to.startsWith('/beta/')&&<small>舊版</small>}</Menu.Item>)}</Menu.Popup>
     </Menu.Positioner></Menu.Portal>
   </Menu.Root>;
 }

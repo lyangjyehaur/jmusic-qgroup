@@ -35,7 +35,7 @@ function Loader({ viewer }: { viewer: Member }) {
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-fields', viewer.musicEpoch], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/music/fields', {}), refetchOnWindowFocus: false });
   return query.isPending ? <LoadingNotice>正在讀取成分資料…</LoadingNotice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <Editor viewer={viewer} initial={query.data} />;
 }
-function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
+export function useMusicFields({ viewer, initial }: { viewer: Member; initial: Fields }) {
   const client = useQueryClient(); const storageKey = 'qgroup:rebuild:music:fields:v1:' + viewer.scope + ':' + viewer.musicEpoch + ':' + initial.profileId;
   const [saved, setSaved] = useState(initial), [message, setMessage] = useOperationMessage(), [comparison, setComparison] = useState(false);
   const isDirty=(value:DraftValue)=>!sameDraftValue({...valueOf(value),revision:0},{...valueOf(draftFor(saved,viewer.musicEpoch)),revision:0});
@@ -46,15 +46,15 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
   useEffect(()=>setComparison(false),[record.epoch]);
   function edit(patch: Partial<DraftValue>) { record.change({ ...draft, ...patch }); setMessage(''); }
   async function save() {
-    if (busy || unavailable) return;
-    const input = SaveMusicFields.safeParse(valueOf(draft)); if (!input.success) { setMessage(uiText("請檢查欄位內容。"), 'error'); return; }
+    if (busy || unavailable) return false;
+    const input = SaveMusicFields.safeParse(valueOf(draft)); if (!input.success) { setMessage(uiText("請檢查欄位內容。"), 'error'); return false; }
     const operation = draft.pending ?? { key: crypto.randomUUID(), input: input.data }; const pending = { ...draft, pending: operation };
-    if(!begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}
+    if(!begin())return false;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return false;}
     setDraft(pending);setMessage('');let accepted=false;
     try {
       const result = await authHttp(viewer).requestContract('PUT /api/v2/me/music/fields', { body: operation.input, requestId: operation.key, requestScope: viewer.scope }); accepted = true;
       const latest = await scopedHttp(viewer).requestContract('GET /api/v2/me/music/fields', {});
-      const next = draftFor(latest, viewer.musicEpoch);if(!active.current)return;if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage'); setDraft(next); setSaved(latest); setComparison(false);
+      const next = draftFor(latest, viewer.musicEpoch);if(!active.current)return false;if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage'); setDraft(next); setSaved(latest); setComparison(false);
       client.setQueryData(['private', viewer.scope, 'music-fields', viewer.musicEpoch], latest);
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'member-music'] });
@@ -66,10 +66,12 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-entry-members'] });
       void client.invalidateQueries({ queryKey: ['music-catalog'] }); refreshProfileName(client, viewer.scope);
       setMessage(result.revision === latest.revision ? uiText("成分資料已保存。") : uiText("已保存，資料已再次變更；請核對目前內容。"), result.revision === latest.revision ? 'success' : 'info');
+      return true;
     } catch (error) {
-      if(!active.current)return;
+      if(!active.current)return false;
       if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) { const next={...pending,pending:undefined};if(await persist(next))setDraft(next); setMessage(errorText(error), 'error'); }
       else reportOperationFailure(setMessage, error, accepted, uiText('重試保存資料'));
+      return false;
     } finally { if(active.current)setBusy(false); }
   }
   async function rebase() {
@@ -80,6 +82,10 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
       const next = { ...draft, revision: latest.revision }; if(!active.current||!await persist(next))return;setDraft(next); setSaved(latest); setComparison(true); setMessage(uiText("已取得目前資料；輸入仍保留，請核對後再保存。"));
     } catch (error) { if(active.current)setMessage(error instanceof Error ? errorText(error) : uiText("讀取失敗"), 'error'); } finally { if(active.current)setBusy(false); }
   }
+  return {saved, message, comparison, record, draft, dirty, locked, busy, unavailable, edit, save, rebase};
+}
+function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
+  const {saved, message, comparison, record, draft, dirty, locked, busy, unavailable, edit, save, rebase} = useMusicFields({viewer,initial});
   return <>
     {comparison && <Surface aria-label="目前已保存的成分資料"><h2>目前已保存的成分資料</h2><dl><dt>成分稱呼</dt><dd>{saved.name}</dd><dt>性別</dt><dd>{saved.gender === 'female' ? '女' : saved.gender === 'male' ? '男' : saved.gender || '不填'} · {saved.genderPublic ? '公開' : '不公開'}</dd><dt>私人留言</dt><dd>{saved.note || '未填寫'}</dd></dl></Surface>}
     <div className="settings-grid music-profile-settings"><section className="form-section"><div className="section-heading"><div><h2>我的 QQ</h2></div></div><MusicQQPrompt viewer={viewer} showNumber/><div className="settings-navigation"><Link to="/me/music/contact">聯絡 QQ</Link></div></section><Surface className="form-section"><div className="section-heading"><span>資料</span><div><h2>資料與可見性</h2></div></div><form className="form-layout" onSubmit={event => { event.preventDefault(); void save(); }}>
