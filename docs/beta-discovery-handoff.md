@@ -8,6 +8,8 @@
 
 2026-12-27 接續補全的 [成分資料、聯絡 QQ 與分享](beta-music-tools-development.md) 使用 Beta 同頁編輯與按需展開；帳號與 QQ 綁定、找回成分暫緩。這批仍為本機開發，沒有部署。
 
+2026-12-27 的 [番劇歌曲與相關作品](beta-anime-browse-development.md) 接續歌曲搜尋、用途篩選及作品導航；條件、展開與返回位置保留在原流程。這批僅本機開發，尚未部署。
+
 ## 接手位置
 
 - 本機工作樹位於 `/Users/danersaka/Projects/qgroup/.rebuild-data/beta-personal-20261220`，分支為 `codex/beta-unified-20261222`。範本提交為 `5aa5e13462a292ab1a4fc2ec7d150b9109b14d60`，本文件在其後。接手時保留後續提交和其他人的修改，先用 `git merge-base --is-ancestor 5aa5e13462a292ab1a4fc2ec7d150b9109b14d60 HEAD` 核對。主目錄的其他分支沒有這份範本。
@@ -35,8 +37,8 @@
 | 路由 | 實作 | 保留入口 |
 | --- | --- | --- |
 | `/beta/interests/music/:id` | `beta-music-entry.tsx`，詞條名稱、譯名、別名、同樣喜歡的成員，返回原搜尋列 | 我的成分沿用 `BetaMyMusic` 的保存控制器 |
-| `/beta/interests/anime/:id` | `beta-anime-entry.tsx`，海報、觀看狀態、喜好和集數；沿用既有草稿格式與保存請求 | 我的番劇進 `/beta/me/anime`；完整歌曲、作品關係及編輯操作標示「舊版」 |
-| `/beta/me/anime` | `beta-my-anime.tsx`，個人紀錄搜尋、狀態、排序、分批顯示與分享 | 新舊原稿共用；完整歌曲與編輯仍使用原頁 |
+| `/beta/interests/anime/:id` | `beta-anime-entry.tsx`，海報、觀看狀態、喜好和集數；歌曲搜尋、用途篩選與會唱標記；相關作品導航；沿用既有草稿格式與保存請求 | 我的番劇進 `/beta/me/anime`；番劇與歌曲編輯仍標示「舊版」 |
+| `/beta/me/anime` | `beta-my-anime.tsx`，個人紀錄搜尋、狀態、排序、分批顯示與分享 | 新舊原稿共用；歌曲閱讀進 Beta 詳情，編輯仍使用原頁 |
 | `/beta/people/:id` | `beta-person.tsx`，共同喜好、雙方程度與展開比較 | 保留原有聯絡與留言可見範圍 |
 
 同好新增全清單搜尋與每批 24 位；`q`、`sort`、`take` 保留在網址。所有新詳情使用 `state.betaFrom` 和本模組白名單，直接進入時返回自己的列表。新版來源和驗證索引保存在主目錄私人 `artifacts/private/beta-discovery-details-20261222`。前端只有建置並重新啟動預覽後才會更新。
