@@ -72,6 +72,10 @@ function legacyPendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>,
       label=uiText("資料刪除");to='/me/privacy';standalone=true;
     }else if(key===root+'notifications-read:v1:'+scope){continue;/* Recovered directly in the inbox. */}
     else if(new RegExp('^qgroup:rebuild:admin-policy:v1:'+scope+':[a-f0-9]{64}:(nameRegistrationAllowed|musicAccessRequired)$').test(key)){label=uiText('群設定');to=key.endsWith(':musicAccessRequired')?'/admin/music-access':'/admin/registration';adminScope=key.split(':')[5]!;}
+    else if(new RegExp('^qgroup:rebuild:activity-planning:v1:'+scope+':(?:new|plan-[a-f0-9]{16})$').test(key)){
+      const id=key.split(':').at(-1)!;
+      label=uiText('活動籌備');to='/beta/activities/'+id+(id==='new'?'?plan=interest':'');
+    }
     else if(key===root+'music:v1:'+scope){label=uiText("成分選擇");to='/me/music';}
     else if(key===root+'account-profile:v1:'+scope){label=uiText("帳號稱呼");to='/me/profile';}
     else if(key===root+'payment-codes:v1:'+scope){label=uiText("我的收款碼");to='/me/payment-codes';}
@@ -110,7 +114,7 @@ function legacyPendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>,
       if(key.startsWith(root+'admin-policy:')||key.startsWith(root+'admin-user:')&&key.endsWith(':members')){rows.push({id:key,label,to,damaged:false,requestKey:uuid.parse(data.key),...adminScope?{adminScope}:{}});continue;}
       if(standalone){rows.push({id:key,label,to,damaged:!('input' in data)&&!uuid.safeParse(data.requestId).success});continue;}
       if(pending===undefined&&data.requestKey===undefined)continue;
-      if(pending!==undefined&&(!pending||typeof pending!=='object'||!('input' in pending)))throw Error('pending');
+      if(pending!==undefined&&(!pending||typeof pending!=='object'||!('input' in pending)&&!(key.startsWith(root+'activity-planning:')&&'command' in pending)))throw Error('pending');
       const requestKey=uuid.parse(pending&&typeof pending==='object'?'key' in pending?pending.key:undefined:data.requestKey);
       rows.push({id:key,label,to,damaged:false,requestKey,...adminScope?{adminScope}:{}});
     }catch{rows.push({id:key,label,to,damaged:true});}

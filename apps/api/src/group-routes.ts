@@ -1,4 +1,5 @@
 import {registerGroupOnboarding} from './group-onboarding';
+import {registerPlanning} from './group-planning-routes';
 import {registerGroupInbox} from './group-inbox';
 import {registerGroupActivityHistory} from './group-activity-history';
 import {registerGroupSearch} from './group-search';
@@ -68,6 +69,7 @@ export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,securit
  registerGroupOnboarding(app,db,security,now,options.botEnabledDefault);
  registerGroupSearch(app,db,security,now);
  registerGroupInbox(app,db,security,now);
+ registerPlanning(app,db,security,now,originalAdministration,options.qqProfileClientId,admission);
  registerGroupActivityHistory(app,db,security);
  registerGroupMusicClaims(app,db,security,services?.musicClaims??createGroupMusicClaims(db,now,security));
  registerGroupAdminMusic(app,db,security,now);

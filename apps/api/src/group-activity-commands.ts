@@ -43,12 +43,15 @@ function signUpOwner(db: DB, context: GroupContext, id: string, stamp: string) {
 }
 
 export function createGroupActivity(db: DB, context: GroupContext, input: z.infer<typeof CreateActivityDraft>, time: Date,
-  defaults: ActivityBotDefaults = {}, hookError: (id: string) => void = () => {}) {
+  defaults: ActivityBotDefaults = {}, hookError: (id: string) => void = () => {}, planningId?:string) {
   return withGroupTransaction(db, context, () => {
     if (context.authority !== 'member') throw withApiError(new DomainError('ACTIVITY_PERMISSION', '需要本群資格才能建立活動', 403));
     const user = groupActivityActor(db, context), lifecycle = input.publish ? 'scheduled' : 'draft';
-    const { values: v } = prepareActivityCreation(input.publish ? { ...input.values, joinOwner: true } : input.values, time, lifecycle);
-    const id = newId(), stamp = legacyStamp(time);
+    // A planning round carries no registration or fee consent, including the organizer's.
+    if(planningId && (!input.publish || !db.prepare('SELECT 1 FROM activity_plans WHERE group_id=? AND id=? AND owner_id=? AND event_id IS NULL').get(context.groupId,planningId,user.id)))
+      throw withApiError(new DomainError('ACTIVITY_PERMISSION','沒有這項活動管理權限',403));
+    const { values: v } = prepareActivityCreation(input.publish ? { ...input.values, joinOwner: !planningId } : input.values, time, lifecycle);
+    const id = planningId ?? newId(), stamp = legacyStamp(time);
     db.prepare(`INSERT INTO events(group_id,id,owner_id,title,category,location,starts_at,deadline,capacity,description,duration_hours,created_at,
       withdrawal_deadline,visibility,invite_token,lifecycle,registration_open,status,timezone,minimum_participants,fee_policy,draft_join_owner,bot_enabled)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(context.groupId, id, user.id, v.title, v.category, v.location, v.startsAt, v.deadline,
