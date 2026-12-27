@@ -6,6 +6,8 @@
 
 2026-12-27 的本機補全見 [興趣與同好補全](beta-discovery-completion-development.md)：QQ 查詢／比較、番劇同好、音樂分類篩選、年份排序、完整歌曲及會唱標記、詞條直接選取與資料不足提示。這批尚未部署；以下固定預覽位置與發布來源描述各自的歷史階段，不代表本輪已上線。
 
+2026-12-27 接續補全的 [成分資料、聯絡 QQ 與分享](beta-music-tools-development.md) 使用 Beta 同頁編輯與按需展開；帳號與 QQ 綁定、找回成分暫緩。這批仍為本機開發，沒有部署。
+
 ## 接手位置
 
 - 本機工作樹位於 `/Users/danersaka/Projects/qgroup/.rebuild-data/beta-personal-20261220`，分支為 `codex/beta-unified-20261222`。範本提交為 `5aa5e13462a292ab1a4fc2ec7d150b9109b14d60`，本文件在其後。接手時保留後續提交和其他人的修改，先用 `git merge-base --is-ancestor 5aa5e13462a292ab1a4fc2ec7d150b9109b14d60 HEAD` 核對。主目錄的其他分支沒有這份範本。
