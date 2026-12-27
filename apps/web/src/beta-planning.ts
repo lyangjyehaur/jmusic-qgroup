@@ -11,7 +11,7 @@ export type Result=Plan['history'][number];
 export type Mode=Plan['round']['mode']|'formal';
 export type Command=z.infer<typeof PlanningCommand>;
 export const zone='Asia/Shanghai';
-export const labels={interest:uiText('意向統計'),poll:uiText('時間調查'),formal:uiText('正式報名')};
+export const labels={interest:uiText('活動調查'),poll:uiText('活動調查'),formal:uiText('正式報名')};
 export const modes=['formal','interest','poll'] as const;
 
 export const planKey=(viewer:Viewer)=>['private',viewer.scope,'activity-plans'];
@@ -30,7 +30,7 @@ type Option=Extract<Plan['round'],{mode:'poll'}>['slots'][number];
 export const datePoll=(r:Plan['round'])=>r.mode==='poll'&&!!r.slots[0]&&'day' in r.slots[0];
 export const optionDay=(o:Option)=>'day' in o?calendarLabel(o.day):dayText(o.start);
 export const optionLabel=(o:Option)=>optionDay(o)+('day' in o?'':' · '+clockText(o));
-export const count=(r:Result)=>r.count+(r.round.mode==='interest'?uiText(' 人有興趣'):uiText(' 人已回覆'));
+export const count=(r:Result)=>(r.count-r.unavailable)+uiText(' 人有興趣');
 export const dayText=(start:string)=>calendarLabel(wallDate(start).slice(0,10));
 export const clockText=({start,end}:{start:string;end:string})=>{
  const a=wallDate(start),b=wallDate(end);
@@ -53,7 +53,7 @@ export function initial(mode:Mode,plan?:Plan,index?:number):Draft{
  const chosen=r?.mode==='poll'&&index!==undefined?r.slots[index]:null;
  const first=newSlot(),time=chosen?'day' in chosen?{...newSlot(chosen.day),start:'',end:''}:{day:wallDate(chosen.start).slice(0,10),start:wallDate(chosen.start).slice(11,16),end:wallDate(chosen.end).slice(11,16),offset:'0'}:first;
  return {mode,title:r?.title??'',category:r?.category??'约K',location:r?.location??'',description:r?.description??'',
-  range:'',deadline:'',privateNames:r?.privateNames??true,dateOnly:true,slots:[],time,
+  range:r?.mode==='interest'?r.range:'',deadline:mode==='poll'&&r?.deadline&&!plan?.closed?wallDate(r.deadline,zone).slice(0,16):'',privateNames:r?.privateNames??true,dateOnly:r?.mode==='poll'?datePoll(r):true,slots:[],time,
   cap:'12',minimum:'0',fee:'',notify:true,revision:plan?.revision??0,dirty:false};
 }
 export function toggleDate(slots:Slot[],day:string){
@@ -70,7 +70,14 @@ export function preview(d:Draft,plan?:Plan):Command|string{
  if(!d.title.trim())return uiText('請填寫活動名稱。');
  if(d.mode==='formal'&&!d.location.trim())return uiText('請補上正式活動的地點。');
  if(d.mode==='formal'&&(!d.time.start||!d.time.end))return uiText('請補上開始和結束時間。');
- if(d.mode==='poll'&&d.slots.length<2)return d.dateOnly?uiText('請至少選擇兩個日期。'):uiText('請至少提供兩個候選時段。');
+ const append=d.mode==='poll'&&plan?.round.mode==='poll'?plan.round:null;
+ if(append){
+  if(!d.slots.length)return uiText('請新增至少一項。');
+  if(d.slots.length+append.slots.length>8)return uiText('候選日期或時段合計最多 8 項。');
+  if(d.dateOnly!==datePoll(append))return uiText('請沿用原調查的日期或時段格式。');
+ }
+ if(!plan&&d.mode==='poll'&&!d.slots.length)return preview({...d,mode:'interest'});
+ if(!append&&d.mode==='poll'&&d.slots.length<2)return d.dateOnly?uiText('請至少選擇兩個日期。'):uiText('請至少提供兩個候選時段。');
  const items=d.mode==='formal'?[d.time]:d.mode==='poll'?d.slots:[];
  const deadline=d.deadline?wallToISO(d.deadline,zone):'';
  if(deadline&&Date.parse(deadline)<=Date.now())return uiText('截止時間需要晚於現在。');
@@ -82,7 +89,12 @@ export function preview(d:Draft,plan?:Plan):Command|string{
   if(new Set(days).size!==days.length)return uiText('同一天有多個時段，請先移除重複日期。');
   if(days[0]!<=wallDate(Date.now(),zone).slice(0,10))return uiText('請選擇明天以後的日期。');
   if(d.deadline&&days[0]!<=d.deadline.slice(0,10))return uiText('回覆截止日須早於第一個候選日期。');
-  const round={...settings,mode:'poll' as const,slots:days.map(day=>({day}))};
+  const slots=days.map(day=>({day}));
+  if(append){
+   if(append.slots.some(o=>'day' in o&&days.includes(o.day)))return uiText('請勿重複選擇已有日期。');
+   return {action:'append',id:plan!.id,revision:d.revision,slots};
+  }
+  const round={...settings,mode:'poll' as const,slots};
   return plan?{action:'advance',...transition,round}:{action:'create',round};
  }
  const slots=items.map(interval);
@@ -98,6 +110,10 @@ export function preview(d:Draft,plan?:Plan):Command|string{
    withdrawalDeadline:null,joinOwner:false,botEnabled:false}};
  }
  if(d.mode==='interest')return {action:'create',round:{...settings,mode:'interest',range:d.range.trim()}};
+ if(append){
+  if(append.slots.some(o=>'start' in o&&slots.some(s=>o.start===s.start&&o.end===s.end)))return uiText('請勿重複選擇已有時段。');
+  return {action:'append',id:plan!.id,revision:d.revision,slots};
+ }
  const round={...settings,mode:'poll' as const,slots};
  return plan?{action:'advance',...transition,round}:{action:'create',round};
 }

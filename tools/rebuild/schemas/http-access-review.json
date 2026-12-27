@@ -399,9 +399,9 @@
     "apps/api/src/roster-access.ts": "eeb11752c2cdf9df547790737a92eefba06809dbf7dd491d3ec4484ad38de1a7",
     "apps/api/src/group-discovery-access.ts": "11b323e987c38628c389dade8b61b7795571ef3bf81b386a30080e66e20d9f87",
     "packages/contracts/src/discovery-query.ts": "2832a9092dc29cf469a3523dbe96a9fab0a6a17a92fb9c7a758ccf736c9b9048",
-    "apps/api/src/activity-plans.ts": "0465647522b61fab80615620193984bc747c8b174ad2e4e982a103d2f43aa4c8",
+    "apps/api/src/activity-plans.ts": "d6ba4d64aba1c9ca5afb7dd89d8c0af96c358b76cd3e0f614280dbbd1cc7a2e4",
     "apps/api/src/group-planning-routes.ts": "c98e5bfe0214e6fe6783fbf4b0f126d0666ae5aa81ca1ce5e37b66586b051591",
-    "packages/contracts/src/activity-plans.ts": "65bf5a4033214e8a48cdd1d8440112113719bb80b44989a3ba3d320a9cd9ad00",
+    "packages/contracts/src/activity-plans.ts": "7b2c7c14de3bdbbb85de032df31da27f0de041d1ee11efa9992068263e4e9190",
     "packages/database/src/activity-plans.ts": "f183d4c4621fec8dae26b3d5c18ac0a06fba85e29f30912e240db632fb0f6c3b"
   },
   "operations": [

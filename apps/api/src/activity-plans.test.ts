@@ -57,7 +57,7 @@ it('keeps the URL and private history, deduplicates notices, and never reserves 
  const news=(await call(undefined,'bob','me/notifications')).notifications.filter((n:{eventId:string})=>n.eventId===id);
  expect(news).toHaveLength(1);
  await call({ids:[news[0].id]},'bob','me/notifications/read');
- expect((await current()).count).toBe(0);
+ expect(await current('bob')).toMatchObject({count:1,undecided:1,mine:'interested',people:[],totals:[0,0]});
  await call({...pick,mode:'poll',choices:[0,1]},'bob');
  expect((await current()).totals).toEqual([1,1]);
  await call({...pick,mode:'poll',choices:[],ballot:1},'bob');
@@ -100,4 +100,35 @@ it('preserves date ballots without a synthetic start time and rejects duplicate 
  expect((await current()).totals).toEqual([1,1]);
  await call({action:'publish',id,revision:2,values,notify:false});
  expect((await current()).round.slots).toEqual(slots);
+});
+it('tracks one person across interest, multi-select, later dates and withdrawal',async()=>{
+ const {call}=await setup();
+ const slots=[{day:'2027-01-03'},{day:'2027-01-06'}];
+ const {id}=await call({action:'create',round:{...poll,slots}});
+ const current=async()=>(await call(undefined,'bob','activity-plans?id='+id)).plans[0];
+ const reply={action:'respond',mode:'poll',id,choices:'interested',ballot:0};
+ await call(reply,'bob');
+ expect(await current()).toMatchObject({count:1,undecided:1,mine:'interested',totals:[0,0]});
+ await call({...reply,choices:[0,1],ballot:1},'bob');
+ expect(await current()).toMatchObject({count:1,undecided:0,totals:[1,1]});
+ const append={action:'append',id,revision:3,slots:[{day:'2027-01-04'}]};
+ await call(append,'bob','activity-plans',group,403);
+ await call({...append,slots:[slots[0]]},'alice','activity-plans',group,400);
+ await call({...append,slots:poll.slots},'alice','activity-plans',group,400);
+ await call(append);
+ await call(append,'alice','activity-plans',group,409);
+ expect(await current()).toMatchObject({totals:[1,1,0],mine:[0,1],round:{slots:[...slots,...append.slots]}});
+ await call({...reply,choices:[],ballot:2},'bob');
+ expect(await current()).toMatchObject({count:1,unavailable:1,undecided:0,totals:[0,0,0]});
+ await call({...reply,choices:null,ballot:3},'bob');
+ expect(await current()).toMatchObject({count:0,mine:null});
+});
+it('does not bring back withdrawn interest or notify twice after dates are added',async()=>{
+ const {call}=await setup();
+ const {id}=await call({action:'create',round:interest});
+ await call({action:'respond',id,mode:'interest',choices:[0],ballot:0},'bob');
+ await call({action:'advance',id,revision:2,round:poll,notify:false});
+ await call({action:'respond',id,mode:'poll',choices:null,ballot:0},'bob');
+ expect((await call(undefined,'alice','activity-plans?id='+id)).plans[0]).toMatchObject({count:0,recipients:0});
+ expect((await call({action:'publish',id,revision:4,values,notify:true})).notified).toBe(0);
 });

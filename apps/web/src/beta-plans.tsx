@@ -22,18 +22,19 @@ import './beta-plans.css';
 export function PlanningCreate({viewer,children}:{viewer:Viewer;children:React.ReactNode}){
  const [params]=useSearchParams(),navigate=useNavigate(),location=useLocation(),ready=usePlans(viewer);
  const selected=params.get('plan');
+ const survey=selected==='survey'||selected==='interest'||selected==='poll';
  if(!viewer.authenticated||params.has('copyFrom'))return children;
  if(!ready.data?.pages[0]?.enabled){
-  if(selected==='interest'||selected==='poll')return ready.isPending?<LoadingNotice>正在讀取活動…</LoadingNotice>:
+  if(survey)return ready.isPending?<LoadingNotice>正在讀取活動…</LoadingNotice>:
    ready.error?<Failure error={ready.error} retry={()=>void ready.refetch()}/>:<p>目前尚未開放活動調查。</p>;
   return children;
  }
  function switchMode(mode:Mode){
   const next=new URLSearchParams(params);
-  if(mode==='formal')next.delete('plan');else next.set('plan',mode);
+  if(mode==='formal')next.delete('plan');else next.set('plan','survey');
   void navigate({search:next.toString()},{replace:true,state:location.state});
  }
- return selected==='interest'||selected==='poll'?<Workspace key={viewer.scope} viewer={viewer} mode={selected} switchMode={switchMode}/>:
+ return survey?<Workspace key={viewer.scope} viewer={viewer} mode={selected==='poll'?'poll':'interest'} switchMode={switchMode}/>:
   <><ModePicker value="formal" change={switchMode}/>{children}</>;
 }
 
@@ -76,8 +77,8 @@ function Workspace({viewer,plan:p,mode,switchMode}:{viewer:Viewer;plan?:Plan;mod
    if(!await form.persist(clean))return;
    form.replace(clean);setEditing(false);setNext(false);setConfirm(undefined);setLocal(undefined);
    const action=command.action;
-   form.setMessage(action==='respond'?(command.choices===null?uiText('已撤回回覆'):command.mode==='interest'?uiText('已記錄意向，尚未正式報名。'):uiText('已保存時間回覆，尚未正式報名。')):
-    action==='close'?uiText('調查已結束'):uiText('已發布')+(res.notified?' · '+uiText('已通知 ')+res.notified+uiText(' 人'):''),'success');
+   form.setMessage(action==='respond'?(command.choices===null?uiText('已撤回回覆'):command.mode==='interest'||command.choices==='interested'?uiText('已記錄興趣，尚未正式報名。'):uiText('已保存時間回覆，尚未正式報名。')):
+    action==='close'?uiText('調查已結束'):action==='append'?uiText('已新增候選'):uiText('已發布')+(res.notified?' · '+uiText('已通知 ')+res.notified+uiText(' 人'):''),'success');
    if(action==='publish')invalidateActivityLists(client,viewer.scope);
    await client.invalidateQueries({queryKey:planKey(viewer)});
    if(!p)setDestination(betaActivities+'/'+res.id);
@@ -115,35 +116,42 @@ function Workspace({viewer,plan:p,mode,switchMode}:{viewer:Viewer;plan?:Plan;mod
   <p role="status">上次提交結果尚未確認。重試會沿用原操作編號。</p>
   <BetaButton onClick={()=>void send(d.pending!.command)}>重試原操作</BetaButton></div>;
  if(editing||!p)return <>
-  {switchMode&&<ModePicker value={d.mode} change={m=>{if(m==='formal')switchMode(m);else edit({mode:m})}}/>}
-  {feedback}<PlanEditor key={d.mode} plan={p} draft={d} edit={edit} locked={locked} submit={send} cancel={leave}/>
+  {switchMode&&<ModePicker value={d.mode} change={switchMode}/>}
+  {feedback}<PlanEditor key={d.mode==='formal'?'formal':'survey'} plan={p} draft={d} edit={edit} locked={locked} submit={send} cancel={leave}/>
   {cancel&&discardDialog()}</>;
  const poll=p.round.mode==='poll',dates=datePoll(p.round),choice=local?local.choices:p.mine,answered=p.mine!==null;
  const dirty=JSON.stringify(choice)!==JSON.stringify(p.mine);
  function select(i:number){
-  const current=choice??[];
+  const current=Array.isArray(choice)?choice:[];
   const changed=i<0?[]:current.includes(i)?current.filter(j=>j!==i):[...current,i].sort();
   setLocal({choices:i>=0&&!changed.length||i<0&&choice?.length===0?null:changed,ballot:local?.ballot??p!.ballot});
  }
- const respond=(choices:number[]|null)=>send({action:'respond',id:p.id,mode:p.round.mode,ballot:local?.ballot??p.ballot,choices});
+ const respond=(choices:Plan['mine'])=>send({action:'respond',id:p.id,mode:p.round.mode,ballot:local?.ballot??p.ballot,choices});
+ const interestOnly=p.mine==='interested';
+ const picked=Array.isArray(choice);
  const manager=p.organizer,canReply=!p.closed&&(!manager||replying);
  return <>{feedback}<div className="beta-detail plan-detail"><div className="beta-info-column"><PlanSummary plan={p}/></div>
   <aside className="side"><section className="sheet plan-panel">
    {manager&&<div className="plan-admin">
     <div className="row"><h2>{p.closed?'調查已結束':count(p)}</h2>
      {!p.closed&&<BetaButton variant="quiet" aria-pressed={replying} onClick={()=>setReplying(!replying)}>{replying?'查看統計':answered?'修改我的回覆':'我也要回覆'}</BetaButton>}</div>
-    <BetaButton disabled={locked} onClick={()=>setNext(true)}>{poll?dates?'選定日期並補時間':'選定時間並開放報名':'安排下一階段'}<ArrowRight className="icon"/></BetaButton>
-    {!p.closed&&<BetaButton variant="secondary" disabled={locked} onClick={()=>setConfirm('close')}>結束調查</BetaButton>}
+    <BetaButton disabled={locked} onClick={()=>poll?setNext(true):start('formal')}>{poll?dates?'選定日期並補時間':'選定時間並開放報名':'開放正式報名'}<ArrowRight className="icon"/></BetaButton>
+    <div className="row">
+     {(p.round.mode==='interest'||(!p.closed&&p.round.slots.length<8))&&<BetaButton variant="quiet" disabled={locked} onClick={()=>start('poll')}><CalendarClock className="icon"/>{poll&&!dates?'補充候選時段':'補充候選日期'}</BetaButton>}
+    {!p.closed&&<BetaButton variant="quiet" disabled={locked} onClick={()=>setConfirm('close')}>結束調查</BetaButton>}
+    </div>
    </div>}
    {!manager&&p.closed&&<h2>調查已結束</h2>}
-   {poll&&<><div className="row"><h2>{canReply?dates?'選擇方便的日期':'選擇方便的時間':dates?'各日期統計':'各時段統計'}</h2>{canReply&&<small>{answered?'已回覆 · 可修改':'可複選'}</small>}</div>
+   {poll&&<><div className="row"><h2>{canReply?dates?'選擇方便的日期':'選擇方便的時間':dates?'各日期統計':'各時段統計'}</h2>{canReply&&<small>{interestOnly?'已表達興趣':answered?'已回覆 · 可修改':'可複選'}</small>}</div>
     <small>{(!manager||p.closed)&&count(p)+' · '}{dates&&'時間待定 · '}{p.round.privateNames?'名單僅發起人可見':'本群成員可查看名單'}</small></>}
    {!poll&&canReply&&<><h2>{answered?'已表達興趣':'想參加這場活動嗎？'}</h2><p>僅統計意向，不預留名額。{p.round.privateNames?'名單僅發起人可見。':'本群成員可查看名單。'}</p></>}
    <Results result={p} summaryShown={poll||manager&&!p.closed} picker={poll&&canReply?{choice,select,locked}:undefined}>
     {canReply&&<div className="plan-submit">{poll?
-     <><BetaButton disabled={locked||choice===null||!dirty} onClick={()=>void respond(choice)}>
-      {answered?(dirty?'更新選擇':'已保存'):'保存選擇'}{choice?.length?' · '+choice.length+(dates?uiText(' 個日期'):uiText(' 個時段')):''}</BetaButton>
-      <div className="row"><small>回覆時間不會佔用名額。</small>{answered&&<BetaButton variant="quiet" disabled={locked} onClick={()=>setConfirm('withdraw')}>撤回回覆</BetaButton>}</div></>:
+     <>{picked?<BetaButton disabled={locked||!dirty} onClick={()=>void respond(choice)}>
+      {answered&&!interestOnly?(dirty?'更新選擇':'已保存'):'保存選擇'}{choice.length?' · '+choice.length+(dates?uiText(' 個日期'):uiText(' 個時段')):''}</BetaButton>:
+      interestOnly?<small>選好後可直接補上方便的日期或時段。</small>:
+      <BetaButton variant="secondary" disabled={locked} onClick={()=>void respond('interested')}><Heart className="icon"/>我有興趣，稍後再選</BetaButton>}
+      <div className="row"><small>{picked&&choice.length?'選擇即表示有興趣，不佔名額。':'回覆不會佔用名額。'}</small>{answered&&<BetaButton variant="quiet" disabled={locked} onClick={()=>setConfirm('withdraw')}>撤回回覆</BetaButton>}</div></>:
      answered?<BetaButton variant="secondary" disabled={locked} onClick={()=>setConfirm('withdraw')}>收回意向</BetaButton>:
      <BetaButton disabled={locked} onClick={()=>void respond([0])}><Heart className="icon"/>我有興趣</BetaButton>}</div>}
    </Results>
@@ -152,12 +160,11 @@ function Workspace({viewer,plan:p,mode,switchMode}:{viewer:Viewer;plan?:Plan;mod
    footer={<><BetaButton variant="quiet" onClick={()=>setConfirm(undefined)}>取消</BetaButton>
     <BetaButton disabled={locked} onClick={()=>void (confirm==='close'?send({action:'close',id:p.id,revision:p.revision}):respond(null))}>{confirm==='close'?'確認結束':'確認撤回'}</BetaButton></>}>
    <p>{confirm==='close'?'停止接受新回覆，保留結果，之後仍可安排下一階段。':'將從本輪統計中移除，不再依這份回覆發送通知。'}</p></BetaDialog>}
-  {next&&<BetaDialog title={poll?dates?'選定日期':'選定一個時段':'安排下一階段'} closeLabel="返回調查" onClose={()=>setNext(false)}>
+  {next&&p.round.mode==='poll'&&<BetaDialog title={dates?'選定日期':'選定一個時段'} closeLabel="返回調查" onClose={()=>setNext(false)}>
    <div className="plan-next">
-    {p.round.mode==='poll'?p.round.slots.map((o,i)=><BetaButton variant="plain" className="plan-row" key={i} onClick={()=>start('formal',i)}>
-     <CalendarClock className="icon"/><span>{optionDay(o)}<small>{!('day' in o)&&clockText(o)+' · '}{p.totals[i]} 人方便</small></span><ChevronRight className="icon"/></BetaButton>):
-     <BetaButton variant="plain" className="plan-row" onClick={()=>start('poll')}><CalendarClock className="icon"/><span>發起時間調查<small>先讓大家選出方便的時段</small></span><ChevronRight className="icon"/></BetaButton>}
-    <BetaButton variant="plain" className="plan-row" onClick={()=>start('formal')}><Ticket className="icon"/><span>{poll?dates?'使用其他日期':'使用其他時間':'直接開放正式報名'}</span><ChevronRight className="icon"/></BetaButton>
+    {p.round.slots.map((o,i)=><BetaButton variant="plain" className="plan-row" key={i} onClick={()=>start('formal',i)}>
+     <CalendarClock className="icon"/><span>{optionDay(o)}<small>{!('day' in o)&&clockText(o)+' · '}{p.totals[i]} 人方便</small></span><ChevronRight className="icon"/></BetaButton>)}
+    <BetaButton variant="plain" className="plan-row" onClick={()=>start('formal')}><Ticket className="icon"/><span>{dates?'使用其他日期':'使用其他時間'}</span><ChevronRight className="icon"/></BetaButton>
     <p>確認發布後才會切換階段，原連結和結果都會保留。</p>
    </div></BetaDialog>}
  </>;

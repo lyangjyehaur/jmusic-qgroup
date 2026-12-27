@@ -21,23 +21,23 @@ const changed=()=>withApiError(new DomainError('PLAN_CHANGED','調查或回覆�
 const unavailable=()=>withApiError(new DomainError('NOT_FOUND','找不到活動或尚未公開',404));
 const expired=(round:Round,now:Date)=>!!round.deadline&&Date.parse(round.deadline)<=+now;
 
-function encode(round:Round,now:Date){
+function encode(round:Round,now:Date,unchanged=0){
  const deadline=round.deadline?Date.parse(activityDate(round.deadline)):null;
  if(deadline!==null&&deadline<=+now)throw withApiError(new DomainError('PLAN_DEADLINE','回覆截止時間必須晚於現在。',400));
  if(round.mode==='poll'){
   const unique=new Set<string>();
-  for(const option of round.slots){
+  for(const [index,option] of round.slots.entries()){
    if('day' in option){
     // A date vote closes before the first local day. It has no implied start time.
     const boundary=Date.parse(activityDate(option.day+'T00:00:00+08:00'));
-    if(boundary<=Math.max(deadline??0,+now)||unique.has(option.day))
+    if((index>=unchanged&&boundary<=Math.max(deadline??0,+now))||unique.has(option.day))
      throw withApiError(new DomainError('PLAN_DATE','日期不可重複，且須晚於今天和回覆截止日。',400));
     unique.add(option.day);
     continue;
    }
    const start=activityDate(option.start),end=activityDate(option.end);
    const duration=Date.parse(end)-Date.parse(start);
-   if(Date.parse(start)<=Math.max(deadline??0,+now)||duration<=0||duration>86400000||unique.has(start+end))
+   if((index>=unchanged&&Date.parse(start)<=Math.max(deadline??0,+now))||duration<=0||duration>86400000||unique.has(start+end))
     throw withApiError(new DomainError('PLAN_SLOT','時段不可重複，且須在截止後開始，時長不得超過一天。',400));
    unique.add(start+end);
   }
@@ -54,6 +54,8 @@ function recipients(db:DB,c:GroupContext,id:string,options:Options){
  const ids=(db.prepare(`SELECT DISTINCT a.user_id FROM activity_plan_answers a
   JOIN group_memberships m ON m.group_id=a.group_id AND m.user_id=a.user_id AND m.status='active'
   WHERE a.group_id=? AND a.plan_id=? AND a.choices IS NOT NULL AND a.user_id!=?
+  AND (a.mode='poll' OR NOT EXISTS(SELECT 1 FROM activity_plan_answers b
+   WHERE b.group_id=a.group_id AND b.plan_id=a.plan_id AND b.user_id=a.user_id AND b.mode='poll'))
   AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=a.user_id)
   AND NOT EXISTS(SELECT 1 FROM panel_blacklist b WHERE b.user_id=a.user_id AND b.blocked=1)`).all(c.groupId,id,c.actorId) as {user_id:string}[]).map(x=>x.user_id);
  if(ids.length&&options.admission?.enabled&&isOriginalSiteGroup(db,c)){
@@ -73,26 +75,32 @@ function view(db:DB,c:GroupContext,row:Row,now:Date,detail:boolean,options:Optio
   const p=profile.get(options.qqClientId??'',c.groupId,id) as {nickname:string;avatar_url:string|null}|undefined;
   return {name:p?.nickname||'參與者',avatar:safeAvatar(p?.avatar_url??'')};
  }
+ const prior=row.previous_json?PlanningRound.parse(JSON.parse(row.previous_json)):null;
+ // A poll ballot supersedes an earlier expression of interest, even on withdrawal.
+ const voted=new Set(answers.filter(a=>a.mode==='poll').map(a=>a.user_id));
+ type Choice=number[]|'interested';
  function stats(round:Round,closed:boolean){
   const totals=round.mode==='poll'?round.slots.map(()=>0):[];
-  let unavailable=0,count=0,mine:number[]|null=null;
-  const people:{name:string;avatar:string;choices:number[]}[]=[];
+  let unavailable=0,undecided=0,count=0,mine:Choice|null=null;
+  const people:{name:string;avatar:string;choices:Choice}[]=[];
   for(const a of answers){
-   if(a.mode!==round.mode||!a.choices)continue;
-   const choices=JSON.parse(a.choices) as number[];
+   const carried=round.mode==='poll'&&a.mode==='interest'&&prior?.mode==='interest'&&!voted.has(a.user_id);
+   if((a.mode!==round.mode&&!carried)||!a.choices)continue;
+   const choices:Choice=carried?'interested':JSON.parse(a.choices);
    count++;
-   if(!choices.length)unavailable++;
-   if(round.mode==='poll')for(const index of choices)totals[index]=totals[index]!+1;
+   if(choices==='interested')undecided++;
+   else if(!choices.length)unavailable++;
+   else if(round.mode==='poll')for(const index of choices)totals[index]=totals[index]!+1;
    if(a.user_id===c.actorId)mine=choices;
-   if((organizer||!round.privateNames)&&(detail||people.length<4))people.push({...person(a.user_id),choices:detail?choices:[]});
+   if((organizer||(!round.privateNames&&(!carried||!prior?.privateNames)))&&(detail||people.length<4))people.push({...person(a.user_id),choices:detail?choices:[]});
   }
-  return {round,closed,count,totals,unavailable,mine,people};
+  return {round,closed,count,totals,unavailable,undecided,mine,people};
  }
  const current=PlanningRound.parse(JSON.parse(row.current_json));
  return {...stats(current,!!row.closed_at||expired(current,now)),id:row.id,revision:row.revision,organizer,owner:person(row.owner_id),
   ballot:answers.find(a=>a.mode===current.mode&&a.user_id===c.actorId)?.ballot??0,published:!!row.event_id,
   recipients:organizer&&detail&&!row.event_id?recipients(db,c,row.id,options).length:0,
-  history:detail&&row.previous_json?[stats(PlanningRound.parse(JSON.parse(row.previous_json)),true)]:[]};
+  history:detail&&prior?[stats(prior,true)]:[]};
 }
 export function readPlans(db:DB,c:GroupContext,q:z.infer<typeof PlanningQuery>,now:Date,options:Options){
  if(!hasActivityPlans(db))return {enabled:false,page:q.page,hasMore:false,plans:[]};
@@ -138,7 +146,7 @@ export function writePlan(db:DB,c:GroupContext,cmd:Command,now:Date,options:Opti
   const previous=db.prepare('SELECT ballot FROM activity_plan_answers WHERE group_id=? AND plan_id=? AND mode=? AND user_id=?').get(...key) as {ballot:number}|undefined;
   if((previous?.ballot??0)!==cmd.ballot)throw changed();
   const choices=cmd.choices;
-  if(choices&&(round.mode==='interest'?choices.length!==1||choices[0]!==0:
+  if(choices&&(choices==='interested'?round.mode!=='poll':round.mode==='interest'?choices.length!==1||choices[0]!==0:
     new Set(choices).size!==choices.length||choices.some(i=>i>=round.slots.length)))
     throw withApiError(new DomainError('PLAN_CHOICE','請核對所選時段。',400));
   db.prepare(`INSERT INTO activity_plan_answers VALUES(?,?,?,?,?,?,?)
@@ -152,6 +160,15 @@ export function writePlan(db:DB,c:GroupContext,cmd:Command,now:Date,options:Opti
  if(cmd.action==='close'){
   if(closed)throw changed();
   db.prepare('UPDATE activity_plans SET closed_at=?,revision=revision+1 WHERE group_id=? AND id=?').run(stamp,c.groupId,id);
+  return {id,notified:0};
+ }
+ if(cmd.action==='append'){
+  if(closed||round.mode!=='poll')throw changed();
+  // Keep indices stable for every recorded ballot. Never edit or remove an existing option.
+  const extended=PlanningRound.safeParse({...round,slots:[...round.slots,...cmd.slots]});
+  if(!extended.success)throw withApiError(new DomainError('PLAN_APPEND','請沿用原調查的日期或時段格式，合計最多 8 項。',400));
+  db.prepare('UPDATE activity_plans SET current_json=?,revision=revision+1 WHERE group_id=? AND id=?')
+   .run(encode(extended.data,now,round.slots.length),c.groupId,id);
   return {id,notified:0};
  }
  const targets=cmd.notify?recipients(db,c,id,options):[];

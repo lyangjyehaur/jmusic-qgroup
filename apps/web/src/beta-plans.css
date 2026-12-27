@@ -78,3 +78,12 @@
 .beta-app .plan-selected:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
 .beta-app .plan-selected button{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:4px 10px;background:var(--soft);font-size:13px;border-radius:10px;font-variant-numeric:tabular-nums}
 .beta-app .plan-selected .icon{width:14px;height:14px;color:var(--muted)}
+.beta-app .survey-dates{border-block:1px solid var(--edge);padding:6px 0}
+.beta-app .survey-dates .plan-row>span{flex:1}
+.beta-app .survey-dates .plan-row>.icon{color:var(--plan-purple)}
+.beta-app .survey-later{display:block;margin:8px auto 0}
+.beta-app .survey-existing{display:grid;gap:3px;margin:10px 0}
+.beta-app .survey-counts{flex-wrap:wrap;gap:12px;margin-top:12px}
+.beta-app .plan-person>small{margin-inline-start:auto}
+.beta-app .plan-admin .row>.quiet{min-height:38px;font-size:13px}
+.beta-app .plan-calendar .beta-days button[data-fixed]{opacity:1;background:var(--soft);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}

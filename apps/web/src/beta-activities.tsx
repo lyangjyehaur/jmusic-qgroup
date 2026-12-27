@@ -154,7 +154,7 @@ function Timeline({viewer,tab,q,status,onClear,plans}:{viewer:Viewer;tab:number;
   const mine=tab===1,hosted=tab===2,personal=mine||hosted,location=useLocation();
   const list=useBetaActivityFeed(viewer,tab,q,status);
   const filter=new URLSearchParams(location.search).get('status');
-  const only=viewer.authenticated&&!mine&&(filter==='interest'||filter==='poll')?filter:undefined;
+  const only=viewer.authenticated&&!mine&&(filter==='survey'||filter==='interest'||filter==='poll')?filter:undefined;
   const rounds=mine||status!=='all'||filter==='formal'?[]:plans.data?.pages.flatMap(page=>page.plans)??[];
   const planningOnly=!!only&&plans.data?.pages[0]?.enabled;
   // Reuse the same wall time in the day heading and the card. Refresh today
@@ -280,8 +280,8 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     selected==='interest'||selected==='poll'?selected:undefined,list&&tab!==1);
   const available=plans.data?.pages[0]?.enabled;
   const options:readonly (readonly [string,string])[]=available&&tab!==1?
-    [...statusOptions(tab),['interest','意向統計'],['poll','時間調查'],['formal','正式報名']]:statusOptions(tab);
-  const filter=options.find(([value])=>value===params.get('status'))?.[0]??'all';
+    [...statusOptions(tab),['survey','活動調查'],['formal','正式報名']]:statusOptions(tab);
+  const filter=options.find(([value])=>value===(selected==='interest'||selected==='poll'?'survey':selected))?.[0]??'all';
   const [input,setInput]=useState(q);
   const [expanded,setSearchOpen]=useState(!!q);
   // Returning via Share can remount the detail without the original query.

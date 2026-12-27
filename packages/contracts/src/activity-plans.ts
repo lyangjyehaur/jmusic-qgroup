@@ -14,12 +14,14 @@ const poll=z.object({...shared,mode:z.literal('poll'),slots:z.union([z.array(slo
 export const PlanningRound=z.discriminatedUnion('mode',[
  z.object({...shared,mode:z.literal('interest'),range:z.string().trim().max(80)}).strict(),poll,
 ]);
+const interestOnly=z.literal('interested');
 const stage={id,revision};
 export const PlanningCommand=z.discriminatedUnion('action',[
  z.object({action:z.literal('create'),round:PlanningRound}).strict(),
  z.object({action:z.literal('respond'),id,mode:z.enum(['interest','poll']),ballot:revision,
   // null withdraws, [] explicitly records unavailable. Interest uses [0].
-  choices:z.array(z.number().int().min(0).max(7)).max(8).nullable()}).strict(),
+  choices:z.union([interestOnly,z.array(z.number().int().min(0).max(7)).max(8)]).nullable()}).strict(),
+ z.object({action:z.literal('append'),...stage,slots:z.union([z.array(slot).min(1).max(7),z.array(z.object({day:z.iso.date()}).strict()).min(1).max(7)])}).strict(),
  z.object({action:z.literal('close'),...stage}).strict(),
  z.object({action:z.literal('advance'),...stage,round:poll,notify:z.boolean()}).strict(),
  z.object({action:z.literal('publish'),...stage,values:ActivityArrangementInput,notify:z.boolean()}).strict()
@@ -28,7 +30,8 @@ export const PlanningQuery=z.object({id:id.optional(),page:z.coerce.number().int
  filter:z.enum(['active','past','hosted']).default('active'),mode:z.enum(['interest','poll']).optional(),q:z.string().max(100).default('')});
 const profile=z.object({name:z.string(),avatar:z.string()});
 const result=z.object({round:PlanningRound,closed:z.boolean(),count:revision,totals:z.array(revision),unavailable:revision,
- mine:z.array(revision).nullable(),people:z.array(profile.extend({choices:z.array(revision)}))});
+ undecided:revision,mine:z.union([interestOnly,z.array(revision)]).nullable(),
+ people:z.array(profile.extend({choices:z.union([interestOnly,z.array(revision)])}))});
 export const ActivityPlan=result.extend({...stage,owner:profile,organizer:z.boolean(),ballot:revision,
  published:z.boolean(),recipients:revision,history:z.array(result)});
 export const PlanningPage=z.object({enabled:z.boolean(),plans:z.array(ActivityPlan),hasMore:z.boolean(),page:revision});

@@ -23,12 +23,12 @@ export function PlanCards({plans,more,loading,load}:{plans:Plan[];more:boolean;l
    <Link key={p.id} to={betaActivities+'/'+p.id} state={{betaFrom:betaActivities}} viewTransition={!matchMedia('(prefers-reduced-motion: reduce)').matches}
      className={'card plan-card'+(i<5?' snap':'')} style={{animationDelay:Math.min(i,4)*26+'ms'}}>
     <div className="row card-head"><div className="time">{activityCategoryLabel(r.category)} · <RoundMark round={r}/></div>
-     {p.closed?<span className="badge">已結束</span>:p.mine?<span className="badge yes"><Check className="icon"/>{r.mode==='interest'?'有興趣':'已回覆'}</span>:null}</div>
+     {p.closed?<span className="badge">已結束</span>:p.mine?<span className="badge yes"><Check className="icon"/>{r.mode==='interest'||p.mine==='interested'?'有興趣':'已回覆'}</span>:null}</div>
     <h2>{r.title}</h2>
     <div className="meta host"><Avatar size={18} url={p.owner.avatar} name={p.owner.name}/><span>{p.owner.name} 發起</span></div>
     <div className="meta"><CalendarDays className="icon"/><span>{summary(r)}{r.mode==='poll'?' · '+cutoff(r.deadline):r.location?' · '+r.location:''}</span></div>
     <div className="row bottom"><span className="flex"><Faces people={p.people}/><span className="count">{count({...p,round:r})}</span></span>
-     <span className="action">{p.organizer?'管理活動':p.closed||p.mine?'查看詳情':r.mode==='poll'?'選擇時間':'我有興趣'}<ChevronRight className="icon"/></span></div>
+     <span className="action">{p.organizer?'管理活動':p.closed?'查看詳情':p.mine==='interested'?'補選時間':p.mine?'查看詳情':r.mode==='poll'?datePoll(r)?'選擇日期':'選擇時間':'我有興趣'}<ChevronRight className="icon"/></span></div>
    </Link>)}
    {more&&<BetaButton variant="quiet" disabled={loading} onClick={load}>更多調查</BetaButton>}
   </div>
@@ -46,21 +46,21 @@ export function PlanSummary({plan:p}:{plan:Plan}){
   {p.history.length>0&&<PlanHistory plan={p}/>}
  </section>;
 }
-type Picker={choice:number[]|null;select:(i:number)=>void;locked:boolean};
+type Picker={choice:Plan['mine'];select:(i:number)=>void;locked:boolean};
 export function Results({result:r,picker,children,summaryShown=false}:{result:Result;picker?:Picker;children?:React.ReactNode;summaryShown?:boolean}){
  const [names,setNames]=useState<number>();
  const dates=datePoll(r.round),max=Math.max(0,...r.totals),slots=r.round.mode==='poll'?r.round.slots:[];
  const selected=picker?picker.choice:r.mine;
  const canSee=r.people.length>0;
  function number(index:number,n:number){
-  const text=n+(index<0?uiText(' 人都不方便'):uiText(' 人'));
-  return canSee&&n?<BetaButton variant="quiet" className="plan-number" aria-label={(index<0?'':(dates?uiText('日期 '):uiText('時段 '))+(index+1)+' · ')+text} onClick={()=>setNames(index)}>{text}<ChevronRight className="icon"/></BetaButton>:<small>{text}</small>;
+  const text=n+(index===-3?uiText(' 人待選時間'):index<0?uiText(' 人都不方便'):uiText(' 人'));
+  return canSee&&n&&(index!==-3||r.people.some(p=>p.choices==='interested'))?<BetaButton variant="quiet" className="plan-number" aria-label={(index<0?'':(dates?uiText('日期 '):uiText('時段 '))+(index+1)+' · ')+text} onClick={()=>setNames(index)}>{text}<ChevronRight className="icon"/></BetaButton>:<small>{text}</small>;
  }
  const shown=names===undefined||names===-2?null:slots[names];
- const people=r.people.filter(p=>names===-2||names===-1&&!p.choices.length||names!==undefined&&p.choices.includes(names));
+ const people=r.people.filter(p=>names===-2||(p.choices==='interested'?names===-3:names===-1?!p.choices.length:names!==undefined&&p.choices.includes(names)));
  return <>
   {slots.map((o,i)=>{
-   const marked=!!selected?.includes(i),n=r.totals[i]!;
+   const marked=Array.isArray(selected)&&selected.includes(i),n=r.totals[i]!;
    const content=<><span><b>{optionDay(o)}</b>{!('day' in o)&&<small>{clockText(o)}</small>}</span>
     {(picker||marked)&&<span className="plan-check">{marked&&<Check className="icon"/>}</span>}</>;
    return <div key={i} className="plan-option" data-picked={marked||undefined}>
@@ -72,12 +72,12 @@ export function Results({result:r,picker,children,summaryShown=false}:{result:Re
   {picker&&<BetaButton variant="plain" className="plan-option plan-row" disabled={picker.locked} aria-pressed={selected?.length===0} data-picked={selected?.length===0||undefined} onClick={()=>picker.select(-1)}>
    都不方便<span className="plan-check">{selected?.length===0&&<Check className="icon"/>}</span>
   </BetaButton>}
-  {r.unavailable>0&&number(-1,r.unavailable)}
+  {(r.undecided>0||r.unavailable>0)&&<div className="flex survey-counts">{r.undecided>0&&number(-3,r.undecided)}{r.unavailable>0&&number(-1,r.unavailable)}</div>}
   {children}
   {canSee?<BetaButton variant="plain" className="plan-row plan-roster" onClick={()=>setNames(-2)}><span className="flex"><Faces people={r.people}/>{summaryShown?'回覆名單':count(r)}</span><ChevronRight className="icon"/></BetaButton>:
    summaryShown?null:<div className="flex plan-roster">{r.round.privateNames&&<LockKeyhole className="icon"/>}{count(r)}</div>}
-  {names!==undefined&&<BetaDialog title={shown?optionLabel(shown):names===-1?'都不方便':count(r)} closeLabel="關閉名單" onClose={()=>setNames(undefined)}>
-   {people.map((person,i)=><div key={i} className="flex plan-person"><Avatar size={32} name={person.name} url={person.avatar}/>{person.name}</div>)}
+  {names!==undefined&&<BetaDialog title={shown?optionLabel(shown):names===-1?'都不方便':names===-3?'待選時間':'回覆名單'} closeLabel="關閉名單" onClose={()=>setNames(undefined)}>
+   {people.map((person,i)=><div key={i} className="flex plan-person"><Avatar size={32} name={person.name} url={person.avatar}/>{person.name}{names===-2&&slots.length>0&&<small>{person.choices==='interested'?'待選時間':person.choices.length?person.choices.length+uiText(' 項方便'):'都不方便'}</small>}</div>)}
   </BetaDialog>}
  </>;
 }
@@ -86,7 +86,7 @@ export function PlanHistory({plan:p}:{plan:Plan}){
  const history=p.published?[...p.history,p]:p.history;
  return <><BetaButton variant="quiet" className="plan-history" onClick={()=>toggle(true)}>歷次結果 · {history.length}<ChevronRight className="icon"/></BetaButton>
   {show&&<BetaDialog title="歷次結果" closeLabel="關閉歷次結果" onClose={()=>toggle(false)}>
-   {history.map(r=><section className="plan-archive" key={r.round.mode}><RoundMark round={r.round}/><Results result={r}/></section>)}
+   {history.map(r=><section className="plan-archive" key={r.round.mode}><b>{r.round.mode==='interest'?'選日期前的意向':datePoll(r.round)?'候選日期':'候選時段'}</b><Results result={r}/></section>)}
   </BetaDialog>}
  </>;
 }

@@ -16,9 +16,9 @@ function todayIn(zone:string) {
   catch{return wallDate(Date.now()).slice(0,10);}
 }
 
-export function BetaCalendarGrid({today,cursor,setCursor,selected,choose,min,locked=false,full=false}:{
+export function BetaCalendarGrid({today,cursor,setCursor,selected,choose,min,locked=false,full=false,fixed}:{
   today:string;cursor:string;setCursor:(day:string)=>void;selected:ReadonlySet<string>;choose:(day:string)=>void;
-  min?:string;locked?:boolean;full?:boolean;
+  min?:string;locked?:boolean;full?:boolean;fixed?:ReadonlySet<string>;
 }) {
   const {gap,days}=monthDays(cursor);
   const grid=useRef<HTMLDivElement>(null);
@@ -40,10 +40,10 @@ export function BetaCalendarGrid({today,cursor,setCursor,selected,choose,min,loc
     </div>
     <div className="beta-days" ref={grid}>
       {Array.from('日一二三四五六',name=><small key={name} aria-hidden="true">{name}</small>)}
-      {days.map((day,i)=><BetaButton key={day} variant="plain" data-day={day} aria-label={day}
+      {days.map((day,i)=><BetaButton key={day} variant="plain" data-day={day} data-fixed={fixed?.has(day)||undefined} aria-label={fixed?.has(day)?day+uiText(' 已在調查中'):day}
         style={i===0?{gridColumnStart:gap+1}:undefined} tabIndex={cursor===day?0:-1}
         aria-current={today===day?'date':undefined} aria-pressed={selected.has(day)}
-        disabled={locked||(!selected.has(day)&&(full||!!min&&day<min))} focusableWhenDisabled={full&&(!min||day>=min)}
+        disabled={locked||fixed?.has(day)||(!selected.has(day)&&(full||!!min&&day<min))} focusableWhenDisabled={fixed?.has(day)||full&&(!min||day>=min)}
         onKeyDown={e=>navigate(e,day)} onClick={()=>{setCursor(day);choose(day);}}>{i+1}</BetaButton>)}
     </div>
   </div>;

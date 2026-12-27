@@ -6,11 +6,11 @@ import {BetaCalendarGrid,BetaDateField} from './beta-date-field';
 import {activityCategories,activityCategoryLabel} from './activity-categories';
 import {moveDay} from './beta-datetime';
 import {wallDate,isEarlyTime,calendarLabel} from './activity-schedule';
-import {clockText,dayText,interval,toggleDate,labels,modes,preview,zone,type Plan,type Draft,type Mode,type Slot,type Command} from './beta-planning';
+import {clockText,dayText,interval,toggleDate,labels,optionLabel,preview,zone,type Plan,type Draft,type Mode,type Slot,type Command} from './beta-planning';
 import {errorText,uiText} from './language';
 
 export function ModePicker({value,change}:{value:Mode;change:(m:Mode)=>void}){
- return <div className="plan-modes"><BetaSegments label="參與方式" options={modes.map(m=>labels[m])} index={modes.indexOf(value)} onSelect={i=>change(modes[i]!)}/></div>;
+ return <div className="plan-modes"><BetaSegments label="參與方式" options={[labels.formal,labels.interest]} index={value==='formal'?0:1} onSelect={i=>change(i?'interest':'formal')}/></div>;
 }
 function SlotEditor({value,index,change,remove,disabled}:{value:Slot;index:number;change:(s:Slot)=>void;remove?:()=>void;disabled:boolean}){
  const [expanded,expand]=useState(!remove);
@@ -32,12 +32,15 @@ function SlotEditor({value,index,change,remove,disabled}:{value:Slot;index:numbe
  </div>;
 }
 
-function PollDates({draft:d,patch,locked}:{draft:Draft;patch:(values:Partial<Draft>)=>void;locked:boolean}){
+function PollDates({draft:d,patch,locked,plan}:{draft:Draft;plan?:Plan;patch:(values:Partial<Draft>)=>void;locked:boolean}){
  const today=wallDate(Date.now(),zone).slice(0,10);
  const min=d.dateOnly?moveDay(today,1):today;
  const [cursor,move]=useState(()=>d.slots.find(s=>s.day>=min)?.day??min);
  const [notice,warn]=useState('');
+ const previous=plan?.round.mode==='poll'?plan.round.slots:[];
+ const limit=8-previous.length;
  const days=new Set(d.slots.map(s=>s.day));
+ const fixed=previous.map(o=>'day' in o?o.day:wallDate(o.start).slice(0,10));
  function update(slots:Slot[]){warn('');patch({slots})}
  function choose(day:string){
   if(d.slots.filter(s=>s.day===day).length>1){
@@ -52,19 +55,21 @@ function PollDates({draft:d,patch,locked}:{draft:Draft;patch:(values:Partial<Dra
   warn('');patch({dateOnly:i===0});
  }
  return <section className="plan-calendar" aria-label="候選日期">
-  <div className="row"><b>候選日期</b><small role="status">{d.slots.length===8?'已達上限':d.slots.length<2?'可複選 2–8 項':d.dateOnly?'已選 '+days.size+' 天':'已選 '+d.slots.length+' 個時段'}</small></div>
-  <BetaSegments label="調查方式" options={[uiText('只選日期'),uiText('指定時段')]} index={d.dateOnly?0:1} onSelect={i=>{if(!locked)switchType(i)}}/>
-  <BetaCalendarGrid today={today} cursor={cursor} setCursor={move} selected={days} choose={choose} min={min} locked={locked} full={d.slots.length>=8}/>
+  <div className="row"><b>{previous.length?(d.dateOnly?'新增日期':'新增時段'):'候選日期'}</b><small role="status">{d.slots.length>=limit?'已達上限':!d.slots.length&&previous.length?'還可新增 '+limit+' 項':!previous.length&&d.slots.length<2?'可複選 2–8 項':d.dateOnly?'已選 '+days.size+' 天':'已選 '+d.slots.length+' 個時段'}</small></div>
+  {previous.length?<div className="survey-existing"><small>原有選項與票數會保留</small>{previous.map(o=><small key={optionLabel(o)}>{optionLabel(o)}</small>)}</div>:
+  <BetaSegments label="調查方式" options={[uiText('只選日期'),uiText('指定時段')]} index={d.dateOnly?0:1} onSelect={i=>{if(!locked)switchType(i)}}/>}
+  <BetaCalendarGrid today={today} cursor={cursor} setCursor={move} selected={days} fixed={d.dateOnly?new Set(fixed):undefined} choose={choose} min={min} locked={locked} full={d.slots.length>=limit}/>
   {d.dateOnly?<><div className="plan-selected">
    {d.slots.map(({day})=><BetaButton key={day} variant="plain" disabled={locked} aria-label={uiText('移除日期 ')+day} onClick={()=>choose(day)}>
     {Number(day.slice(5,7))}/{Number(day.slice(8))}<X className="icon"/></BetaButton>)}
    </div><small>選定日期後再填寫活動時間。</small></>:<>
    {d.slots.map((s,i)=><SlotEditor key={s.day+'-'+i} disabled={locked} index={i} value={s}
     change={v=>update(d.slots.map((x,j)=>j===i?v:x))} remove={()=>update(d.slots.filter((_,j)=>i!==j))}/>)}
-   {d.slots.length>0&&d.slots.length<8&&<BetaButton variant="quiet" disabled={locked} onClick={()=>{
+   {d.slots.length>0&&d.slots.length<limit&&<BetaButton variant="quiet" disabled={locked} onClick={()=>{
     const last=d.slots.at(-1)!;update([...d.slots,{...last,day:moveDay(last.day,1)}]);
    }}><Plus className="icon"/>新增時段</BetaButton>}
   </>}
+  {!plan&&<BetaButton variant="quiet" className="survey-later" disabled={locked} onClick={()=>patch({mode:'interest'})}>暫不調查日期</BetaButton>}
   {notice&&<div className="plan-alert" role="alert">{notice}</div>}
  </section>;
 }
@@ -73,6 +78,8 @@ type Props={plan?:Plan;draft:Draft;edit:(patch:Partial<Draft>)=>void;cancel:()=>
 export function PlanEditor({plan,draft:d,edit,cancel,submit,locked}:Props){
  const [review,setReview]=useState<Command>(),[error,setError]=useState('');
  const formal=d.mode==='formal',poll=d.mode==='poll';
+ const append=poll&&plan?.round.mode==='poll';
+ const adding=!!plan&&poll;
  const patch=(values:Partial<Draft>)=>{setError('');edit(values)};
  const stale=!!plan&&d.revision!==plan.revision;
  const revisionWarning=stale&&<div className="plan-alert" role="alert">調查已有更新。請確認最新回覆人數（{plan.count} 人）。
@@ -85,17 +92,17 @@ export function PlanEditor({plan,draft:d,edit,cancel,submit,locked}:Props){
   }catch(e){setError(e instanceof Error?errorText(e):uiText('請核對活動時間。'))}
  }
  if(review){
-  const dates=poll&&d.dateOnly,list=(formal?[d.time]:poll&&!dates?d.slots:[]).map(interval);
+  const dates=poll&&d.slots.length>0&&d.dateOnly,list=(formal?[d.time]:poll&&!dates?d.slots:[]).map(interval);
   const outside=plan?.round.mode==='poll'&&formal&&!plan.round.slots.some(o=>'day' in o?o.day===wallDate(list[0]!.start).slice(0,10):o.start===list[0]?.start&&o.end===list[0]?.end);
   return <div className="plan-editor">
    <h1>發布前確認</h1>
    <section className="sheet plan-fields">
-    <small>{activityCategoryLabel(d.category)} · {plan&&labels[plan.round.mode]+' → '}{labels[d.mode]}</small>
+    <small>{activityCategoryLabel(d.category)} · {plan&&formal&&labels[plan.round.mode]+' → '}{adding?'補充候選':labels[d.mode]}</small>
     <h2>{d.title}</h2>
     {dates&&<><div className="flex"><CalendarDays className="icon"/><b>只調查日期，時間待定</b></div>
      {d.slots.map(s=><span key={s.day}>{calendarLabel(s.day)}</span>)}</>}
     {list.map(o=><div key={o.start+o.end} className="flex"><CalendarDays className="icon"/><span>{dayText(o.start)} · {clockText(o)}</span></div>)}
-    {d.mode==='interest'&&<div className="flex"><CalendarDays className="icon"/>{d.range||uiText('日期待定')}</div>}
+    {!formal&&(!poll||!d.slots.length)&&<div className="flex"><CalendarDays className="icon"/>{d.range||uiText('日期待定')}</div>}
     {outside&&<p>正式時間與原候選時段不同。</p>}
     <div className="flex"><MapPin className="icon"/>{d.location||uiText('地點待定')}</div>
     <div className="flex"><Clock3 className="icon"/>{d.deadline?d.deadline.replace('T',' ')+uiText(' 截止'):formal?uiText('活動開始時截止報名'):uiText('由發起人手動截止')}</div>
@@ -105,21 +112,30 @@ export function PlanEditor({plan,draft:d,edit,cancel,submit,locked}:Props){
    </section>
    {plan&&<section className="sheet plan-fields">
     <h2>沿用原活動連結</h2>
-    <p>原調查會保留在歷次結果。{formal?'正式名單從 0 人開始，發起人與回覆者都需自行報名。':'先前意向不會自動計入時段票數。'}</p>
-    {plan.recipients>0?<BetaCheckbox label={uiText('站內通知先前回覆的 ')+plan.recipients+uiText(' 人（已去重）')} value={d.notify} disabled={locked} onChange={notify=>patch({notify})}/>:<small>目前沒有需要通知的回覆者。</small>}
+    <p>{formal?'正式名單從 0 人開始，發起人與回覆者都需自行報名。':append?'原有選項與票數會保留。':'已表達興趣的人可直接補選，不會自動計入任何一票。'}</p>
+    {append?null:plan.recipients>0?<BetaCheckbox label={uiText('站內通知先前回覆的 ')+plan.recipients+uiText(' 人（已去重）')} value={d.notify} disabled={locked} onChange={notify=>patch({notify})}/>:<small>目前沒有需要通知的回覆者。</small>}
    </section>}
    {revisionWarning}
    <div className="plan-actions"><BetaButton variant="quiet" disabled={locked} onClick={()=>setReview(undefined)}>返回修改</BetaButton>
     <BetaButton disabled={locked||stale} onClick={()=>submit('notify' in review?{...review,notify:d.notify}:review)}>
-     {plan&&!plan.closed?'結束原調查並發布':'確認發布'}{labels[d.mode]}</BetaButton></div>
+     {adding?'確認新增候選':(plan&&!plan.closed?uiText('結束原調查並發布'):uiText('確認發布'))+labels[d.mode]}</BetaButton></div>
   </div>;
  }
  return <div className="plan-editor">
-  <div className="row"><h1>{plan?'準備下一階段':'發起活動'}</h1>{plan&&<small>{labels[d.mode]}</small>}</div>
+  <div className="row"><h1>{adding?'補充候選':plan?'準備下一階段':'發起活動'}</h1>{plan&&formal&&<small>{labels[d.mode]}</small>}</div>
   <section className="sheet plan-fields">
-   <label>活動名稱<BetaInput value={d.title} disabled={locked} maxLength={60} placeholder="輸入活動名稱" onChange={e=>patch({title:e.target.value})}/></label>
-   <div>活動類型<BetaSelect label="活動類型" options={activityCategories} value={d.category} disabled={locked} onChange={category=>patch({category})}/></div>
-   {formal?<div>活動時間<SlotEditor disabled={locked} index={0} value={d.time} change={time=>patch({time})}/></div>:poll?<PollDates draft={d} patch={patch} locked={locked}/>:<label>預計時間（選填）<BetaInput disabled={locked} value={d.range} placeholder="例如下月中旬" maxLength={80} onChange={e=>patch({range:e.target.value})}/></label>}
+   {append?<h2>{d.title}</h2>:<><label>活動名稱<BetaInput value={d.title} disabled={locked} maxLength={60} placeholder="輸入活動名稱" onChange={e=>patch({title:e.target.value})}/></label>
+   <div>活動類型<BetaSelect label="活動類型" options={activityCategories} value={d.category} disabled={locked} onChange={category=>patch({category})}/></div></>}
+   {formal?<div>活動時間<SlotEditor disabled={locked} index={0} value={d.time} change={time=>patch({time})}/></div>:<>
+    {!plan&&!poll&&<div className="survey-dates"><BetaButton variant="plain" className="plan-row" aria-expanded={false} disabled={locked}
+      onClick={()=>patch({mode:'poll'})}>
+      <CalendarDays className="icon"/><span><b>候選日期（選填）</b><small>不選日期，只統計有興趣的人</small></span>
+      <Plus className="icon"/>
+     </BetaButton></div>}
+    {poll&&<PollDates draft={d} patch={patch} locked={locked} plan={plan}/>}
+    {(!poll||!plan&&!d.slots.length)&&<label>預計時間（選填）<BetaInput disabled={locked} value={d.range} placeholder="例如下月中旬" maxLength={80} onChange={e=>patch({range:e.target.value})}/></label>}
+   </>}
+   {!append&&<>
    <label>{formal?'地點':'地點（選填）'}<BetaInput disabled={locked} value={d.location} maxLength={120} placeholder="地點待定" onChange={e=>patch({location:e.target.value})}/></label>
    {formal&&<>
     <div className="row">正式名額<BetaCount label="正式名額" max={500} value={d.cap} disabled={locked} onChange={cap=>patch({cap})}/></div>
@@ -129,9 +145,9 @@ export function PlanEditor({plan,draft:d,edit,cancel,submit,locked}:Props){
    <div><div className="row">{formal?'自訂報名截止':'設定回覆截止'}<BetaSwitch label="設定截止時間" value={!!d.deadline} disabled={locked} onChange={on=>patch({deadline:on?moveDay(wallDate(Date.now()).slice(0,10),1)+'T23:59':''})}/></div>
     {d.deadline?<BetaDateField label="截止時間" value={d.deadline} kind="datetime" zone={zone} disabled={locked} onChange={deadline=>patch({deadline})}/>:<small>{formal?'活動開始時截止報名':'由發起人手動截止'}</small>}</div>
    {!formal&&<BetaCheckbox label="僅發起人可查看回覆者名單" disabled={locked} value={d.privateNames} onChange={privateNames=>patch({privateNames})}/>}
-   <label>活動說明（選填）<BetaTextarea value={d.description} rows={3} disabled={locked} maxLength={3000} onChange={e=>patch({description:e.target.value})}/></label>
+   <label>活動說明（選填）<BetaTextarea value={d.description} rows={3} disabled={locked} maxLength={3000} onChange={e=>patch({description:e.target.value})}/></label></>}
   </section>
   {error&&<div className="plan-alert" role="alert">{error}</div>}{revisionWarning}
-  <div className="plan-actions"><BetaButton variant="quiet" disabled={locked} onClick={cancel}>取消</BetaButton><BetaButton disabled={locked||stale} onClick={check}>預覽{labels[d.mode]}</BetaButton></div>
+  <div className="plan-actions"><BetaButton variant="quiet" disabled={locked} onClick={cancel}>取消</BetaButton><BetaButton disabled={locked||stale} onClick={check}>預覽{adding?'新增候選':labels[d.mode]}</BetaButton></div>
  </div>;
 }
