@@ -43,7 +43,7 @@ test('opens from my music, creates a blank profile and edits then deletes in Bet
   await expect(page.getByRole('link', { name: '編輯 改名樂團', exact: true })).toBeFocused();
   await page.getByRole('link', { name: '編輯 改名樂團', exact: true }).click();
   await selectControl(page.getByRole('combobox', { name: '詞條類型', exact: true }), { label: '細分' });
-  await expect(page.getByRole('combobox', { name: '詞條分類', exact: true })).toContainText('其他');
+  await expect(page.getByRole('combobox', { name: '詞條分類', exact: true })).toContainText('樂隊');
   await save(page, 'update'); await expect(page).toHaveURL(origin + base);
   await page.getByRole('link', { name: '刪除 改名樂團', exact: true }).click();
   await save(page, 'delete'); await expect(page).toHaveURL(origin + base);
@@ -164,4 +164,14 @@ test('keeps keyboard controls and delete confirmation reachable in short, narrow
   }
   await page.goto(base + '/' + id + '/delete'); await page.getByRole('checkbox', { name: '確認刪除此詞條。' }).check();
   await page.getByRole('button', { name: '刪除詞條', exact: true }).click(); await expect(page).toHaveURL(origin + base);
+});
+
+test('converts a native domain to a subcategory without keeping the domain category', async ({ page, context }) => {
+  await login(context); const id = await seed(context, '新建領域', 'main');
+  await page.goto(base + '/' + id + '/edit');
+  await selectControl(page.getByRole('combobox', { name: '詞條類型', exact: true }), { label: '細分' });
+  await expect(page.getByRole('combobox', { name: '詞條分類', exact: true })).toContainText('其他');
+  await save(page, 'update'); await expect(page).toHaveURL(origin + base);
+  const e = (await mine(context)).entries.find((entry: { id: string }) => entry.id === id);
+  expect(e.kind).toBe('sub'); expect(e.category).toBe('其他');
 });
