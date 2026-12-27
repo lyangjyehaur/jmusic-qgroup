@@ -13,7 +13,8 @@ import { scopedHttp } from './http';
 import { uiText } from './language';
 import { Avatar } from './beta-avatar';
 import { onboardingPath } from './onboarding-path';
-import { betaMyMusic } from './beta-personal-navigation';
+import { useBetaReturn } from './beta-return';
+import { betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';
 
 type Participant=z.infer<typeof ActivityRoster>['participants'][number];
 type Member=Extract<Viewer,{authenticated:true}>;
@@ -127,7 +128,13 @@ export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:
     if(returning){setExpanded(true);(participantTrigger.current??root.current)?.scrollIntoView({block:requested?'nearest':'start'});}
   },[returning]);
   useEffect(()=>{if(selected&&!person){setSelected(null);root.current?.focus({preventScroll:true});}},[person,selected]);
+  const origin=betaPersonalReturn(location.state?.betaFrom,'');
+  const back=useBetaReturn(origin);
   function closePreview(){
+    if(requested&&origin.startsWith(location.pathname+'?')){
+      const song=new URL(origin,'https://local.invalid').searchParams;
+      if(song.get('view')==='songs'&&song.has('track')){back();return;}
+    }
     setSelected(null);
     if(requested)void navigate(from,{replace:true,state:location.state,preventScrollReset:true});
   }
@@ -135,7 +142,6 @@ export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:
   const visible=expanded?people:people.slice(0,previewSize);
   const waiting=people.filter(p=>p.status==='waiting').length;
   return <>
-    <EventConnections hasPlaylist={access.isSuccess&&!!access.data.hasPlaylist} viewer={viewer} id={id} people={people.filter(p=>!needsReview(p))}/>
     <section className="sheet beta-roster"  id="participants" ref={root} tabIndex={-1} aria-label="報名列表">
     <div className="row"><h2>{people.length?count:'還沒有人報名'}</h2>
       {!!waiting&&<small>{waiting} 人候補</small>}
@@ -169,5 +175,7 @@ export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:
     {people.length>previewSize&&<BetaButton variant="quiet" className="roster-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
       {expanded?'收起名單':'查看全部 '+people.length+' 人'}<ChevronDown className="icon"/></BetaButton>}
     {person&&viewer.authenticated&&<MusicPreview self={access.isSuccess&&access.data.hasPlaylist?people.find(p=>p.isMe&&p.status==='confirmed'&&!needsReview(p))?.id:undefined} key={person.id+':'+viewer.musicEpoch} person={person} viewer={viewer} id={id} from={from} close={closePreview} returnFocus={participantTrigger}/>}
-  </section></>;
+  </section>
+    <EventConnections hasPlaylist={access.isSuccess&&!!access.data.hasPlaylist} viewer={viewer} id={id} people={people.filter(p=>!needsReview(p))}/>
+  </>;
 }

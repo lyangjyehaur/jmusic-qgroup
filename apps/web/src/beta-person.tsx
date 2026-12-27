@@ -57,7 +57,7 @@ function Person({viewer,id}:{viewer:Member;id:string}){
   const upcoming=events.filter(e=>!e.past),past=events.filter(e=>e.past).reverse();
   const source=betaPersonalReturn(location.state?.betaFrom,'');
   const event=upcoming.find(e=>source.split(/[?#]/)[0]==='/beta/activities/'+encodeURIComponent(e.id))??upcoming[0];
-  return <><section className="sheet"><div className="discovery-detail-heading"><Avatar name={person.name} url={person.avatarUrl} size={60}/><div><h1>{person.name}</h1>{comparison.isFetchedAfterMount&&!comparison.error&&comparison.data&&<p className="discovery-detail-meta">共同 {comparison.data.stats.sharedCount} 項{shared?.anime.length?' · '+shared.anime.length+' 部番劇':''} · 匹配度 {comparison.data.stats.matchPercent}%</p>}</div></div>
+  return <><section className="sheet"><div className="discovery-detail-heading"><Avatar name={person.name} url={person.avatarUrl} size={60}/><div><h1>{person.name}</h1>{comparison.isFetchedAfterMount&&!comparison.error&&comparison.data&&<p className="discovery-detail-meta">共同音樂 {comparison.data.stats.sharedCount} 項{shared?.anime.length?' · '+shared.anime.length+' 部番劇':''}{upcoming.length>0&&<span className="duet-upcoming">下一場 · {upcoming[0]!.title}</span>}</p>}</div></div>
     {person.note&&<p className="discovery-detail-note">{person.note}</p>}
     {(person.contactQQ||person.gender)&&<details><summary>成分資料</summary><dl>{person.gender&&<div><dt>性別</dt><dd>{person.gender}</dd></div>}{person.contactQQ&&<div><dt>QQ</dt><dd><BetaContact qq={person.contactQQ}/></dd></div>}</dl></details>}
   </section>
@@ -84,7 +84,7 @@ function Person({viewer,id}:{viewer:Member;id:string}){
     {comparison.isSuccess&&comparison.isFetchedAfterMount&&<BetaButton variant="quiet" aria-expanded={compare} onClick={toggleComparison}>{compare?'收起比較':'比較成分'}</BetaButton>}
   {comparison.isPending||!comparison.isFetchedAfterMount?<LoadingNotice>正在讀取共同喜好…</LoadingNotice>:comparison.error?<Failure error={comparison.error} retry={()=>void comparison.refetch()}/>:<>
     {comparison.data.shared.length?<><div className="discovery-degrees discovery-columns" aria-hidden="true"><span>我</span><span>對方</span></div><Picks items={comparison.data.shared} shared/></>:<p role="status">沒有共同選擇的詞條。</p>}
-    {compare&&<><h2>只有我選擇</h2><Picks items={comparison.data.onlyMine} side="mine"/><h2>只有對方選擇</h2><Picks items={comparison.data.onlyTheirs}/></>}
+    {compare&&<><p className="duet-muted">音樂匹配度 {comparison.data.stats.matchPercent}%</p><h2>只有我選擇</h2><Picks items={comparison.data.onlyMine} side="mine"/><h2>只有對方選擇</h2><Picks items={comparison.data.onlyTheirs}/></>}
   </>}</>}</section>}
   {(!compare&&!shows||isSelf)&&<section className="sheet"><details><summary>音樂成分 · {person.selections.length} 項</summary><ul className="discovery-picks">{person.selections.map(pick=><li key={pick.entryId}><Link to={'/beta/interests/music/'+encodeURIComponent(pick.entryId)} state={{betaFrom:location.pathname+location.search+location.hash}}>{pick.name}</Link><Degree who={isSelf?'我':'對方'} level={pick.level}/></li>)}</ul></details></section>}
   </div>

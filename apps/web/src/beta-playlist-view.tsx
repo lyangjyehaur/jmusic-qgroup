@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ChartNoAxesColumn, Check, ChevronDown, Ellipsis, ListFilter, Mic2, Plus, Search, Settings2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChartNoAxesColumn, Check, ChevronDown, Ellipsis, ListFilter, ListChecks, Rows3, Mic2, Plus, Search, Settings2, Upload, X } from 'lucide-react';
 import { duets } from './beta-duets';
 import { useWorkspaceSelf, WorkspaceAvatar } from './beta-workspace-loader';
 import { BetaDialog } from './beta-dialog';
@@ -90,21 +90,34 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
   openEditor:()=>void;openImport:()=>void;openSettings:()=>void;action:(input:z.infer<typeof PlaylistCommand>)=>void;
   reply:(song:Song,patch:{level?:Level;wants?:boolean})=>void;edit:(song:Song)=>void;
 }){
-  const [query,setQuery]=useState(''),[searching,setSearching]=useState(false),[arranging,setArranging]=useState(false),[removing,setRemoving]=useState<Song|null>(null);
+  const [arranging,setArranging]=useState(false),[removing,setRemoving]=useState<Song|null>(null);
   const location=useLocation(),[params,setParams]=useSearchParams(),self=useWorkspaceSelf();
   const pair=params.get('pair'),expanded=params.get('track'),mix=params.get('mix');
   const filter=pair?'pair':mix&&['together','mine','unanswered','nobody'].includes(mix)?mix:initialFilter;
-  const compact=filter==='together'||filter==='pair';
+  const [query,setQuery]=useState(()=>params.get('songq')??''),[searching,setSearching]=useState(()=>!!params.get('songq'));
+  const duet=filter==='together'||filter==='pair';
+  const compact=!arranging&&mode==='mine'&&(duet||params.get('density')==='compact'||
+    (!params.has('density')&&filter==='all'&&data.songs.filter(s=>s.status==='selected').length>10));
+  function toggleLayout(){
+    const next=new URLSearchParams(params);
+    next.set('density',compact?'full':'compact');
+    replace(next);
+  }
+  function clearQuery(){
+    setQuery('');
+    if(params.has('songq')){const next=new URLSearchParams(params);next.delete('songq');replace(next);}
+  }
   const songTrigger=useRef<HTMLElement|null>(null);
   function replace(next:URLSearchParams){setParams(next,{replace:true,state:location.state,preventScrollReset:true});}
   function setExpanded(id:string|null){
     const next=new URLSearchParams(params);
     if(id)next.set('track',id);else next.delete('track');
+    if(query)next.set('songq',query);else next.delete('songq');
     replace(next);
   }
-  function setFilter(value:string){
+  function setFilter(value:string,clear=false){
     const next=new URLSearchParams(params);
-    next.delete('pair');next.delete('track');
+    next.delete('pair');next.delete('track');if(clear)next.delete('songq');
     if(value==='all')next.delete('mix');else next.set('mix',value);
     resetFilter('all');replace(next);
   }
@@ -141,13 +154,13 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
           </span>:<>歌單 <small>{selected.length} 首</small></>}
       </h2>
       <div className="beta-workspace-actions">
-        {data.enabled&&selected.length>0&&activeMode!=='proposals'&&!arranging&&<BetaButton variant="icon" aria-label="搜尋歌單" aria-expanded={searching} onClick={()=>{setSearching(!searching);setQuery('');}}><Search className="icon"/></BetaButton>}
+        {data.enabled&&selected.length>0&&activeMode!=='proposals'&&!arranging&&<BetaButton variant="icon" aria-label="搜尋歌單" aria-expanded={searching} onClick={()=>{setSearching(!searching);clearQuery();}}><Search className="icon"/></BetaButton>}
         {arranging?<BetaButton onClick={()=>setArranging(false)}>完成編排</BetaButton>:<>
           {!data.enabled&&data.canManage&&<BetaButton disabled={locked||!!data.blocker} onClick={()=>action({command:'settings',revision:data.revision,enabled:true,locked:data.locked})}>啟用歌單</BetaButton>}
           {data.enabled&&(data.canManage||data.canSuggest)&&<BetaButton disabled={disabled} onClick={openEditor}><Plus className="icon"/>{dirty?'繼續草稿':data.canManage?'新增歌曲':'投稿歌曲'}</BetaButton>}
           {(data.canManage||(data.enabled&&data.canSuggest))&&<BetaActions label="更多歌單操作">
             {data.enabled&&(data.canManage||data.canSuggest)&&<BetaButton variant="quiet" disabled={disabled} onClick={openImport}><Upload className="icon"/>匯入歌單</BetaButton>}
-            {data.canManage&&data.enabled&&selected.length>0&&activeMode!=='proposals'&&<BetaButton variant="quiet" disabled={disabled} onClick={()=>{setArranging(true);setFilter('all');setSearching(false);setQuery('');}}><ListFilter className="icon"/>編排歌單</BetaButton>}
+            {data.canManage&&data.enabled&&selected.length>0&&activeMode!=='proposals'&&<BetaButton variant="quiet" disabled={disabled} onClick={()=>{setArranging(true);setFilter('all',true);setSearching(false);setQuery('');}}><ListFilter className="icon"/>編排歌單</BetaButton>}
             {data.canManage&&<BetaButton variant="quiet" onClick={openSettings}><Settings2 className="icon"/>歌單設定</BetaButton>}
           </BetaActions>}
         </>}
@@ -169,15 +182,18 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
         </section>:<>
           {!arranging&&selected.length>0&&<>
             {!pair&&person&&activeMode==='mine'&&own.length>1&&<BetaSelect label="替誰填寫" value={personId||person.id} disabled={locked} options={own.map(p=>[p.id,p.name+(status(p)?'（'+status(p)+'）':'')] as const)} onChange={setPersonId}/>}
-            {searching&&<div className="beta-song-search"><Search className="icon"/><BetaInput aria-label="在歌單中搜尋" placeholder="歌名或歌手" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/><BetaButton variant="icon" aria-label="清除歌單搜尋" onClick={()=>setQuery('')}><X className="icon"/></BetaButton></div>}
+            {searching&&<div className="beta-song-search"><Search className="icon"/><BetaInput aria-label="在歌單中搜尋" placeholder="歌名或歌手" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/><BetaButton variant="icon" aria-label="清除歌單搜尋" onClick={clearQuery}><X className="icon"/></BetaButton></div>}
             <div className="beta-song-toolbar">
               {pair?<BetaButton variant="quiet" className="duet-chip" onClick={()=>setFilter('all')} aria-label="取消兩人篩選">
                 {partner&&<WorkspaceAvatar person={partner} size={24}/>}{partner?'和'+partner.name+'都會唱':'兩人都會唱'} · {matched.length} 首<X className="icon"/>
               </BetaButton>:<div className="beta-song-filters"  role="group" aria-label="篩選歌曲">
                 {filters.map(([value,text])=><BetaButton key={value} variant="plain" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{text}</BetaButton>)}
               </div>}
-              {person&&<BetaButton variant="quiet" className="beta-song-stats-toggle" aria-label="回覆統計" aria-pressed={activeMode==='stats'}
-                onClick={()=>changeMode(activeMode==='stats'?'mine':'stats')}><ChartNoAxesColumn className="icon"/>統計</BetaButton>}
+              <div className="song-layout">
+              {person&&!duet&&activeMode==='mine'&&<BetaButton variant="quiet" className="beta-song-stats-toggle" aria-label="精簡歌曲列表" aria-pressed={compact} title={compact?'逐首填寫':'精簡歌曲列表'} onClick={toggleLayout}>
+                {compact?<ListChecks className="icon"/>:<Rows3 className="icon"/>}<span>{compact?'逐首填寫':'精簡'}</span></BetaButton>}
+              {person&&<BetaButton variant="quiet" className="beta-song-stats-toggle" aria-label="回覆統計" title="回覆統計" aria-pressed={activeMode==='stats'}
+                onClick={()=>changeMode(activeMode==='stats'?'mine':'stats')}><ChartNoAxesColumn className="icon"/><span>統計</span></BetaButton>}</div>
             </div>
             {filter==='together'&&<p className="duet-tip">依想唱、會唱、會部分排列，只顯示另有正式參加者會唱的歌曲。</p>}
           </>}
@@ -204,7 +220,7 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
                   aria-controls={isExpanded?'song-detail-'+song.id:undefined} aria-haspopup="dialog" onClick={e=>openTrack(e.currentTarget)}>
                   {compact&&activeMode==='mine'?<>
                     <span className="faces">{song.replies.filter(r=>r.level==='yes'&&people.get(r.attendeeId)?.status==='confirmed').slice(0,3).map(r=><WorkspaceAvatar key={r.attendeeId} person={people.get(r.attendeeId)!} size={21}/>)}</span>
-                    {mine?.wants?'想唱':mine?.level==='partial'?'會部分':'會唱'}
+                    {mine?.wants?'想唱':!mine||mine.level==='unknown'?'待填':levels.find(([level])=>level===mine.level)?.[1]}
                   </>:activeMode==='mine'?<Chorus song={song} people={people}/>:<>
                     <span><b>{counts.yes}</b> 會唱</span><span><b>{counts.partial}</b> 會部分</span><span><b>{counts.wants}</b> 想唱</span>
                   </>}<ChevronDown className="icon"/>

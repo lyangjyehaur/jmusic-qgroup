@@ -113,3 +113,24 @@ test('a song reply stays open after leaving the filter, and returns from an atte
   await page.getByRole('tab',{name:'活動',exact:true}).click();
   await expect(page).toHaveURL(origin+'/beta/activities/listen');
 });
+
+test('compact playlist keeps search and filter when closing a singer card',async({page,context})=>{
+  await login(context);await songs(context);await page.setViewportSize({width:320,height:740});
+  await page.goto('/beta/activities/listen?view=songs');
+  await level(page,'第一首','會唱').click();
+  await expect(level(page,'第一首','會唱')).toHaveAttribute('aria-pressed','true');
+  await button(page,'精簡歌曲列表').click();
+  await expect(page.locator('.beta-song-row[data-compact]')).toHaveCount(3);
+  await button(page,'搜尋歌單').click();
+  const input=page.getByRole('textbox',{name:'在歌單中搜尋'});
+  await input.fill('第一');
+  await button(page,'第一首').click();
+  await page.getByRole('dialog').getByRole('link',{name:'小青',exact:true}).click();
+  await button(page,'關閉成分').click();
+  await expect(page.getByRole('dialog',{name:'第一首'})).toBeVisible();
+  await button(page,'完成').click();
+  await expect(input).toHaveValue('第一');
+  await expect(page.locator('.beta-song-row[data-compact]')).toHaveCount(1);
+  await button(page,'精簡歌曲列表').click();
+  await expect(level(page,'第一首','會唱')).toHaveAttribute('aria-pressed','true');
+});

@@ -38,14 +38,14 @@ export function EventConnections({viewer,id,people,hasPlaylist}:{viewer:Viewer;i
  if(!self||(!selected.length&&!peers.length))return null;
  const state={betaFrom:from};
  return <div className="event-connections">
-  {!!selected.length&&<Link className="sheet mobile-song-link" to={songLink(id)} state={state}><Music2 className="icon"/><b>活動歌單</b><small>{list.length?list.length+' 首可一起唱':selected.length+' 首'}</small><ChevronRight className="icon"/></Link>}
+  {!!selected.length&&<Link className="sheet mobile-song-link" to={songLink(id,{together:!!list.length})} state={state}><Music2 className="icon"/><b>活動歌單</b><small>{list.length?list.length+' 首可一起唱':selected.length+' 首'}</small><ChevronRight className="icon"/></Link>}
   {!!selected.length&&<section className="sheet duet-box">
    <Link to={songLink(id)} className="row duet-head" state={state}><h2><Music2 className="icon"/>活動歌單</h2><small>{selected.length} 首 <ChevronRight className="icon"/></small></Link>
-   {list.slice(0,3).map(s=><Link className="duet-track" key={s.id} to={songLink(id,{track:s.id,together:true})} state={state}>
+   {list.slice(0,2).map(s=><Link className="duet-track" key={s.id} to={songLink(id,{track:s.id,together:true})} state={state}>
     <span className="duet-cover"/><span><b>{s.title}</b><small>{s.artist}</small></span><ChevronRight className="icon"/>
    </Link>)}
    {list.length?<Link to={songLink(id,{together:true})} className="btn" state={state}><Mic2 className="icon"/>一起唱 · {list.length} 首</Link>:
-    <Link to={songLink(id)} className="quiet" state={state}>查看歌單與回覆<ArrowRight className="icon"/></Link>}
+    null}
   </section>}
   {!!peers.length&&<Link className="sheet duet-peers" to={'/beta/people?'+new URLSearchParams({event:id})} state={state}>
     <span className="faces">{peers.slice(0,3).map(p=><Avatar key={p.id} name={p.name} url={p.avatarUrl} size={26}/>)}</span>
@@ -66,15 +66,16 @@ export function useAnimeConnections(viewer:Viewer,enabled=true){
   queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/anime/matches',{signal,query:{excludeRemoved:'1'}})});
 }
 
-export function MyEventSongs({viewer,id}:{viewer:Viewer;id:string}){
+export function MyEventSongs({viewer,id,title}:{viewer:Viewer;id:string;title:string}){
  const roster=useConnectionRoster(viewer,id);
  const self=roster.isSuccess&&roster.data.participants.find(p=>p.isMe&&p.status==='confirmed'&&!p.participationNeedsReview);
  const query=useEventSongs(viewer,id,!!self&&!!roster.data?.hasPlaylist);
  if(!roster.data?.hasPlaylist||!self||!query.isSuccess||!query.data.enabled)return null;
  const mine=query.data.songs.filter(s=>s.status==='selected'&&s.replies.some(r=>r.attendeeId===self.id&&r.wants));
- if(!mine.length)return null;
+ const selected=query.data.songs.filter(s=>s.status==='selected');
+ if(!selected.length)return null;
  return <div className="duet-box my-duets">
-  <Link className="row duet-head" to={songLink(id)+'&mix=mine'} state={{betaFrom:'/beta/me'}}><b>這場想唱</b><small>{mine.length} 首 <ChevronRight className="icon"/></small></Link>
+  <Link className="row duet-head" to={songLink(id)+(mine.length?'&mix=mine':'')} state={{betaFrom:'/beta/me'}}><b>{title}</b><small>{mine.length?'想唱 '+mine.length:'歌單 '+selected.length} 首 <ChevronRight className="icon"/></small></Link>
   {mine.slice(0,2).map(s=><Link key={s.id} className="duet-track" to={songLink(id,{track:s.id})+'&mix=mine'} state={{betaFrom:'/beta/me'}}>
     <span className="duet-cover"/><span><b>{s.title}</b><small>{s.artist}</small></span><ChevronRight className="icon"/>
   </Link>)}

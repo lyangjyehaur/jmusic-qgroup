@@ -1,8 +1,10 @@
-import { MyEventSongs } from './beta-event-connections';
+import type { ListedActivity } from '@qgroup/contracts';
+import type { z } from 'zod';
+import { wallDate } from './activity-schedule';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Inbox, ListChecks } from 'lucide-react';
 import { activityDisplayTimeParts } from './activity-summary';
-import { attending, useBetaActivityFeed } from './beta-activity-feed';
+import type { useBetaActivityFeed } from './beta-activity-feed';
 import { betaFinanceTodo } from './beta-finance-navigation';
 import { betaActivities } from './beta-navigation';
 import { participationStage } from './beta-participation';
@@ -25,14 +27,16 @@ export function PersonalInbox({viewer}:{viewer:Member}){
   </Link>;
 }
 
-export function PersonalAgenda({viewer}:{viewer:Member}){
-  const feed=useBetaActivityFeed(viewer,1,'','all');
+function CalendarLeaf({event}:{event:z.infer<typeof ListedActivity>}){
+  let day=event.startsAt.slice(0,10);
+  try{if(event.timezone&&/(?:Z|[+-]\d\d:\d\d)$/.test(event.startsAt))day=wallDate(event.startsAt,event.timezone).slice(0,10);}catch{/* Keep the supplied local day. */}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return null;
+  return <span aria-hidden="true" className="home-calendar"><small>{Number(day.slice(5,7))} 月</small><b>{Number(day.slice(8))}</b></span>;
+}
+
+export function PersonalAgenda({viewer,feed,next}:{viewer:Member;feed:ReturnType<typeof useBetaActivityFeed>;next?:z.infer<typeof ListedActivity>}){
   const tasks=useQuery({queryKey:['private',viewer.scope,'inbox-todos',null],retry:false,refetchInterval:30000,
     queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/me/todos',{query:{event:undefined},signal})});
-  // Personal activity pages are newest first and include old entries and drafts.
-  // Wait until all pages arrive to avoid sending someone to the wrong event.
-  const next=feed.isSuccess&&!feed.hasNextPage?feed.data.pages.flatMap(p=>p.events).filter(attending)
-    .sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt))[0]:undefined;
   const time=next&&activityDisplayTimeParts(next,'compact');
   const stage=next&&participationStage(next);
   const rows=tasks.isSuccess?tasks.data.todos:[];
@@ -40,6 +44,7 @@ export function PersonalAgenda({viewer}:{viewer:Member}){
   if(!next&&!rows.length&&!pending&&!tasks.isPending&&!feed.error&&!tasks.error)return null;
   return <section className="sheet beta-agenda" aria-label="我的日程">
     {next&&time&&<Link className="beta-next-event" to={betaActivities+'/'+encodeURIComponent(next.id)} state={source}>
+      <CalendarLeaf event={next}/>
       <span className="beta-next-copy">
         <small>{stage==='live'?'進行中':stage==='today'?'今天':stage==='tomorrow'?'明天':'下一場'}
           <span>{next.myRegistration==='waiting'?next.myWaitingPosition?'候補第 '+next.myWaitingPosition+' 位':'候補':next.myRegistration==='tentative'?'待確認':'已報名'}</span>
@@ -49,7 +54,6 @@ export function PersonalAgenda({viewer}:{viewer:Member}){
       </span>
       <ChevronRight className="icon" aria-hidden/>
     </Link>}
-    {next?.myRegistration==='confirmed'&&<MyEventSongs viewer={viewer} id={next.id}/>}
     {pending&&<p role="status">正在讀取近期活動…</p>}
     {feed.error&&<BetaButton variant="quiet" onClick={()=>void (feed.isFetchNextPageError?feed.fetchNextPage():feed.refetch())}>重新讀取近期活動</BetaButton>}
     {tasks.isPending&&<p role="status">正在核對待辦…</p>}

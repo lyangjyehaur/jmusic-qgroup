@@ -180,3 +180,28 @@ test('personal home finds the earliest registration across pages and returns fro
   await page.getByRole('button',{name:'我的',exact:true}).click();
   await expect(page).toHaveURL('/beta/me');await expect(next).toBeFocused();
 });
+
+test('personal history separates past signups, hides cancellations, and loads company on demand',async({page,context})=>{
+  await login(context);await page.setViewportSize({width:320,height:700});
+  let requests=0;
+  await page.route('**/api/v2/me/activities?*',async route=>{
+    const response=await route.fetch({url:origin+'/api/v2/activities?page=1'});
+    const data=await response.json(),event=data.events.find((item:{id:string})=>item.id==='listen');
+    const record={...event,myRegistration:'confirmed',archived:false,estimatedOver:true,phase:'ended',visibility:'public',minimumParticipants:0};
+    const events=[{...record,title:'過去的歌會'},{...record,id:'cancelled',phase:'cancelled',title:'取消歌會'},
+      {...record,id:'other',myRegistration:'waiting',title:'候補歌會'},{...record,id:'secret',visibility:'invitation',title:'私人歌會'}];
+    await route.fulfill({response,json:{...data,page:1,total:4,events,hasMore:false}});
+  });
+  await page.route('**/api/v2/activities/listen/roster*',async route=>{requests++;await route.continue();});
+  await page.goto('/beta/me');
+  const history=page.getByRole('region',{name:'活動足跡'});
+  await expect(history).toContainText('過往報名 · 2 場');
+  await expect(history.getByRole('link')).toHaveCount(2);
+  await expect(history.getByRole('button')).toHaveCount(1);
+  expect(requests).toBe(0);
+  const company=history.getByRole('button',{name:'過去的歌會的同場同好'});
+  await company.click();await expect.poll(()=>requests).toBe(1);
+  await expect(company).toHaveAttribute('aria-expanded','true');
+  await company.click();await expect(company).toHaveAttribute('aria-expanded','false');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

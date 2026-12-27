@@ -93,3 +93,30 @@
 .beta-app .interest-connections>.row small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .beta-app .interest-connections .duet-track{width:100%;text-align:left}
 .beta-app .interest-connections>.quiet{margin-top:0}
+.beta-app .song-layout{display:flex;align-items:center;gap:4px;flex:none}
+.beta-app .beta-playlist .beta-song-toolbar{flex-wrap:wrap}
+.beta-app .beta-song-list .beta-song-row[data-compact]{content-visibility:auto;contain-intrinsic-block-size:auto 70px}
+.beta-app .beta-song-row[data-compact] .beta-song-identity :is(h3 button,p){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.beta-app .beta-song-row[data-compact] .beta-song-identity p{-webkit-line-clamp:1}
+.beta-app .beta-song-row[data-compact] .beta-song-summary{white-space:nowrap}
+.beta-app .event-connections .duet-box:not(:has(.duet-track)) .duet-head{margin-bottom:0;min-height:32px}
+@media(--app-beta-mobile){
+ .beta-app .beta-detail .event-connections .mobile-song-link{order:1}
+ .beta-app .beta-detail .event-connections .duet-peers{order:3}
+ .beta-app .beta-detail .side>.beta-roster{order:2}
+ .beta-app .beta-playlist .beta-song-toolbar{gap:6px}
+ .beta-app .song-layout{margin-left:auto}
+ .beta-app .song-layout button{font-size:12px;padding:4px 6px;min-height:36px}
+}
+
+@media(max-width:550px){
+ .beta-app .song-layout button span{display:none}
+ .beta-app .song-layout button{width:38px;height:38px;justify-content:center}
+ .beta-app .beta-playlist .beta-song-filters button{padding-inline:6px}
+}
+@media(max-width:370px){
+ .beta-app .beta-playlist .beta-song-toolbar{justify-content:flex-end}
+ .beta-app .beta-playlist .beta-song-filters{width:100%;justify-content:space-evenly}
+ .beta-app .song-layout button span{display:inline}
+ .beta-app .song-layout button{width:auto}
+}
