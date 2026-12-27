@@ -100,7 +100,7 @@ export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,securit
  registerGroupPlaylists(app, db, security, now, undefined, undefined, playlistParser);
  registerGroupParticipation(app, db, security, now, options.qqProfileClientId);
  registerGroupMusicFields(app,db,security,now,options.botEnabledDefault);
- registerGroupMusicMatches(app,db,security,musicQQClient,admission);
+ registerGroupMusicMatches(app,db,security,musicQQClient,admission,now);
  registerGroupMusicCatalog(app, db, security, now, musicQQClient,admission);
  registerGroupMusicShouts(app, db, security, now, musicQQClient);
  registerGroupAdminMusicCatalog(app, db, security, now);

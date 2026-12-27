@@ -1,8 +1,9 @@
+import { EventConnections,PairSongs,useEventSongs,useConnectionRoster } from './beta-event-connections';
 import { BetaButton } from './beta-ui';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { type MouseEvent, useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from './router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Headphones, Music2, UserRoundPen } from 'lucide-react';
+import { ChevronDown, ChevronRight, Headphones, UserRoundPen } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoster, Viewer } from '@qgroup/contracts';
 import { betaLoginLink, betaChildState } from './beta-navigation';
@@ -34,9 +35,14 @@ function MusicDegree({level,who}:{level:number|undefined;who:'我'|'對方'}) {
   </small>;
 }
 
-function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Participant;viewer:Member;id:string;from:string;close:()=>void;returnFocus:RefObject<HTMLElement|null>}) {
+function MusicPreview({self,person,viewer,id,from,close,returnFocus}:{self?:string;person:Participant;viewer:Member;id:string;from:string;close:()=>void;returnFocus:RefObject<HTMLElement|null>}) {
   const location=useLocation(),navigate=useNavigate();
   const returnTo=from.replace(/#.*$/,'')+'#participant-'+encodeURIComponent(person.id);
+  function remember(event:MouseEvent){
+    if(event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
+      void navigate(returnTo,{replace:true,state:location.state,preventScrollReset:true});
+    }
+  }
   const sharedHeading=useRef<HTMLHeadingElement>(null);
   const music=useQuery({
     queryKey:['private',viewer.scope,'attendee-music',id,person.id,viewer.musicEpoch],
@@ -46,6 +52,8 @@ function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Particip
   });
   const data=music.data;
   const ready=!music.isError&&!music.isFetching&&data?.state==='ready'?data:null;
+  const connected=!!ready&&!!person.connection&&person.connection.profileId===ready.profileId;
+  const playlist=useEventSongs(viewer,id,!!self&&connected&&person.status==='confirmed');
   const shared=ready&&!ready.isSelf?ready.picks.filter(pick=>pick.shared):[];
   const rest=ready?.picks.filter(pick=>ready.isSelf||!pick.shared)??[];
   const mine=useQuery({
@@ -62,9 +70,9 @@ function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Particip
         <MusicDegree who="對方" level={pick.level}/>
       </div>:<MusicDegree who={ready?.isSelf?'我':'對方'} level={pick.level}/>}
     </li>)}</ul>;
-  return <BetaDialog title="音樂成分" closeLabel="關閉成分" onClose={close} returnFocus={returnFocus}>
+  return <BetaDialog className={connected?'duet-preview':undefined} title="音樂成分"  closeLabel="關閉成分" onClose={close} returnFocus={returnFocus}>
     <div className="music-person flex"><Avatar name={person.name} url={person.avatarUrl} size={46}/>
-      <div><b>{person.name}</b>{ready?.name&&ready.name!==person.name&&<p>{ready.name}</p>}</div>
+      <div><b>{person.name}</b>{connected&&<p>共同喜好 {shared.length} 項</p>}{ready?.name&&ready.name!==person.name&&<p>{ready.name}</p>}</div>
     </div>
     {music.isFetching||music.isPending?<p role="status">正在讀取成分…</p>:music.isError?
       <><p role="alert">無法讀取成分，請重試。</p><BetaButton variant="secondary" onClick={()=>void music.refetch()}>重新讀取</BetaButton></>:
@@ -81,20 +89,22 @@ function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Particip
       <div className="music-scroll" tabIndex={0} aria-label="成分清單">
         {shared.length>0&&<section className="shared-picks">
           <div className="music-section-heading music-comparison-heading">
-            <h3 className="flex" ref={sharedHeading} tabIndex={-1}><Headphones className="icon"/>共同喜好 <span className="music-pick-count">· {shared.length}</span></h3>
+            <h3 className="flex" ref={sharedHeading} tabIndex={-1}><Headphones className="icon"/>{connected?'共同音樂':<>共同喜好 <span className="music-pick-count">· {shared.length}</span></>}</h3>
             <div className="music-comparison-labels" aria-hidden="true"><span>我</span><span>對方</span></div>
           </div>
           {mine.isError?<><p role="alert">無法讀取我的喜好程度。</p><BetaButton variant="quiet" onClick={()=>{
             sharedHeading.current?.focus({preventScroll:true});void mine.refetch();
           }}>重新讀取我的程度</BetaButton></>:
             !mineReady&&<p role="status">正在讀取我的喜好程度…</p>}
-          {picks(shared,true)}
+          {picks(connected?shared.slice(0,3):shared,true)}
         </section>}
-        {rest.length>0&&<section>
+        {connected&&self&&person.status==='confirmed'&&playlist.isSuccess&&<PairSongs data={playlist.data} self={self} pair={person.id} from={returnTo} remember={remember}/>}
+        {!connected&&rest.length>0&&<section>
           <div className="music-section-heading"><h3>{shared.length?'其他喜好':'音樂喜好'} <span className="music-pick-count">· {rest.length}</span></h3>
             <span className="music-single-label" aria-hidden="true">{ready?.isSelf?'我':'對方'}</span>
           </div>{picks(rest)}</section>}
       </div>}
+    {connected&&<Link className="quiet duet-full" onClick={remember} to={'/beta/people/'+encodeURIComponent(ready.profileId)} state={{betaFrom:returnTo}}>查看完整成分<ChevronRight className="icon"/></Link>}
     {ready?.isSelf && <Link className="quiet" to={betaMyMusic+'?'+new URLSearchParams({returnTo})}>編輯我的成分</Link>}
   </BetaDialog>;
 }
@@ -102,10 +112,9 @@ function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Particip
 export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:boolean;id:string;people:Participant[];viewer:Viewer;count:string}) {
   // Qualification supplements the displayed list; room/payment consumers retain
   // their original roster, and a stale response cannot reorder or remove people.
-  const access=useQuery({queryKey:['private',viewer.scope,'activity-roster',id,'access'],staleTime:30000,refetchInterval:60000,
-    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/roster',{params:{id},query:{includeAccess:'1'},signal})});
+  const access=useConnectionRoster(viewer,id);
   const qualified=new Map(access.data?.participants.map(person=>[person.id,person]));
-  const people=registered.map(person=>{const current=qualified.get(person.id);return current?{...person,accessState:current.accessState,participationNeedsReview:current.participationNeedsReview,musicAccessBlocked:current.musicAccessBlocked}:person;});
+  const people=registered.map(person=>{const current=qualified.get(person.id);return current?{...person,connection:access.isSuccess&&current.status===person.status&&!needsReview(current)?current.connection:undefined,accessState:current.accessState,participationNeedsReview:current.participationNeedsReview,musicAccessBlocked:current.musicAccessBlocked}:person;});
   const location=useLocation(),navigate=useNavigate(),requested=participantFromHash(location.hash);
   const returning=location.hash==='#participants'||!!requested;
   const [expanded,setExpanded]=useState(returning);
@@ -125,7 +134,9 @@ export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:
   const previewSize=4;
   const visible=expanded?people:people.slice(0,previewSize);
   const waiting=people.filter(p=>p.status==='waiting').length;
-  return <section className="sheet beta-roster" id="participants" ref={root} tabIndex={-1} aria-label="報名列表">
+  return <>
+    <EventConnections hasPlaylist={access.isSuccess&&!!access.data.hasPlaylist} viewer={viewer} id={id} people={people.filter(p=>!needsReview(p))}/>
+    <section className="sheet beta-roster"  id="participants" ref={root} tabIndex={-1} aria-label="報名列表">
     <div className="row"><h2>{people.length?count:'還沒有人報名'}</h2>
       {!!waiting&&<small>{waiting} 人候補</small>}
     </div>
@@ -139,9 +150,10 @@ export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:
           {p.isGuest&&<small>{p.managerName} 代報</small>}
           {p.confirmationState==='pending'&&<small className="participant-state">安排待確認</small>}
           {p.confirmationState==='declined'&&<small className="participant-state">暫不同意新安排</small>}
+          {!p.note&&!p.isGuest&&p.status==='confirmed'&&!['pending','declined'].includes(p.confirmationState)&&!!p.connection?.shared.length&&<small className="duet-clue">都喜歡 {p.connection.shared.join(' · ')}</small>}
           {p.note&&<span className="participant-note">{p.note}</span>}
         </span>
-        {!musicBlocked(p)&&<span className="music-affordance"><Music2 className="icon"/>成分</span>}
+        {!musicBlocked(p)&&<span className="music-affordance"><ChevronRight className="icon"/></span>}
       </>;
       return <li key={p.id}><div className="beta-participant-row">{musicBlocked(p)?<div className="person-link">{content}</div>:viewer.authenticated?
         <BetaButton ref={node=>{if(node&&p.id===selected)participantTrigger.current=node;}} variant="plain" className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</BetaButton>:
@@ -156,6 +168,6 @@ export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:
     })}</ul>}
     {people.length>previewSize&&<BetaButton variant="quiet" className="roster-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
       {expanded?'收起名單':'查看全部 '+people.length+' 人'}<ChevronDown className="icon"/></BetaButton>}
-    {person&&viewer.authenticated&&<MusicPreview key={person.id+':'+viewer.musicEpoch} person={person} viewer={viewer} id={id} from={from} close={closePreview} returnFocus={participantTrigger}/>}
-  </section>;
+    {person&&viewer.authenticated&&<MusicPreview self={access.isSuccess&&access.data.hasPlaylist?people.find(p=>p.isMe&&p.status==='confirmed'&&!needsReview(p))?.id:undefined} key={person.id+':'+viewer.musicEpoch} person={person} viewer={viewer} id={id} from={from} close={closePreview} returnFocus={participantTrigger}/>}
+  </section></>;
 }

@@ -11,6 +11,6 @@ export const MusicMatchIdentity = z.object({ id: z.string(), name: z.string(), a
 export const MusicComparison = z.object({ me: MusicMatchIdentity, other: MusicMatchIdentity, stats: MusicMatchStats,
   shared: z.array(MusicSharedPick), mine: z.array(MusicComparePick), theirs: z.array(MusicComparePick), onlyMine: z.array(MusicComparePick), onlyTheirs: z.array(MusicComparePick) });
 export const MusicMatches = z.object({ me: MusicMatchIdentity, mine: z.array(MusicComparePick), sort: z.enum(['rare', 'familiar']),
-  matches: z.array(z.object({ member: MusicMatchIdentity, stats: MusicMatchStats.extend({ evidenceScore: percent, famScore: z.number().nonnegative(), myTopShared: count }), shared: z.array(MusicSharedPick), onlyTheirs: z.array(MusicComparePick) })),
-  sparseMatches: z.array(z.object({ member: MusicMatchIdentity, stats: MusicMatchStats.extend({ evidenceScore: percent, famScore: z.number().nonnegative(), myTopShared: count }), shared: z.array(MusicSharedPick), onlyTheirs: z.array(MusicComparePick) })),
+  matches: z.array(z.object({ member: MusicMatchIdentity, upcoming:z.literal(true).optional(), stats: MusicMatchStats.extend({ evidenceScore: percent, famScore: z.number().nonnegative(), myTopShared: count }), shared: z.array(MusicSharedPick), onlyTheirs: z.array(MusicComparePick) })),
+  sparseMatches: z.array(z.object({ member: MusicMatchIdentity, upcoming:z.literal(true).optional(), stats: MusicMatchStats.extend({ evidenceScore: percent, famScore: z.number().nonnegative(), myTopShared: count }), shared: z.array(MusicSharedPick), onlyTheirs: z.array(MusicComparePick) })),
 });

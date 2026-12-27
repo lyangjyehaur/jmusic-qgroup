@@ -196,6 +196,7 @@ function Description({title,text,action}:{title:string;text:string;action?:React
 }
 function Back({label}:{label:React.ReactNode}) {
   const from=betaPersonalReturn(useLocation().state?.betaFrom,base);
+  if(/^\/beta\/(?:people|activities)\//.test(from))return <BetaBack to={from} label={label}>返回</BetaBack>;
   if(from==='/beta/me')return <BetaBack to={from} label={label}>我的</BetaBack>;
   if(/^\/beta\/inbox(?:[?#]|$)/.test(from))return <BetaBack to={from} label={label}>收件匣</BetaBack>;
   return <BetaBack to={base} label={label}>活動列表</BetaBack>;

@@ -12,6 +12,8 @@ import { registerGroupActivityRoster, groupActivityRoster, groupAttendeeMusic } 
 import { activityRoster, attendeeMusic } from './activity-roster';
 import { createGroupActivity } from './group-activity-commands';
 import { previewGroupRegistration, submitGroupRegistration } from './group-activity-registration';
+import { sharedActivities } from './group-connections';
+import { groupMusicProfileCard } from './group-music-matches';
 import { saveGroupProfile } from './group-music-repository';
 import { groupOwnedTables } from '../../../packages/database/src/group-tables';
 
@@ -78,6 +80,21 @@ it('uses only group nicknames and actual attendee links; B profiles and ordering
   const self = (db.prepare('SELECT id FROM attendees WHERE group_id=? AND event_id=? AND user_id=?').get(b, id, 'bob') as { id:string }).id;
   const guest = (db.prepare('SELECT id FROM attendees WHERE group_id=? AND event_id=? AND user_id IS NULL').get(b, id) as { id:string }).id;
   const music = await app.inject({ url:base + '/attendees/' + self + '/music', headers:headers() }); expect(music.statusCode, music.body).toBe(200);
+  expect(roster.json().participants.every((p:{connection?:unknown})=>!p.connection)).toBe(true);
+  const linked=await app.inject({url:base+'/roster?includeAccess=1&connections=1',headers:headers()});
+  expect(linked.statusCode,linked.body).toBe(200);
+  const profileId=music.json().profileId;
+  expect(linked.json().participants.map((p:{connection?:unknown})=>p.connection)).toEqual([undefined,{profileId,shared:['同名詞條']},undefined]);
+  expect(groupMusicProfileCard(db,alice,profileId,undefined,{excludeRemoved:true},moment).sharedActivities)
+    .toEqual([{id,title:'B 活動',timezone:expect.any(String),startsAt:expect.stringContaining('2099-12-12'),past:false,attendeeId:self}]);
+  expect(sharedActivities(db,alice,moment).has(profileId)).toBe(true);
+  expect(sharedActivities(db,alice,new Date('2100-01-01')).size).toBe(0);
+  expect(sharedActivities(db,alice,new Date('2100-01-01'),undefined,profileId).get(profileId)?.[0]?.past).toBe(true);
+  db.prepare("UPDATE events SET visibility='invitation' WHERE group_id=? AND id=?").run(b,id);
+  expect(sharedActivities(db,alice,moment,undefined,profileId).size).toBe(0);
+  db.prepare("UPDATE events SET visibility='public' WHERE group_id=? AND id=?").run(b,id);
+  db.prepare("UPDATE attendees SET attendance='absent' WHERE group_id=? AND id=?").run(b,self);
+  expect(sharedActivities(db,alice,moment,undefined,profileId).size).toBe(0);
   expect(music.json().picks).toEqual([{ entryId:'b-entry', name:'同名詞條', kind:'main', level:4, shared:true }]);
   expect((await app.inject({ url:base + '/attendees/' + guest + '/music', headers:headers() })).json()).toEqual({ state:'unlinked' });
   expect(groupActivityRoster(db, alice, id).participants[1]!.managerName).toBe('B 群稱呼');

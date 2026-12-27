@@ -15,7 +15,7 @@ type View = Primary | 'finance' | 'settlement' | 'roster' | 'history';
 
 export function activityViewQuery(params:URLSearchParams,view:View){
   const next=new URLSearchParams(params);
-  for(const key of ['version','assets','edit','preset','person','mode','page'])next.delete(key);
+  for(const key of ['version','assets','edit','preset','person','mode','page','track','pair','mix'])next.delete(key);
   if(view==='overview')next.delete('view');
   else next.set('view',view);
   return next;

@@ -1,3 +1,4 @@
+import { MyEventSongs } from './beta-event-connections';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Inbox, ListChecks } from 'lucide-react';
 import { activityDisplayTimeParts } from './activity-summary';
@@ -48,6 +49,7 @@ export function PersonalAgenda({viewer}:{viewer:Member}){
       </span>
       <ChevronRight className="icon" aria-hidden/>
     </Link>}
+    {next?.myRegistration==='confirmed'&&<MyEventSongs viewer={viewer} id={next.id}/>}
     {pending&&<p role="status">正在讀取近期活動…</p>}
     {feed.error&&<BetaButton variant="quiet" onClick={()=>void (feed.isFetchNextPageError?feed.fetchNextPage():feed.refetch())}>重新讀取近期活動</BetaButton>}
     {tasks.isPending&&<p role="status">正在核對待辦…</p>}

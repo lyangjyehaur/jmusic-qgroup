@@ -115,7 +115,7 @@
     "packages/contracts/src/activities.ts": "3161865baf340248fce9da379112970691e222005554f52ed44e40f988fdc83d",
     "packages/contracts/src/activity-arrangements.ts": "99a03aa9c8e7dce924117d542c5ebdd2610313a6bb375262cbcd0c405cbea3b9",
     "packages/contracts/src/activity-capabilities.ts": "d6aff264d67782112455ff4a80d03b87c47ca2b8111255a808c6d60d4f898ce9",
-    "packages/contracts/src/activity-roster.ts": "d1bc5360937d20cfd9894248548d7968aebe35d7b3aed127736470c40cb65417",
+    "packages/contracts/src/activity-roster.ts": "fbc82239172b608b6d12097a2bc379b8a7fd1349a3b0ed612cbad952deee6ae2",
     "packages/contracts/src/admin-music.ts": "1e9ab9907fa70988101e82afddaa481b52b721270803ac46df2b4bc9225e2acc",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
     "packages/contracts/src/admin-users.ts": "a8e893d0543c9a05b7020f7918098354f17b9ebe749d784b391e35354466c54c",
@@ -126,7 +126,7 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
     "packages/contracts/src/http-paths.ts": "31e99cc21d98bb4e8ac8fd048f5114e2d8de166a44ae631895013ddffb6c7d90",
-    "packages/contracts/src/http-queries.ts": "7117ab76bc10eaa6175378fdb755ae1dc0670de011dd88e6f95e372bc4341337",
+    "packages/contracts/src/http-queries.ts": "9cc6cd108d14c0dd2ab89d5977f72dc2fbe27b11b87f0c627ef62196a36729ca",
     "packages/contracts/src/http/client.ts": "3231c1bb58ada0f813c9f8a44aa2864dfeead8a69f7ad1079474be9630ca9652",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
     "packages/contracts/src/http/operations.generated.ts": "0bfde4545b76b7a325c4308170deafa9f5a03edcbf1eb5969583f89e8d2f2e28",
@@ -154,7 +154,7 @@
     "packages/contracts/src/payment-assets.ts": "32e34ab6e4d451ea9434aabb7501ceb7ccd87e3cb70cd64259cc1bb694ecd2f5",
     "packages/contracts/src/privacy-consent.ts": "cdf2828f2bf413fd62fd34460f323c840fbb4ab2be95679e47ab481684e72ca1",
     "packages/contracts/src/privacy.ts": "85bd85f86090bb6f8f7cce0bf32b001562f96da5cb0fbaec251707ebe0ab5dc2",
-    "packages/contracts/src/profile-fields.ts": "3505ff8389d0e02e418f60fcb063354b0e72c815d1fe3428c0db0b4174237e89",
+    "packages/contracts/src/profile-fields.ts": "c8dbf4716bec6a6ff3e1236b53884796b6003a2e15bad7f2004f058fae1515d0",
     "packages/contracts/src/profile.ts": "84f85d43b3ec689acd1be5a107118732a94bf6edef4a02bf342562f86323653f",
     "packages/contracts/src/search-query.ts": "a400b540524a34e30e3723f7642850a8e9bb7ba4e7a4aab454465165dd3f715f",
     "packages/contracts/src/search.ts": "7f36bbf07e156bc9c90e7c43d7dd21359888f1b4d3359c288dcf035e88386149",
@@ -210,7 +210,7 @@
     "apps/api/src/group-activity-registration.ts": "942eab6500a5be10c8cd5acd9565ac18fb75b3604925d257dd897e0f1e53a2bb",
     "apps/api/src/group-activity-results.ts": "cbdcd07b1f240b93fbdffde78b14530d5d4d7f74c31bc0e18bafece7bf0e36f4",
     "apps/api/src/group-activity-rooms.ts": "8332290044bc23ece90fe039219e10ed4929f874fe848e4cadcfeb9f9a2b06e1",
-    "apps/api/src/group-activity-roster.ts": "5257a38577608bbd0619d339ca2ae3604fc3dd34aeedbb19248c74b4be78a1c5",
+    "apps/api/src/group-activity-roster.ts": "affc8f1da30fb6651bc10d26c87d95b39cfae09e0ff8374523fba11d63437c18",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
     "apps/api/src/group-activity-token-context.ts": "6e1e933d1194c72138381b91205d1e6594190369bd9b24fa841efe4b0c42e0a4",
     "apps/api/src/group-admin-bot.ts": "5508e4de15c381fed8acdc19042b42d0272a099499281c43bf3956239c7beca0",
@@ -248,7 +248,7 @@
     "apps/api/src/group-music-export.ts": "a7f5fc84b0cc2e2160682ffa0b49aeb10b83cbbb194731eefd591fce280a834c",
     "apps/api/src/group-music-fields.ts": "6d6d6cce512ebb372b9255282085ff3ef6e922ff77b56b687a705ea4a183dc9c",
     "apps/api/src/group-music-match-data.ts": "9a3e1442e853f1403e0cad680c64cddef1c4204bd99f877d6beff01487637e4e",
-    "apps/api/src/group-music-matches.ts": "4991a9bca7d1385239aeb7096d9e23b1dae0e793f73e3cd6a4e04b3f7cb60671",
+    "apps/api/src/group-music-matches.ts": "43220c1550a22a7fbd56f035d90ad4130f945c423e8c93c2a077c278966890d9",
     "apps/api/src/group-music-ownership.ts": "cc75b3f2787c66a381553266e5cea405e82fe455c3e68db60fd5ce45447b6d87",
     "apps/api/src/group-music-profile-data.ts": "bbd52347493bc25e81fb292349f1676fa96c4382c05f5bb929734bd33f09aff8",
     "apps/api/src/group-music-repository.ts": "b0fd5e093a57a73286157d9deac57d2f2f2280ac0e925cbd1f2a55afe765180c",
@@ -318,7 +318,7 @@
     "apps/api/src/group-public-api.ts": "cea1e4232800658e5848839c20f49f8a5371deef832211d06be42138391c5252",
     "apps/api/src/group-registration.ts": "616b42b760a96b432c52ca490c32ca8f1e6ea08b6f16408557947cc271b16450",
     "apps/api/src/group-room-plan-command.ts": "6fc12b15ef32d2d5c3080ea2e18f94e05812e01be165d10d467629ba0742d69c",
-    "apps/api/src/group-routes.ts": "769b9163931dac5ef2e40dd537604c3a923c30653ef04708d470a4b3a059f42b",
+    "apps/api/src/group-routes.ts": "f5622a8cacf8a1c6b466a8c2852a837a1d3fa0677fa87d53e67b1b97b94e58a3",
     "apps/api/src/group-search.ts": "bf12116767dbea10d449ffdc9839d567f233047370d730da6a8b10913ecbd39e",
     "apps/api/src/group-security.ts": "1d05d19f7a017f3cc463810750b49f6d8e572294707b1b203555c477c2d63451",
     "apps/api/src/group-settlement-calculation.ts": "6da747ba69913c1fc4997fe03a7aeb0b39c1288076c3fb764637baee235c8533",
@@ -398,11 +398,12 @@
     "apps/api/src/live-feature.ts": "747f71a3ef33dfe7d17fef8675a368a6c54f1a4d1942dd7b9ed69f555ba8d8bb",
     "apps/api/src/roster-access.ts": "eeb11752c2cdf9df547790737a92eefba06809dbf7dd491d3ec4484ad38de1a7",
     "apps/api/src/group-discovery-access.ts": "11b323e987c38628c389dade8b61b7795571ef3bf81b386a30080e66e20d9f87",
-    "packages/contracts/src/discovery-query.ts": "2832a9092dc29cf469a3523dbe96a9fab0a6a17a92fb9c7a758ccf736c9b9048",
+    "packages/contracts/src/discovery-query.ts": "bb512a46c00e3c56ecdcda9bbcb639ba1fb3446ffe57e1a8c426742e5bd7d121",
     "apps/api/src/activity-plans.ts": "57e85338ce7a01c8c6739139a01f791d381b0527f42692222cbb6abc1e0b4ab1",
     "apps/api/src/group-planning-routes.ts": "c98e5bfe0214e6fe6783fbf4b0f126d0666ae5aa81ca1ce5e37b66586b051591",
     "packages/contracts/src/activity-plans.ts": "6a6affdf14e76fbafc36c00b254ea8355c8b5a5f95f549824e081fc0f6c5e8e8",
-    "packages/database/src/activity-plans.ts": "f183d4c4621fec8dae26b3d5c18ac0a06fba85e29f30912e240db632fb0f6c3b"
+    "packages/database/src/activity-plans.ts": "f183d4c4621fec8dae26b3d5c18ac0a06fba85e29f30912e240db632fb0f6c3b",
+    "apps/api/src/group-connections.ts": "62b98da9f0a4ce8bf51ef225d542b0f3f561cd1943d1ab7d48bfe5a866ded14f"
   },
   "operations": [
     {
@@ -2488,7 +2489,8 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/groups.ts",
-        "apps/api/src/roster-access.ts"
+        "apps/api/src/roster-access.ts",
+        "apps/api/src/group-connections.ts"
       ],
       "additionalHeaders": []
     },
@@ -5750,7 +5752,7 @@
       "conditions": [
         "Requires migrated schema 22 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
@@ -7169,7 +7171,7 @@
         "Anonymous and activity-only readers receive only participationNeedsReview for affected attendees. Detailed accessState requires member authority.",
         "Requires migrated schema 22 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
@@ -7210,7 +7212,8 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/groups.ts",
-        "apps/api/src/roster-access.ts"
+        "apps/api/src/roster-access.ts",
+        "apps/api/src/group-connections.ts"
       ],
       "additionalHeaders": []
     },
@@ -11151,7 +11154,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-connections.ts"
       ],
       "additionalHeaders": []
     },
@@ -11203,7 +11207,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-connections.ts"
       ],
       "additionalHeaders": []
     },
@@ -12136,7 +12141,7 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device\u2019s previously authorized active accounts are returned.",
+        "Only the current account and this device’s previously authorized active accounts are returned.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
@@ -13750,7 +13755,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-connections.ts"
       ],
       "additionalHeaders": []
     },
@@ -13812,7 +13818,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-connections.ts"
       ],
       "additionalHeaders": []
     },
@@ -18362,7 +18369,7 @@
       "mode": "device-write",
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
-        "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts.",
+        "Binding requires a member and rejects another account’s identity; login does not merge accounts.",
         "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires an explicit claim group for new groups, with only the exact frozen original-source exception described below. Single-group schemas 19/20 behavior stays unchanged.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions.",
         "Missing musicClaimGroupId may locate only the exact claim ID/current-token/target-account intent joined to the frozen original rebuild_v2 source, with current source-group admission and retained proof. It returns the original /me/music/recover path. Explicit group hints retain scoped URLs and never fall back. Matching fresh QQ attempt/identity, rotation and completion checks stay enforced; source mapping alone grants no group business access.",
@@ -25059,7 +25066,7 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person\u2019s vote does not invalidate the token.",
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
         "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
