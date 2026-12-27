@@ -15,7 +15,7 @@ export const labels={interest:uiText('意向調查'),poll:uiText('意向調查')
 export const modes=['formal','interest','poll'] as const;
 
 export const planKey=(viewer:Viewer)=>['private',viewer.scope,'activity-plans'];
-export function usePlans(viewer:Viewer|undefined,filter:'active'|'past'|'hosted'='active',q='',mode?:'interest'|'poll',enabled=true){
+export function usePlans(viewer:Viewer|undefined,filter:'active'|'past'|'hosted'|'answered'='active',q='',mode?:'interest'|'poll',enabled=true){
  return useInfiniteQuery({queryKey:['private',viewer?.scope,'activity-plans',filter,q,mode],enabled:enabled&&!!viewer?.authenticated,
   initialPageParam:1,staleTime:15000,refetchInterval:60000,retry:false,
   queryFn:({pageParam:page,signal})=>scopedHttp(viewer!).requestContract('GET /api/v2/activity-plans',{query:{page,filter,q,mode},signal}),
@@ -30,7 +30,7 @@ type Option=Extract<Plan['round'],{mode:'poll'}>['slots'][number];
 export const datePoll=(r:Plan['round'])=>r.mode==='poll'&&!!r.slots[0]&&'day' in r.slots[0];
 export const optionDay=(o:Option)=>'day' in o?calendarLabel(o.day):dayText(o.start);
 export const optionLabel=(o:Option)=>optionDay(o)+('day' in o?'':' · '+clockText(o));
-export const count=(r:Result)=>(r.count-r.unavailable)+uiText(' 人有興趣');
+export const count=(r:Result)=>(r.count-r.unavailable-(r.pendingUnavailable??0))+uiText(' 人有興趣');
 export const dayText=(start:string)=>calendarLabel(wallDate(start).slice(0,10));
 export const clockText=({start,end}:{start:string;end:string})=>{
  const a=wallDate(start),b=wallDate(end);
@@ -63,13 +63,24 @@ export function toggleDate(slots:Slot[],day:string){
 }
 export function interval(s:Slot){
  const start=wallToISO(eventStartValue(s.day,s.start,s.offset),zone);
- const day=moveDay(s.day,Number(s.offset)+Number(s.end<s.start));
+ const day=moveDay(s.day,Number(s.offset)+Number(s.end<=s.start));
  return {start,end:wallToISO(day+'T'+s.end,zone)};
 }
+export function formalHours(s:Slot){
+ if(!s.start||!s.end)return '';
+ const {start,end}=interval(s);
+ const hours=(Date.parse(end)-Date.parse(start))/3600000;
+ return Number.isInteger(hours)?String(hours):'';
+}
+export function endClock(start:string,hours:string){
+ if(!start||!hours)return '';
+ return String((Number(start.slice(0,2))+Number(hours))%24).padStart(2,'0')+start.slice(2);
+}
 export function preview(d:Draft,plan?:Plan):Command|string{
- if(!d.title.trim())return uiText('請填寫活動名稱。');
+ if(!d.title.trim())return d.mode==='formal'?uiText('請填寫活動名稱。'):uiText('請填寫調查主題。');
+ if(d.description.length>3000)return uiText('請將說明縮短至 3000 字以內。');
  if(d.mode==='formal'&&!d.location.trim())return uiText('請補上正式活動的地點。');
- if(d.mode==='formal'&&(!d.time.start||!d.time.end))return uiText('請補上開始和結束時間。');
+ if(d.mode==='formal'&&(!d.time.start||!d.time.end))return uiText('請選擇開始時間和持續時間。');
  const append=d.mode==='poll'&&plan?.round.mode==='poll'?plan.round:null;
  if(append){
   if(!d.slots.length)return uiText('請新增至少一項。');
@@ -92,18 +103,18 @@ export function preview(d:Draft,plan?:Plan):Command|string{
   const slots=days.map(day=>({day}));
   if(append){
    if(append.slots.some(o=>'day' in o&&days.includes(o.day)))return uiText('請勿重複選擇已有日期。');
-   return {action:'append',id:plan!.id,revision:d.revision,slots};
+   return {action:'append',...transition,slots};
   }
   const round={...settings,mode:'poll' as const,slots};
   return plan?{action:'advance',...transition,round}:{action:'create',round};
  }
  const slots=items.map(interval);
- if(slots.some(s=>Date.parse(s.start)<=Date.now()||s.start===s.end))return uiText('請選擇未來的時段，開始和結束時間不能相同。');
+ if(slots.some(s=>Date.parse(s.start)<=Date.now()||d.mode==='poll'&&s.start===s.end))return uiText('請選擇未來的時段，開始和結束時間不能相同。');
  if(slots.some(s=>deadline&&s.start<deadline||d.mode==='poll'&&deadline===s.start))return uiText('截止時間需早於第一個時段。');
  if(new Set(slots.map(s=>s.start+s.end)).size!==slots.length)return uiText('請移除重複的時段。');
  if(d.mode==='formal'){
   const {start,end}=slots[0]!,durationHours=(Date.parse(end)-Date.parse(start))/3600000;
-  if(!Number.isInteger(durationHours))return uiText('正式活動的時長需為整小時，請調整結束時間。');
+  if(!Number.isInteger(durationHours))return uiText('正式活動的時長需為整小時，請重新選擇持續時間。');
   if(!d.cap||!d.minimum||(+d.cap&&+d.minimum>+d.cap))return uiText('請核對名額與最低成團人數。');
   return {action:'publish',...transition,values:{...base,startsAt:start,deadline:deadline||start,durationHours,
    capacity:+d.cap,minimumParticipants:+d.minimum,feePolicy:d.fee.trim(),timezone:zone,visibility:'public',
@@ -112,7 +123,7 @@ export function preview(d:Draft,plan?:Plan):Command|string{
  if(d.mode==='interest')return {action:'create',round:{...settings,mode:'interest',range:d.range.trim()}};
  if(append){
   if(append.slots.some(o=>'start' in o&&slots.some(s=>o.start===s.start&&o.end===s.end)))return uiText('請勿重複選擇已有時段。');
-  return {action:'append',id:plan!.id,revision:d.revision,slots};
+  return {action:'append',...transition,slots};
  }
  const round={...settings,mode:'poll' as const,slots};
  return plan?{action:'advance',...transition,round}:{action:'create',round};

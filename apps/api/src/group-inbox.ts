@@ -8,10 +8,22 @@ import {groupMemberRead,groupMutation,requireContextAdmin} from './group-securit
 import {requireGroupActivityAccess,groupEventScopes,readGroupEvent} from './group-activities-repository';
 import {groupFinanceSummary} from './group-finance-context';
 import {legacyStamp} from './activity-arrangements';
+import {effectiveAnswer} from './activity-plans';
 import type {Security} from './security';
 export function groupInboxTodos(db:DB,context:GroupContext,filter:string|undefined,time:Date){
  return withGroupTransaction(db,context,()=>{const user=context.actorId,todos:z.infer<typeof InboxTodos>['todos']=[];
   if(filter)requireGroupActivityAccess(db,context,filter);
+  if(!filter&&hasActivityPlans(db)){
+   const pending=db.prepare(`WITH polls AS (
+    SELECT id,current_json,(${effectiveAnswer}) AS answer FROM activity_plans
+    WHERE group_id=@group AND event_id IS NULL AND closed_at IS NULL
+     AND json_extract(current_json,'$.mode')='poll'
+     AND (json_extract(current_json,'$.deadline')='' OR julianday(json_extract(current_json,'$.deadline'))>julianday(@now)))
+    SELECT id,json_extract(current_json,'$.title') AS title,json_extract(current_json,'$.slots[0].day') AS day
+    FROM polls WHERE json_type(answer) IN ('text','object')
+    ORDER BY id`).all({group:context.groupId,viewer:user,now:time.toISOString()}) as {id:string;title:string;day:string|null}[];
+   for(const p of pending)todos.push({eventId:p.id,title:p.title,kind:p.day?'planDates':'planTimes'});
+  }
   const ids=filter?[filter]:(db.prepare("SELECT id FROM events WHERE group_id=? AND status!='deleted' ORDER BY starts_at,id").all(context.groupId) as {id:string}[]).map(row=>row.id);
   for(const id of ids){try{requireGroupActivityAccess(db,context,id);}catch(error){if(error instanceof DomainError&&error.code==='NOT_FOUND')continue;throw error;}
    const event=readGroupEvent(db,context,id),scopes=groupEventScopes(db,context,id),active=!['ended','cancelled','draft'].includes(event.lifecycle)&&!event.archived_at,terminal=['ended','cancelled'].includes(event.lifecycle),settled=!!db.prepare('SELECT 1 FROM settlements WHERE group_id=? AND event_id=?').get(context.groupId,id);

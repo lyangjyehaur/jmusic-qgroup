@@ -154,9 +154,9 @@ function Timeline({viewer,tab,q,status,onClear,plans}:{viewer:Viewer;tab:number;
   const mine=tab===1,hosted=tab===2,personal=mine||hosted,location=useLocation();
   const list=useBetaActivityFeed(viewer,tab,q,status);
   const filter=new URLSearchParams(location.search).get('status');
-  const only=viewer.authenticated&&!mine&&(filter==='survey'||filter==='interest'||filter==='poll')?filter:undefined;
+  const only=viewer.authenticated&&!mine&&(filter==='answered'&&tab===0||filter==='survey'||filter==='interest'||filter==='poll')?filter:undefined;
   const rounds=mine||status!=='all'||filter==='formal'?[]:plans.data?.pages.flatMap(page=>page.plans)??[];
-  const planningOnly=!!only&&plans.data?.pages[0]?.enabled;
+  const planningOnly=!!only&&plans.data?.pages[0]?.enabled!==false;
   // Reuse the same wall time in the day heading and the card. Refresh today
   // on the minute refetch, even when React Query shares the previous data.
   const groups=useMemo(()=>groupEvents(list.data?.pages??[],mine,hosted),[list.data,list.dataUpdatedAt,mine,hosted]);
@@ -166,9 +166,10 @@ function Timeline({viewer,tab,q,status,onClear,plans}:{viewer:Viewer;tab:number;
   if(list.isPending)return <div className="timeline-loading"><LoadingNotice>正在讀取活動…</LoadingNotice></div>;
   if(hosted&&list.data?.pages.some(page=>page.events.some(event=>event.isOrganizer===undefined)))return <div className="blank">目前版本尚未提供發起者資訊。<Link className="quiet" to="/me/activities">查看舊版我的活動</Link></div>;
   return <>
-    {!mine&&plans.error&&plans.data&&<Failure error={plans.error} retry={()=>void plans.refetch()}/>}
+    {!mine&&plans.error&&(plans.data||only)&&<Failure error={plans.error} retry={()=>void plans.refetch()}/>}
     <PlanCards plans={rounds} more={plans.hasNextPage} loading={plans.isFetching} load={()=>void plans.fetchNextPage()}/>
-    {planningOnly&&!rounds.length&&<div className="blank">沒有符合的調查<BetaButton variant="quiet" onClick={onClear}>清除篩選</BetaButton></div>}
+    {planningOnly&&plans.isPending&&<LoadingNotice>正在讀取調查…</LoadingNotice>}
+    {planningOnly&&plans.isSuccess&&!rounds.length&&<div className="blank">沒有符合的調查<BetaButton variant="quiet" onClick={onClear}>清除篩選</BetaButton></div>}
     {!planningOnly&&Array.from(groups,([date,items])=>{
       const {day:d,index}=items[0]!;
       const delay=returning?undefined:entranceDelay(index);
@@ -276,11 +277,11 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
   const list=!id&&!create,q=params.get('q')?.slice(0,100)??'';
   const status=statusOptions(tab).find(([value])=>value===params.get('status'))?.[0]??'all';
   const selected=params.get('status');
-  const plans=usePlans(viewer,tab===2?'hosted':tab===3?'past':'active',q.trim(),
+  const plans=usePlans(viewer,tab===2?'hosted':tab===3?'past':tab===0&&selected==='answered'?'answered':'active',q.trim(),
     selected==='interest'||selected==='poll'?selected:undefined,list&&tab!==1);
   const available=plans.data?.pages[0]?.enabled;
   const options:readonly (readonly [string,string])[]=available&&tab!==1?
-    [...statusOptions(tab),['survey','意向調查'],['formal','正式報名']]:statusOptions(tab);
+    [...statusOptions(tab),['survey','意向調查'],...(tab===0?[['answered','我回覆的'] as const]:[]),['formal','正式報名']]:statusOptions(tab);
   const filter=options.find(([value])=>value===(selected==='interest'||selected==='poll'?'survey':selected))?.[0]??'all';
   const [input,setInput]=useState(q);
   const [expanded,setSearchOpen]=useState(!!q);
@@ -328,7 +329,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
       {!group&&viewer.liveEnabled&&<ListLiveLink viewer={viewer}/>}
       <Link className="btn beta-create-link" aria-label="發起活動" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/><span>發起活動</span></Link>
     </div>}>
-      {create?<div className="compose"><BetaBack to={location.state?.betaFrom===betaDrafts?betaDrafts:base} label={location.state?.betaFrom===betaDrafts?'發起活動':<Link className="quiet" to={betaDrafts} state={{betaFrom:base+'/new'}}>活動草稿</Link>}>{location.state?.betaFrom===betaDrafts?'活動草稿':'活動列表'}</BetaBack><LegacyLocalGuard><PlanningCreate viewer={viewer}><BetaCreate/></PlanningCreate></LegacyLocalGuard></div>:
+      {create?<div className="compose"><BetaBack to={location.state?.betaFrom===betaDrafts?betaDrafts:base} label={location.state?.betaFrom===betaDrafts?'發起活動':<Link className="quiet" to={betaDrafts} state={{betaFrom:base+'/new'}}>活動草稿</Link>}>{location.state?.betaFrom===betaDrafts?'活動草稿':'活動列表'}</BetaBack><LegacyLocalGuard><PlanningCreate key={viewer.scope} viewer={viewer}>{bridge=><BetaCreate bridge={bridge}/>}</PlanningCreate></LegacyLocalGuard></div>:
         id?/^plan-[a-f0-9]{16}$/.test(id)?<PlanningDetail key={viewer.scope+id} viewer={viewer} id={id} formal={history=><Detail id={id} viewer={viewer} history={history}/>}/>:<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
           {location.state?.betaFrom==='/beta/me'&&<BetaBack to="/beta/me" label={null}>我的</BetaBack>}
           <div className="row heading activity-heading">
@@ -336,7 +337,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
             <BetaSegments label="活動範圍" options={[uiText('近期'),uiText('已報名'),uiText('我發起的'),uiText('往期')]} index={tab} onSelect={i=>{
               const next=new URLSearchParams(params);
               if(i)next.set('tab',['','mine','hosted','past'][i]!);else next.delete('tab');
-              if(i===1&&filter!==status||!statusOptions(i).some(([value])=>value===status))next.delete('status');
+              if(filter==='answered'&&i!==0||i===1&&filter!==status||!statusOptions(i).some(([value])=>value===status))next.delete('status');
               setParams(next,{replace:true});
             }}/>
             <div className="activity-filters" data-filtered={filter!=='all'||undefined}>

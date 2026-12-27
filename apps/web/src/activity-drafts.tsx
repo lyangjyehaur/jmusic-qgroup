@@ -1,4 +1,6 @@
 import { BetaButton } from './beta-ui';
+import { ModePicker } from './beta-compose-fields';
+import {useComposeTransfer,useComposeFields,type ComposeSwitch} from './beta-compose-transfer';
 import { BetaComposer } from './beta-composer';
 import { BetaDialog } from './beta-dialog';
 import {pageDraftKey} from './page-binding';
@@ -112,8 +114,8 @@ function Comparison({saved,beta=false}:{saved:Saved;beta?:boolean}){
   const content=<dl className={beta?'beta-comparison':'draft-comparison'}><dt>活動名稱</dt><dd>{v.title}</dd><dt>活動類型</dt><dd>{categories.find(([key])=>key===v.category)?.[1]??v.category}</dd><dt>地點</dt><dd>{v.location}</dd><dt>開始時間</dt><dd>{localTime(v.startsAt,v.timezone)}</dd><dt>報名截止</dt><dd>{localTime(v.deadline,v.timezone)}</dd><dt>持續時間</dt><dd>{v.durationHours} 小時</dd><dt>人數上限／最低成團人數</dt><dd>{v.capacity||'不限'}／{v.minimumParticipants}</dd><dt>退出期限</dt><dd>{localTime(v.withdrawalDeadline,v.timezone)||'依報名截止時間'}</dd><dt>可見性</dt><dd>{v.visibility==='public'?'公開':'邀請可見'}</dd><dt>顯示時區</dt><dd>{v.timezone||'未指定'}</dd><dt>群同步</dt><dd>{v.botEnabled?'開啟':'關閉'}</dd><dt>費用規則</dt><dd>{v.feePolicy||'未填寫'}</dd><dt>活動說明</dt><dd>{v.description||'未填寫'}</dd></dl>;
   return beta?content:<Surface aria-label="目前已保存的活動安排"><h2>目前已保存的活動安排</h2>{content}</Surface>;
 }
-export function BetaCreate(){
-  return <MemberAccess>{viewer=><Editor key={viewer.scope} viewer={viewer} initial={null} beta/>}</MemberAccess>;
+export function BetaCreate({bridge}:{bridge?:ComposeSwitch}){
+  return <MemberAccess>{viewer=><Editor key={viewer.scope} viewer={viewer} initial={null} beta bridge={bridge}/>}</MemberAccess>;
 }
 export function BetaDraftEditor({id}:{id:string}){
   return <MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} beta/>}</MemberAccess>;
@@ -124,7 +126,7 @@ export function BetaArrangementEditor({id}:{id:string}){
 export function BetaQuickArrangementEditor({id,viewer,quick}:{id:string;viewer:Member;quick:BetaQuickEdit}){
   return <Loader viewer={viewer} id={id} published beta quick={quick}/>;
 }
-function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick}:{beta?:boolean;viewer:Member;initial:Saved|null;published?:boolean;copy?:z.infer<typeof ActivityCopy>;copyId?:string;quick?:BetaQuickEdit}){
+function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick,bridge}:{bridge?:ComposeSwitch;beta?:boolean;viewer:Member;initial:Saved|null;published?:boolean;copy?:z.infer<typeof ActivityCopy>;copyId?:string;quick?:BetaQuickEdit}){
   const client=useQueryClient(),navigate=useNavigate(),location=useLocation();
   const [search]=useSearchParams(),requestedField=published?arrangementShortcut(search.get('edit')):null;
   const requested=requestedField?arrangementShortcuts[requestedField]:null;
@@ -135,8 +137,9 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick}:{b
   const [saved,setSaved]=useState(initial),[message,setMessage]=useOperationMessage(),[comparison,setComparison]=useState(false),[confirmRemove,setConfirmRemove]=useState(false),[confirmPublish,setConfirmPublish]=useState(false),[destination,setDestination]=useState(''),[completedId,setCompletedId]=useState('');
   const [quickCompleted,setQuickCompleted]=useState(false),quickFinishing=useRef(false);
   const [quickConflict,setQuickConflict]=useState(false);
+  const transfer=useComposeTransfer('formal',bridge);
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed,parse:raw=>Draft.refine(value=>(!published||!value.pending||value.pending.kind==='save')&&value.id===(initial?.id??null)).parse(JSON.parse(raw)),
-    dirty:value=>!!value.reason||JSON.stringify(value.form)!==JSON.stringify(original(saved).form),pending:value=>!!value.pending,blocking:!destination});
+    dirty:value=>!!value.reason||JSON.stringify(value.form)!==JSON.stringify(original(saved).form),pending:value=>!!value.pending,blocking:destination?false:transfer.blocks});
   const {value:draft,replace:setDraft,active,busy,setBusy,readError,persist,dirty}=record;
   const [lookedUp,setLookedUp]=useState<{scope:string;intent:string;id:string;epoch:number}|null>(null);
   const resolvedId=draft.legacySource?.resolvedId??(lookedUp&&lookedUp.scope===viewer.scope&&lookedUp.epoch===record.epoch&&lookedUp.intent===draft.clientIntent?lookedUp.id:undefined);
@@ -264,9 +267,11 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick}:{b
   let preview:ReturnType<typeof schedulePreview>|null=null,countdown='';
   try{const start=new Date(wallToISO(formStart(f),f.timezone));preview=schedulePreview(start,new Date(+start+Number(f.durationHours)*3600000),f.timezone);countdown=startCountdownText(start,now);}catch{}
   const [advanced,setAdvanced]=useState(requestedField==='capacity'||requestedField==='deadline'||requestedField==='withdrawal');
+  const switchForm=useComposeFields(transfer,record,{...f,description:creationNotes(f)},edit);
   if(quick&&saved)return <BetaQuickArrangementForm quick={quick} record={record} locked={locked} canEdit={saved.canEdit} edit={edit} submit={()=>submit('save')} rebase={rebase} baseline={baseline}
     comparison={comparison} showRebase={comparison||quickConflict||draft.revision!==saved.revision||!!draft.legacySource?.reviewRequired||!saved.canEdit} preview={preview?.text??''} latestTime={(()=>{try{const v=saved.values;return schedulePreview(new Date(v.startsAt),new Date(Date.parse(v.startsAt)+v.durationHours*3600000),v.timezone).text;}catch{return saved.values.startsAt;}})()} message={message}/>;
   if(beta)return <>
+    {bridge&&<ModePicker change={switchForm}/>}
     <BetaComposer record={record} locked={locked} alreadyCreated={alreadyCreated} edit={edit}
       saved={!!saved} published={published} dirty={dirty} owner={owner} onReasonChange={reason=>{record.change({...draft,reason});setMessage('');}}
       notes={saved?f.description:creationNotes(f)} limit={limitText} eventDate={eventDate} startTime={startTime}

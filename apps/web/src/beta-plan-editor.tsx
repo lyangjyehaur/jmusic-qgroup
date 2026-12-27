@@ -3,16 +3,13 @@ import {CalendarDays,ChevronDown,MinusCircle,Plus,MapPin,Clock3,Ticket,X} from '
 import {BetaButton,BetaInput,BetaSegments,BetaTextarea} from './beta-ui';
 import {BetaCheckbox,BetaSwitch} from './beta-fields';
 import {BetaCalendarGrid,BetaDateField} from './beta-date-field';
-import {ComposeFields,ComposeSettings,CapacityFields} from './beta-compose-fields';
+import {ComposeFields,ComposeSettings,DurationField,CapacityFields} from './beta-compose-fields';
 import {activityCategoryLabel} from './activity-categories';
 import {moveDay} from './beta-datetime';
 import {wallDate,isEarlyTime,calendarLabel} from './activity-schedule';
-import {clockText,dayText,interval,toggleDate,labels,optionLabel,preview,zone,type Plan,type Draft,type Mode,type Slot,type Command} from './beta-planning';
+import {clockText,dayText,formalHours,endClock,interval,toggleDate,labels,optionLabel,preview,zone,type Plan,type Draft,type Slot,type Command} from './beta-planning';
 import {errorText,uiText} from './language';
 
-export function ModePicker({value,change}:{value:Mode;change:(m:Mode)=>void}){
- return <div className="plan-modes"><BetaSegments label="參與方式" options={[labels.formal,labels.interest]} index={value==='formal'?0:1} onSelect={i=>change(i?'interest':'formal')}/></div>;
-}
 function SlotEditor({value,index,change,remove,disabled}:{value:Slot;index:number;change:(s:Slot)=>void;remove:()=>void;disabled:boolean}){
  const [expanded,expand]=useState(false);
  const slot=interval(value),label=uiText('時段 ')+(index+1);
@@ -115,7 +112,7 @@ export function PlanEditor({plan,draft:d,edit,cancel,submit,locked}:Props){
    {plan&&<>
     <h2>沿用原活動連結</h2>
     <p>{formal?'正式名單從 0 人開始，發起人與回覆者都需自行報名。':append?'原有選項與票數會保留。':'已表達興趣的人可直接補選，不會自動計入任何一票。'}</p>
-    {append?null:plan.recipients>0?<BetaCheckbox label={uiText('站內通知先前回覆的 ')+plan.recipients+uiText(' 人（已去重）')} value={d.notify} disabled={locked} onChange={notify=>patch({notify})}/>:<small>目前沒有需要通知的回覆者。</small>}
+    {plan.recipients>0?<BetaCheckbox label={uiText('站內通知先前回覆的 ')+plan.recipients+uiText(' 人（已去重）')} value={d.notify} disabled={locked} onChange={notify=>patch({notify})}/>:<small>目前沒有需要通知的回覆者。</small>}
    </>}
    {revisionWarning}
 
@@ -125,8 +122,9 @@ export function PlanEditor({plan,draft:d,edit,cancel,submit,locked}:Props){
    </section>
   </div>;
  }
- const heading=adding?'補充候選':formal?'開放正式報名':'發起活動';
+ const heading=adding?'補充候選':formal?'開放正式報名':'發起意向調查';
  const schedule=poll?<PollDates draft={d} patch={patch} locked={locked} plan={plan}/>:null;
+ const duration=formal?formalHours(d.time):'';
  const changeTime=(value:Partial<Slot>)=>patch({time:{...d.time,...value}});
  return <form className="compose plan-editor beta-detail compose-grid" noValidate onSubmit={e=>{
    e.preventDefault();if(!locked&&!stale)check();
@@ -144,39 +142,37 @@ export function PlanEditor({plan,draft:d,edit,cancel,submit,locked}:Props){
      </div>
      <div className="schedule-row"><span><Clock3 className="icon"/>開始時間</span>
       <BetaDateField label="開始時間" kind="time" value={d.time.start} placeholder="請選擇" fallback="12:00" zone={zone} disabled={locked}
-       sessionDate={d.time.day} dayOffset={d.time.offset} onChange={(start,offset)=>changeTime({start,offset:isEarlyTime(start)?offset??'0':'0'})}/>
+       sessionDate={d.time.day} dayOffset={d.time.offset} onChange={(start,offset)=>changeTime({start,end:endClock(start,duration||(!d.time.start?'3':'')),offset:isEarlyTime(start)?offset??'0':'0'})}/>
      </div>
-     <div className="schedule-row"><span><Clock3 className="icon"/>結束時間</span>
-      <BetaDateField label="結束時間" kind="time" value={d.time.end} placeholder="請選擇" fallback="17:00" zone={zone} disabled={locked} onChange={end=>changeTime({end})}/>
-     </div>
-     <div className="compose-summary" aria-live="polite">{d.time.start&&d.time.end?
-      optionLabel(interval(d.time)):'請補上開始和結束時間。'}</div>
+     <DurationField value={d.time.start?duration:'3'} locked={locked||!d.time.start} onChange={hours=>changeTime({end:endClock(d.time.start,hours)})}/>
+     <div className="compose-summary" aria-live="polite">{!d.time.start?'選擇開始時間後，可調整持續時間。':duration?
+       optionLabel(interval(d.time)):'原時段並非整小時，請選擇持續時間。'}</div>
     </>:<>
      {poll?schedule:<div className="schedule-row survey-dates">
-      <span><CalendarDays className="icon"/>候選日期</span>
+      <span><CalendarDays className="icon"/>讓大家選日期</span>
       <BetaButton variant="plain" className="beta-control" disabled={locked} onClick={()=>patch({mode:'poll'})}>
        新增日期<Plus className="icon"/>
       </BetaButton>
      </div>}
-     {(!poll||!plan&&!d.slots.length)&&<div className="schedule-row"><span><Clock3 className="icon"/>預計時間</span>
-       <BetaInput aria-label="預計時間（選填）" className="beta-control" disabled={locked} value={d.range}
+     {(!poll||!plan&&!d.slots.length)&&<div className="schedule-row"><span><Clock3 className="icon"/>大致時間</span>
+       <BetaInput aria-label="大致時間（選填）" className="beta-control" disabled={locked} value={d.range}
         placeholder="例如下月中旬" maxLength={80} onChange={e=>patch({range:e.target.value})}/>
      </div>}
-     {!poll&&<p className="compose-summary">日期和時間可留空，先統計有興趣的人。</p>}
+     {!poll&&<p className="compose-summary">不加日期時，只詢問大家有沒有興趣。</p>}
     </>}
    </ComposeFields>}
   <ComposeSettings survey={!formal}>
    {append?<p className="compose-consent">原有選項和票數會保留。</p>:<fieldset disabled={locked}>
     {formal&&<CapacityFields capacity={d.cap} minimum={d.minimum} locked={locked}
       onCapacity={cap=>patch({cap})} onMinimum={minimum=>patch({minimum})}/>}
-    <div className="row count-line"><span>{formal?'自訂報名截止':'設定回覆截止'}
+    <div className="row count-line"><span>{formal?'自訂報名截止':'自訂截止時間'}
       {!d.deadline&&<small>{formal?'活動開始時截止報名':'由發起人手動截止'}</small>}</span>
      <BetaSwitch label="設定截止時間" value={!!d.deadline} disabled={locked} onChange={on=>patch({deadline:on?moveDay(wallDate(Date.now()).slice(0,10),1)+'T23:59':''})}/>
     </div>
     {d.deadline&&<BetaDateField label="截止時間" value={d.deadline} kind="datetime" zone={zone} disabled={locked} onChange={deadline=>patch({deadline})}/>}
     {formal?<label className="setting-field plan-fee">費用規則<BetaTextarea disabled={locked} value={d.fee} rows={2} maxLength={1000} placeholder="例如按實際費用均分" onChange={e=>patch({fee:e.target.value})}/></label>:
-     <div className="row count-line"><span>回覆名單保密<small>{d.privateNames?'僅發起人可查看':'本群成員可查看'}</small></span>
-      <BetaSwitch label="回覆名單保密" disabled={locked} value={d.privateNames} onChange={privateNames=>patch({privateNames})}/>
+     <div className="row count-line"><span>僅我可見回覆名單<small>{d.privateNames?'其他人只看得到人數':'本群成員可查看'}</small></span>
+      <BetaSwitch label="僅我可見回覆名單" disabled={locked} value={d.privateNames} onChange={privateNames=>patch({privateNames})}/>
      </div>}
    </fieldset>}
    {!append&&<p className="compose-consent">{formal?'發起人和回覆者都需自行報名。':'回覆不會預留正式名額。'}</p>}

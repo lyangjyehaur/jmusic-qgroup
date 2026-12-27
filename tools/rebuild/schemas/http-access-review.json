@@ -233,7 +233,7 @@
     "apps/api/src/group-finance-context.ts": "4317fe57d4c19dc2b28728d1f75a2a4ca45ae36804268f5cbd5a8cffadd2b2d2",
     "apps/api/src/group-finance-results.ts": "56065748ad2ed9f13c457e6247149837a141736333ca048faacd5df1c75c8044",
     "apps/api/src/group-finance.ts": "503c03fb575956081bddd8b96d7dff619d97ed955ce9a375c912f78e4fb46d77",
-    "apps/api/src/group-inbox.ts": "64f4017df4d90d48c42612c5e1734c4b402ffb0d5b51a91263c2e2dd43a5a186",
+    "apps/api/src/group-inbox.ts": "d99d2aa6b559f3d1827ec3e2a583c38632732e2e0fb0c09a29bf58c037b3a654",
     "apps/api/src/group-legacy-activity-request.ts": "aa4e8e217f08e1859bfeb97d513f070fde6cdc26f7d549c57af5a11efcb3a570",
     "apps/api/src/group-legacy-identity.ts": "6ceeea026e9c4896c56261eb88302cd1df1020174889cf491d85b13fc85c113a",
     "apps/api/src/group-legacy-recovery.ts": "54907e1963f5ceb8c31933656fa1a1c19716dab46767478c9b42af51508f59e1",
@@ -399,9 +399,9 @@
     "apps/api/src/roster-access.ts": "eeb11752c2cdf9df547790737a92eefba06809dbf7dd491d3ec4484ad38de1a7",
     "apps/api/src/group-discovery-access.ts": "11b323e987c38628c389dade8b61b7795571ef3bf81b386a30080e66e20d9f87",
     "packages/contracts/src/discovery-query.ts": "2832a9092dc29cf469a3523dbe96a9fab0a6a17a92fb9c7a758ccf736c9b9048",
-    "apps/api/src/activity-plans.ts": "d6ba4d64aba1c9ca5afb7dd89d8c0af96c358b76cd3e0f614280dbbd1cc7a2e4",
+    "apps/api/src/activity-plans.ts": "57e85338ce7a01c8c6739139a01f791d381b0527f42692222cbb6abc1e0b4ab1",
     "apps/api/src/group-planning-routes.ts": "c98e5bfe0214e6fe6783fbf4b0f126d0666ae5aa81ca1ce5e37b66586b051591",
-    "packages/contracts/src/activity-plans.ts": "7b2c7c14de3bdbbb85de032df31da27f0de041d1ee11efa9992068263e4e9190",
+    "packages/contracts/src/activity-plans.ts": "6a6affdf14e76fbafc36c00b254ea8355c8b5a5f95f549824e081fc0f6c5e8e8",
     "packages/database/src/activity-plans.ts": "f183d4c4621fec8dae26b3d5c18ac0a06fba85e29f30912e240db632fb0f6c3b"
   },
   "operations": [

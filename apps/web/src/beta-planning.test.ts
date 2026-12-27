@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {initial,interval,preview,toggleDate,newSlot,editorSchema,type Plan} from './beta-planning';
+import {initial,interval,formalHours,endClock,preview,toggleDate,newSlot,editorSchema,type Plan} from './beta-planning';
 
 describe('Beta activity planning',()=>{
   const overnight={day:'2099-12-31',start:'23:30',end:'03:30',offset:'0'};
@@ -58,6 +58,16 @@ it('preserves the cutoff and appends only new dates without renumbering earlier 
  expect(d.deadline).toBe('2099-01-01T17:15');
  expect(typeof preview({...d,slots:[newSlot('2099-01-06')]},plan)).toBe('string');
  expect(preview({...d,slots:[newSlot('2099-01-04')]},plan)).toEqual({
-  action:'append',id:plan.id,revision:4,slots:[{day:'2099-01-04'}],
+  action:'append',id:plan.id,revision:4,notify:true,slots:[{day:'2099-01-04'}],
  });
+});
+
+it('keeps minute precision, computes next-day ends and supports a full day for formal signup',()=>{
+ const time={day:'2099-12-31',start:'23:45',offset:'0',end:endClock('23:45','4')};
+ expect(time.end).toBe('03:45');
+ expect(formalHours(time)).toBe('4');
+ expect(formalHours({...time,end:'03:30'})).toBe('');
+ const full={...time,end:endClock(time.start,'24')};
+ expect(formalHours(full)).toBe('24');
+ expect(preview({...initial('formal'),title:'合唱',location:'A',time:full})).toMatchObject({values:{durationHours:24}});
 });

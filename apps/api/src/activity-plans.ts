@@ -82,19 +82,28 @@ function view(db:DB,c:GroupContext,row:Row,now:Date,detail:boolean,options:Optio
  function stats(round:Round,closed:boolean){
   const totals=round.mode==='poll'?round.slots.map(()=>0):[];
   let unavailable=0,undecided=0,count=0,mine:Choice|null=null;
-  const people:{name:string;avatar:string;choices:Choice}[]=[];
+  let pendingReview=0,pendingUnavailable=0,newFrom:number|undefined;
+  const people:{name:string;avatar:string;choices:Choice;pendingReview?:boolean}[]=[];
   for(const a of answers){
    const carried=round.mode==='poll'&&a.mode==='interest'&&prior?.mode==='interest'&&!voted.has(a.user_id);
    if((a.mode!==round.mode&&!carried)||!a.choices)continue;
-   const choices:Choice=carried?'interested':JSON.parse(a.choices);
+   // Only ballots predating an append carry a snapshot of the old option count.
+   const raw:Choice|{seen:number;votes:number[]}=carried?'interested':JSON.parse(a.choices);
+   const stale=typeof raw==='object'&&!Array.isArray(raw)?raw:null;
+   const choices=typeof raw==='string'||Array.isArray(raw)?raw:raw.votes;
+   if(stale){
+    pendingReview++;
+    if(!choices.length)pendingUnavailable++;
+    if(a.user_id===c.actorId)newFrom=stale.seen;
+   }
    count++;
    if(choices==='interested')undecided++;
-   else if(!choices.length)unavailable++;
+   else if(!choices.length){if(!stale)unavailable++;}
    else if(round.mode==='poll')for(const index of choices)totals[index]=totals[index]!+1;
    if(a.user_id===c.actorId)mine=choices;
-   if((organizer||(!round.privateNames&&(!carried||!prior?.privateNames)))&&(detail||people.length<4))people.push({...person(a.user_id),choices:detail?choices:[]});
+   if((organizer||(!round.privateNames&&(!carried||!prior?.privateNames)))&&(detail||people.length<4))people.push({...person(a.user_id),choices:detail?choices:[],pendingReview:detail&&stale?true:undefined});
   }
-  return {round,closed,count,totals,unavailable,undecided,mine,people};
+  return {round,closed,count,totals,unavailable,undecided,pendingReview,pendingUnavailable,newFrom,mine,people};
  }
  const current=PlanningRound.parse(JSON.parse(row.current_json));
  return {...stats(current,!!row.closed_at||expired(current,now)),id:row.id,revision:row.revision,organizer,owner:person(row.owner_id),
@@ -102,10 +111,17 @@ function view(db:DB,c:GroupContext,row:Row,now:Date,detail:boolean,options:Optio
   recipients:organizer&&detail&&!row.event_id?recipients(db,c,row.id,options).length:0,
   history:detail&&prior?[stats(prior,true)]:[]};
 }
+// A withdrawn poll answer supersedes an earlier expression of interest.
+export const effectiveAnswer=`SELECT CASE WHEN a.mode='interest' AND a.choices IS NOT NULL THEN '"interested"' ELSE a.choices END
+ FROM activity_plan_answers a
+ WHERE a.group_id=activity_plans.group_id AND a.plan_id=activity_plans.id AND a.user_id=@viewer
+ ORDER BY a.mode='poll' DESC LIMIT 1`;
+
 export function readPlans(db:DB,c:GroupContext,q:z.infer<typeof PlanningQuery>,now:Date,options:Options){
  if(!hasActivityPlans(db))return {enabled:false,page:q.page,hasMore:false,plans:[]};
  const closed="(closed_at IS NOT NULL OR julianday(NULLIF(json_extract(current_json,'$.deadline'),''))<=julianday(@now))";
  const rows=q.id?[find(db,c,q.id)]:db.prepare(`SELECT * FROM activity_plans WHERE group_id=@group AND event_id IS NULL
+  AND (@filter!='answered' OR (${effectiveAnswer}) IS NOT NULL)
   AND (@filter!='hosted' OR owner_id=@viewer)
   AND (@filter='hosted' OR COALESCE(${closed},0)=(@filter='past'))
   AND (@mode='' OR json_extract(current_json,'$.mode')=@mode)
@@ -116,16 +132,18 @@ export function readPlans(db:DB,c:GroupContext,q:z.infer<typeof PlanningQuery>,n
 
 // Before publication there is deliberately no events row to reference. Reserve
 // inbox cursors under the same immediate transaction, keeping FK integrity.
-function invite(db:DB,c:GroupContext,id:string,targets:string[],title:string,published:boolean,stamp:string){
+function invite(db:DB,c:GroupContext,id:string,targets:string[],title:string,published:boolean,stamp:string,added?:string){
  if(!targets.length)return;
- const message='「'+title+'」'+(published?'已開放正式報名，請自行報名。':'可以選擇時間了。');
+ const message='「'+title+'」'+(published?'已開放正式報名，請自行報名。':added?'新增了候選'+added+'，請確認是否方便。':'可以選擇時間了。');
  if(published){
   for(const user of targets)addGroupNotification(db,c,id,user,'plan_published',message,stamp);
   return;
  }
  db.prepare("INSERT INTO sqlite_sequence(name,seq) SELECT 'notifications',0 WHERE NOT EXISTS(SELECT 1 FROM sqlite_sequence WHERE name='notifications')").run();
  const reserve=db.prepare("UPDATE sqlite_sequence SET seq=seq+? WHERE name='notifications' RETURNING seq").safeIntegers().get(BigInt(targets.length)) as {seq:bigint};
- const save=db.prepare('INSERT INTO activity_plan_notices(group_id,plan_id,user_id,id,message,created_at) VALUES(?,?,?,?,?,?)');
+ // One reminder per survey and person. Move it above the old read cursor.
+ const save=db.prepare(`INSERT INTO activity_plan_notices(group_id,plan_id,user_id,id,message,created_at) VALUES(?,?,?,?,?,?)
+  ON CONFLICT(group_id,plan_id,user_id) DO UPDATE SET id=excluded.id,message=excluded.message,created_at=excluded.created_at,read_at=NULL`);
  targets.forEach((user,i)=>save.run(c.groupId,id,user,BigInt(reserve.seq)-BigInt(i),message,stamp));
 }
 
@@ -141,7 +159,7 @@ export function writePlan(db:DB,c:GroupContext,cmd:Command,now:Date,options:Opti
  if(row.event_id)throw changed();
  const closed=!!row.closed_at||expired(round,now);
  if(cmd.action==='respond'){
-  if(closed||round.mode!==cmd.mode)throw changed();
+  if(closed||round.mode!==cmd.mode||round.mode==='poll'&&cmd.slotCount!==undefined&&cmd.slotCount!==round.slots.length)throw changed();
   const key=[c.groupId,id,cmd.mode,c.actorId];
   const previous=db.prepare('SELECT ballot FROM activity_plan_answers WHERE group_id=? AND plan_id=? AND mode=? AND user_id=?').get(...key) as {ballot:number}|undefined;
   if((previous?.ballot??0)!==cmd.ballot)throw changed();
@@ -169,7 +187,14 @@ export function writePlan(db:DB,c:GroupContext,cmd:Command,now:Date,options:Opti
   if(!extended.success)throw withApiError(new DomainError('PLAN_APPEND','請沿用原調查的日期或時段格式，合計最多 8 項。',400));
   db.prepare('UPDATE activity_plans SET current_json=?,revision=revision+1 WHERE group_id=? AND id=?')
    .run(encode(extended.data,now,round.slots.length),c.groupId,id);
-  return {id,notified:0};
+  // Preserve the first unseen index across repeated additions and leave
+  // withdrawn answers, interest-only replies and original vote numbers intact.
+  db.prepare(`UPDATE activity_plan_answers SET choices=json_object('seen',?,'votes',json(choices))
+   WHERE group_id=? AND plan_id=? AND mode='poll' AND json_type(choices)='array'`)
+   .run(round.slots.length,c.groupId,id);
+  const targets=cmd.notify?recipients(db,c,id,options):[];
+  invite(db,c,id,targets,round.title,false,stamp,'day' in cmd.slots[0]!?'日期':'時段');
+  return {id,notified:targets.length};
  }
  const targets=cmd.notify?recipients(db,c,id,options):[];
  if(cmd.action==='advance'){

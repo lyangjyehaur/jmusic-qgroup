@@ -1,9 +1,15 @@
 import type {ReactNode} from 'react';
-import {CalendarDays,FilePenLine,MapPin,Music2,NotebookText,UsersRound} from 'lucide-react';
-import {BetaInput,BetaTextarea} from './beta-ui';
+import {CalendarDays,FilePenLine,MapPin,Music2,NotebookText,Timer,UsersRound} from 'lucide-react';
+import {BetaInput,BetaSegments,BetaTextarea} from './beta-ui';
 import {BetaCount,BetaSelect} from './beta-fields';
 import {activityCategories,activityCategoryLabel} from './activity-categories';
 import {uiText} from './language';
+
+export function ModePicker({survey=false,change}:{survey?:boolean;change:()=>void}){
+  const index=survey?1:0;
+  return <div className="plan-modes"><BetaSegments label="參與方式" options={[uiText('正式報名'),uiText('意向調查')]}
+    index={index} onSelect={i=>{if(i!==index)change()}}/></div>;
+}
 
 type Details={title:string;category:string;location:string};
 type Fields=Details & {
@@ -24,18 +30,25 @@ export function ComposeFields(p:Fields){
           if(option)p.onCategory(option[0]);
         }}/>
     </div>
-    <BetaInput className="compose-title" aria-label="活動名稱" required placeholder="活動名稱" maxLength={120}
+    <BetaInput className="compose-title" aria-label={p.optionalLocation?uiText('調查主題'):uiText('活動名稱')} required placeholder={p.optionalLocation?uiText('想辦什麼活動？'):uiText('活動名稱')} maxLength={120}
       value={p.title} onChange={e=>p.onTitle(e.target.value)}/>
     <div className="schedule-block">{p.children}</div>
     <label className="compose-line"><MapPin className="icon"/>
-      <BetaInput id="activity-location" aria-label="地點" placeholder={p.optionalLocation?uiText('新增地點（選填）'):uiText('新增地點（必填）')}
+      <BetaInput id="activity-location" aria-label={p.optionalLocation?uiText('預計地點'):uiText('地點')} placeholder={p.optionalLocation?uiText('預計地點或區域（選填）'):uiText('新增地點（必填）')}
         required={!p.optionalLocation} maxLength={240} value={p.location} onChange={e=>p.onLocation(e.target.value)}/>
     </label>
     <label className="compose-line"><NotebookText className="icon"/>
-      <BetaTextarea aria-label="注意事項" placeholder="注意事項、費用或集合方式" rows={2} maxLength={p.notesMax}
+      <BetaTextarea aria-label={p.optionalLocation?uiText('調查說明'):uiText('注意事項')} placeholder={p.optionalLocation?uiText('活動內容、預估費用（選填）'):uiText('注意事項、費用或集合方式')} rows={2} maxLength={p.notesMax}
         value={p.notes} onChange={e=>p.onNotes(e.target.value)}/>
     </label>
   </fieldset>;
+}
+
+const hours=Array.from({length:24},(_,i)=>[String(i+1),String(i+1)+uiText(' 小時')] as const);
+export function DurationField({value,locked,onChange}:{value:string;locked:boolean;onChange:(hours:string)=>void}){
+  return <div className="schedule-row"><span><Timer className="icon"/>持續時間</span>
+    <BetaSelect label="持續時間" value={value||uiText('請選擇')} disabled={locked} onChange={onChange} options={hours}/>
+  </div>;
 }
 
 export function ComposeSettings({survey=false,children}:{survey?:boolean;children:ReactNode}){

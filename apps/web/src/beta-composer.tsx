@@ -3,12 +3,12 @@ import { BetaSelect, BetaSwitch } from './beta-fields';
 import { BetaButton, BetaInput, BetaTextarea } from './beta-ui';
 import { useState, type ReactNode } from 'react';
 import { CalendarDays, Check, ChevronDown, Clock3, Download, History,
-  SlidersHorizontal, Timer } from 'lucide-react';
+  SlidersHorizontal } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityEditorDraft } from './activity-draft-record';
 import type { useDurableRecord } from './durable-record';
 import type { schedulePreview } from './activity-schedule';
-import { ComposeFields, ComposeSettings, CapacityFields, ResumeActivity } from './beta-compose-fields';
+import { ComposeFields, ComposeSettings, DurationField, CapacityFields, ResumeActivity } from './beta-compose-fields';
 import { BetaDialog } from './beta-dialog';
 import { DraftLeaveConfirmation } from './draft-navigation';
 import { displayLocale, uiText } from './language';
@@ -113,10 +113,7 @@ export function BetaComposer(props:ComposerProps){
                   disabled={locked} sessionDate={eventDate} dayOffset={f.startDayOffset??'0'}
                   onChange={(startTime,startDayOffset)=>edit({startTime,eventDate,startDayOffset})}/>
               </div>
-              <div className="schedule-row"><span><Timer className="icon"/>持續時間</span>
-                <BetaSelect label="持續時間" value={f.durationHours} disabled={locked} onChange={durationHours=>edit({durationHours})}
-                  options={Array.from({length:24},(_,i)=>[String(i+1),String(i+1)+uiText(' 小時')] as const)}/>
-              </div>
+              <DurationField value={f.durationHours} locked={locked} onChange={durationHours=>edit({durationHours})}/>
               <div className="compose-summary" aria-live="polite">
                 {preview?<><p>{preview.requiresConfirmation?preview.text:preview.range}</p><p>{props.countdown}</p></>:<p>{f.startDayOffset===''?'請在開始時間選擇凌晨屬於哪一晚。':'請填寫有效的活動日期、時間與時長。'}</p>}
               </div>
