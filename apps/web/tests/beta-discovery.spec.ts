@@ -23,11 +23,15 @@ test('mobile interests switch between peers and respect hidden counts', async ({
   await expect(categories.getByRole('link')).toHaveCount(2);
   await categories.getByText('番劇').click();
   await expect(nav.getByText('興趣')).toHaveAttribute('aria-current','page');
+  await page.getByRole('button',{name:'搜尋番劇',exact:true}).click();
   await page.getByRole('searchbox',{name:'搜尋番劇'}).fill('原作名');
   const row=page.getByRole('link',{name:/測試番劇/});
   await expect(row).toHaveAttribute('href','/beta/interests/anime/a1');
   await expect(row).not.toContainText('人');
-  await expect(page.getByRole('combobox',{name:'排序'})).toHaveCount(0);
+  await page.getByRole('combobox',{name:'排序'}).click();
+  await expect(page.getByRole('option',{name:'年份：新到舊'})).toBeVisible();
+  await expect(page.getByRole('option',{name:'觀看人數：多到少'})).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('link',{name:/我的番劇/})).toHaveAttribute('href','/beta/me/anime');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
@@ -44,6 +48,7 @@ test('search covers later pages and personal return keeps the filter', async ({p
   await expect(rows).toHaveCount(24);
   await page.getByRole('button',{name:/顯示更多/}).click();
   await expect(rows).toHaveCount(36);
+  await page.getByRole('button',{name:'搜尋音樂',exact:true}).click();
   await page.getByRole('searchbox',{name:'搜尋音樂'}).fill('alias35');
   await expect(rows).toHaveCount(1);
   await expect(rows).toHaveAttribute('href','/beta/interests/music/artist-35');

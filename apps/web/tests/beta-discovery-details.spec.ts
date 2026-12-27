@@ -15,8 +15,8 @@ test('people search includes later rows and restores the expanded list',async({p
  await expect(rows).toHaveCount(24);await page.getByRole('button',{name:/顯示更多/}).click();await expect(rows).toHaveCount(40);
  const row=rows.nth(35);await row.click();await expect(page).toHaveURL(/\/beta\/people\/m_/);await expect(page.getByRole('heading',{name:'共同最多',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page).toHaveURL(origin+'/beta/people?take=48');await expect(rows).toHaveCount(40);await expect(row).toBeFocused();
- const search=page.getByRole('searchbox',{name:'搜尋同好'});await search.fill('同好 39');await expect(rows).toHaveCount(1);await expect(rows).toContainText('同好 39');
- await search.press('Escape');await expect(search).toHaveValue('');await search.fill('J-POP');await expect(rows).toHaveCount(24);
+ await page.getByRole('button',{name:'搜尋同好',exact:true}).click();const search=page.getByRole('searchbox',{name:'搜尋同好'});await search.fill('同好 39');await expect(rows).toHaveCount(1);await expect(rows).toContainText('同好 39');
+ await search.press('Escape');await expect(search).toHaveCount(0);await page.getByRole('button',{name:'搜尋同好',exact:true}).click();await search.fill('J-POP');await expect(rows).toHaveCount(24);
 });
 test('music details return through personal editing to the exact list',async({page,context})=>{
  await login(context);await page.goto('/beta/interests/music?q=J-POP');const row=page.getByRole('list',{name:'音樂'}).getByRole('link').first(),title=await row.locator('strong').textContent();

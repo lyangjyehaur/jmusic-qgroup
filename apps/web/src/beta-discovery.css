@@ -10,6 +10,24 @@
 .beta-app .beta-discovery h1{margin:0;font-size:var(--beta-font-px-27);letter-spacing:-.04em}
 .beta-app .beta-discovery h2{margin:var(--beta-space-px-12) var(--beta-space-px-3) 0;color:var(--muted);font-size:var(--beta-font-px-15)}
 .beta-app .discovery-tools{display:flex;align-items:center;gap:var(--beta-space-px-10)}
+.beta-app .discovery-toolbar{flex-wrap:wrap;justify-content:flex-end}
+.beta-app .discovery-toolbar>.circle{margin-right:auto}
+.beta-app .discovery-search-row{display:flex;flex-wrap:wrap;align-items:start;gap:var(--beta-space-px-10)}
+.beta-app .discovery-search-row>.discovery-search{flex:1 1 240px}
+.beta-app .discovery-lookup{display:flex;flex-wrap:wrap;align-items:center;gap:var(--beta-space-px-8)}
+.beta-app .discovery-lookup p{flex-basis:100%;margin:0;color:var(--muted);overflow-wrap:anywhere}
+.beta-app .discovery-filters{position:relative}
+.beta-app .discovery-filters>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:var(--beta-font-px-14);padding-inline:var(--beta-space-px-10)}
+.beta-app .discovery-filters>div{display:flex;flex-wrap:wrap;gap:var(--beta-space-px-8);padding-block:var(--beta-space-px-8)}
+.beta-app .discovery-filters[open]{flex:1 1 100%}
+.beta-app .discovery-sharing{padding:var(--beta-space-px-18)}
+.beta-app .discovery-anime-match{display:grid;gap:var(--beta-space-px-8);padding-block:var(--beta-space-px-16)}
+.beta-app .discovery-anime-match .row{flex-wrap:wrap}
+.beta-app .discovery-anime-match small{color:var(--muted);font-size:var(--beta-font-px-13)}
+.beta-app .discovery-anime-match>a,.beta-app .discovery-anime-match p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--beta-space-px-8);margin:0;overflow-wrap:anywhere}
+.beta-app .discovery-anime-match details>summary{cursor:pointer;padding-block:var(--beta-space-px-8)}
+.beta-app .discovery-anime-match details>a{display:flex;min-height:44px}
+.beta-app .discovery-heading .segments{flex:none}
 .beta-app .discovery-search{display:flex;flex:1;min-width:0;min-height:44px;align-items:center;gap:var(--beta-space-px-8);padding-inline:var(--beta-space-px-13) var(--beta-space-px-3);color:var(--muted);background:var(--soft);border-radius:13px}
 .beta-app .discovery-search:focus-within{outline:2px solid #8d99cb80}
 .beta-app .discovery-search input{flex:1;padding:var(--beta-space-px-10) 0;outline:none;background:none;color:var(--ink)}

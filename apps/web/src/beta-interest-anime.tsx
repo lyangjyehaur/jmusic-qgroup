@@ -8,6 +8,8 @@ import { Failure, LoadingNotice, useSession } from './shared';
 import { scopedHttp } from './http';
 import type { Viewer } from '@qgroup/contracts';
 import { betaMyAnime } from './beta-personal-navigation';
+import { useSearchParams } from './router';
+import { animeSortOptions,compareAnimeEntries,type AnimeSort } from './beta-anime-library';
 
 export function AnimePoster({source}:{source:string|null}) {
   const [failed,setFailed]=useState('');
@@ -17,6 +19,7 @@ export function AnimePoster({source}:{source:string|null}) {
   </span>;
 }
 function Catalog({viewer}:{viewer:Viewer}) {
+  const [params]=useSearchParams();
   const catalog=useQuery({queryKey:['private',viewer.scope,'anime-catalog','exclude-removed'],refetchOnMount:'always',refetchInterval:60000,
     queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/anime',{signal,query:{excludeRemoved:'1'}})});
   const items=useMemo(()=>catalog.data?.entries.map(entry=>({
@@ -25,7 +28,10 @@ function Catalog({viewer}:{viewer:Viewer}) {
   }))??[],[catalog.data]);
   if(catalog.isPending)return <LoadingNotice>正在讀取番劇…</LoadingNotice>;
   if(catalog.error)return <Failure error={catalog.error} retry={()=>void catalog.refetch()}/>;
+  const options=animeSortOptions.filter(([value])=>value!=='viewers'||catalog.data.entries.some(entry=>entry.viewerCount!==null));
+  const requested=params.get('sort'),sort:AnimeSort=options.some(([value])=>value===requested)?requested as AnimeSort:'year-new';
   return <InterestList label="番劇" popularLabel="最多人看" scope={viewer.scope} items={items} placeholder="搜尋番劇或別名"
+    order={{value:sort,options,compare:compareAnimeEntries(sort)}}
     render={entry=><DiscoveryRow key={entry.id} to={'/beta/interests/anime/'+encodeURIComponent(entry.id)}
       art={<AnimePoster source={entry.posterUrl}/>} title={entry.title}
       detail={[entry.airDate.slice(0,4),entry.format,entry.episodes?entry.episodes+' 話':''].filter(Boolean).join(' · ')}
