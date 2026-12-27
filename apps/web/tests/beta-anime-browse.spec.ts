@@ -73,18 +73,20 @@ test('keyboard search ignores progress typing and composition; Escape clears onl
 });
 
 test('related destinations and catalog requests stay in their captured group',async({page,context})=>{
- await login(context);const {data,catalog}=await fixture(page,context),a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32),calls:{path:string;scope:string|undefined;method:string}[]=[];
+ await login(context);const {data,catalog}=await fixture(page,context),a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32),source='a_'+'1'.repeat(24),targetFor=(group:string)=>'a_'+(group===a?'2':'3').repeat(24),calls:{path:string;scope:string|undefined;method:string}[]=[];
  await page.route('**/api/v2/groups/**',route=>{
-  const request=route.request(),path=new URL(request.url()).pathname,group=path.split('/')[4]!,letter=group===a?'A':'B',target='target-'+letter;
+  const request=route.request(),path=new URL(request.url()).pathname,group=path.split('/')[4]!,letter=group===a?'A':'B',target=targetFor(group);
   if(path.endsWith('/session'))return route.fulfill({json:{group:{id:group,name:letter+' 群',revision:1,status:'active',role:'member',membershipRevision:1},profile:{nickname:letter+' 稱呼',revision:1},policy:{revision:1,policy:{}},musicEpoch:0,musicAccess:{enabled:true,ready:true,revision:1},scope:letter.toLowerCase().repeat(64)}});
+  if(path.endsWith('/appearance'))return route.fallback();
   calls.push({path,scope:request.headers()['x-group-scope'],method:request.method()});
   if(path.endsWith('/me/anime'))return route.fulfill({json:{shared:false,revision:0,preferences:[],skills:[]}});
-  if(path.endsWith('/anime'))return route.fulfill({json:{entries:catalog.entries.map((entry,i)=>({...entry,id:i===0?'source':target,sourceId:i===0?null:101}))}});
-  if(path.endsWith('/anime/source'))return route.fulfill({json:{...data,entry:{...data.entry,id:'source',title:letter+' 作品'},related:[{sourceId:101,title:letter+' 續作',relation:'續作'}]}});
+  if(path.endsWith('/anime'))return route.fulfill({json:{entries:catalog.entries.map((entry,i)=>({...entry,id:i===0?source:target,sourceId:i===0?null:101}))}});
+  if(path.endsWith('/anime/'+source))return route.fulfill({json:{...data,entry:{...data.entry,id:source,title:letter+' 作品'},related:[{sourceId:101,title:letter+' 續作',relation:'續作'}]}});
   if(path.endsWith('/anime/'+target))return route.fulfill({json:{...data,entry:{...data.entry,id:target,title:letter+' 續作'},songs:[],related:[]}});
   return route.fulfill({status:404,json:{code:'NOT_FOUND',message:'未知群入口'}});
  });
- for(const group of [a,b]){const letter=group===a?'A':'B',path='/g/'+group+'/beta/interests/anime/source?songRole=OP&songs=24';await page.goto(path);const link=page.getByRole('list',{name:'相關作品',exact:true}).getByRole('link',{name:letter+' 續作',exact:true});await expect(link).toHaveAttribute('href','/g/'+group+'/beta/interests/anime/target-'+letter);await link.click();await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page).toHaveURL(origin+path);await expect(link).toBeFocused();await expect(page.getByRole('heading',{level:1})).toHaveText(letter+' 作品');}
+ for(const group of [a,b]){const letter=group===a?'A':'B',path='/g/'+group+'/beta/interests/anime/'+source+'?songRole=OP&songs=24';await page.goto(path);const link=page.getByRole('list',{name:'相關作品',exact:true}).getByRole('link',{name:letter+' 續作',exact:true});await expect(link).toHaveAttribute('href','/g/'+group+'/beta/interests/anime/'+targetFor(group));await link.click();await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page).toHaveURL(origin+path);await expect(link).toBeFocused();await expect(page.getByRole('heading',{level:1})).toHaveText(letter+' 作品');}
+ for(const group of [a,b])for(const suffix of ['/anime','/anime/'+source,'/me/anime'])expect(calls.some(call=>call.path==='/api/v2/groups/'+group+suffix)).toBe(true);
  expect(calls.length).toBeGreaterThan(0);expect(calls.every(call=>call.method==='GET'&&call.scope===(call.path.includes(a)?'a':'b').repeat(64))).toBe(true);
 });
 
