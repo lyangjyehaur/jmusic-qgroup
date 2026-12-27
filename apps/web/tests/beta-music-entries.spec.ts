@@ -30,17 +30,21 @@ test('opens from my music, creates a blank profile and edits then deletes in Bet
   await expect(page).toHaveURL(origin + base);
   await page.getByRole('link', { name: '建立詞條', exact: true }).click();
   await expect(page.getByText('建立詞條會同時建立空白成分；不會自動選取詞條。')).toBeVisible();
-  await field(page).fill('新建樂團'); await selectControl(page.getByRole('combobox', { name: '詞條分類', exact: true }), '乐队');
+  await field(page).fill('新建樂團'); await selectControl(page.getByRole('combobox', { name: '詞條分類', exact: true }), { label: '樂隊' });
   await save(page); await expect(page).toHaveURL(origin + base);
   await expect(page.getByRole('link', { name: '新建樂團', exact: true })).toBeVisible();
   const m = await mine(context); expect(m.profileId).toBeTruthy();
   const profile = await (await context.request.get('/api/v2/me/music', { headers: await auth(context) })).json();
   expect(profile.selections).toEqual([]);
   await page.getByRole('link', { name: '編輯 新建樂團', exact: true }).click();
-  await field(page).fill('改名樂團'); await selectControl(page.getByRole('combobox', { name: '詞條類型', exact: true }), 'main');
+  await field(page).fill('改名樂團'); await selectControl(page.getByRole('combobox', { name: '詞條類型', exact: true }), { label: '領域' });
   await expect(page.getByRole('combobox', { name: '詞條分類', exact: true })).toHaveCount(0);
   await save(page, 'update'); await expect(page).toHaveURL(origin + base);
   await expect(page.getByRole('link', { name: '編輯 改名樂團', exact: true })).toBeFocused();
+  await page.getByRole('link', { name: '編輯 改名樂團', exact: true }).click();
+  await selectControl(page.getByRole('combobox', { name: '詞條類型', exact: true }), { label: '細分' });
+  await expect(page.getByRole('combobox', { name: '詞條分類', exact: true })).toContainText('其他');
+  await save(page, 'update'); await expect(page).toHaveURL(origin + base);
   await page.getByRole('link', { name: '刪除 改名樂團', exact: true }).click();
   await save(page, 'delete'); await expect(page).toHaveURL(origin + base);
   await expect(page.getByText('尚未建立詞條。', { exact: true })).toBeVisible();
@@ -140,10 +144,10 @@ test('preserves a storage failure and sends no command before the record can be 
 test('shows the quota for the selected type while preserving the other type and name', async ({ page, context }) => {
   await login(context); await seed(context, '領域甲', 'main'); await seed(context, '領域乙', 'main');
   await page.goto(base + '/new'); await field(page).fill('保留名称');
-  await selectControl(page.getByRole('combobox', { name: '詞條類型', exact: true }), 'main');
+  await selectControl(page.getByRole('combobox', { name: '詞條類型', exact: true }), { label: '領域' });
   await expect(page.getByText('領域已達建立上限（2 個）。', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '建立詞條', exact: true })).toBeDisabled();
-  await selectControl(page.getByRole('combobox', { name: '詞條類型', exact: true }), 'sub');
+  await selectControl(page.getByRole('combobox', { name: '詞條類型', exact: true }), { label: '細分' });
   await expect(field(page)).toHaveValue('保留名称'); await save(page); await expect(page).toHaveURL(origin + base);
 });
 

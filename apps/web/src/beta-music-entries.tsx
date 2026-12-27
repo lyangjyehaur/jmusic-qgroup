@@ -16,7 +16,7 @@ import { DraftLeaveConfirmation } from './draft-navigation';
 import { useMusicEntryEditor, musicEntryInput } from './music-entry-editor';
 import { useMusicCatalogQuery } from './music-catalog-query';
 import { categoryLabel, isDomainCategory, musicEntryTypeLabel } from './music-category';
-import { betaMusicEntries, betaMyMusic } from './beta-personal-navigation';
+import { betaMusicEntries, betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';
 import { useBetaListPosition } from './beta-list-navigation';
 import { useBetaReturn } from './beta-return';
 import './beta-music-entries.css';
@@ -24,6 +24,10 @@ import './beta-music-entries.css';
 type Command = z.infer<typeof MusicEntryCommand>['command'];
 const legacy = '/me/music/entries';
 const entryPath = (id: string) => betaMusicEntries + '/' + encodeURIComponent(id);
+function useEntriesReturn() {
+  const location = useLocation(), from = betaPersonalReturn(location.state?.betaFrom, betaMusicEntries);
+  return useBetaReturn(from.split(/[?#]/)[0] === betaMusicEntries ? from : betaMusicEntries);
+}
 
 export default function BetaMusicEntries({ command }: { command?: Command }) {
   const { id = '' } = useParams(), location = useLocation();
@@ -65,7 +69,7 @@ function Entries({ viewer, command, id }: { viewer: Member; command?: Command; i
 }
 
 function EditorLoader(props: Omit<Parameters<typeof useMusicEntryEditor>[0], 'catalog'>) {
-  const catalog = useQuery(useMusicCatalogQuery()), close = useBetaReturn(betaMusicEntries);
+  const catalog = useQuery(useMusicCatalogQuery()), close = useEntriesReturn();
   if (!catalog.data || catalog.error) return <BetaDialog title="詞條資料" closeLabel="關閉詞條" onClose={close}>
     {catalog.error ? <Failure error={catalog.error} retry={() => void catalog.refetch()}/> : <LoadingNotice>正在讀取詞庫…</LoadingNotice>}
   </BetaDialog>;
@@ -73,7 +77,7 @@ function EditorLoader(props: Omit<Parameters<typeof useMusicEntryEditor>[0], 'ca
 }
 
 function EntryEditor(props: Parameters<typeof useMusicEntryEditor>[0]) {
-  const { command } = props, location = useLocation(), close = useBetaReturn(betaMusicEntries);
+  const { command } = props, location = useLocation(), close = useEntriesReturn();
   const { form, value, entry, stale, duplicate, editable, creatorLocked, blocked, confirmed, setConfirmed, edit, refresh } = useMusicEntryEditor(props);
   const [completed, setCompleted] = useState(false);
   // Navigate only after the cleared record has rendered, so the leave guard
@@ -107,7 +111,7 @@ function EntryEditor(props: Parameters<typeof useMusicEntryEditor>[0]) {
           </> : <>
             <label>詞條名稱（最多 24 字）<BetaInput aria-label="詞條名稱（最多 24 字）" value={value.name} disabled={locked || !editable || creatorLocked} onChange={event => edit({ name: event.target.value })}/></label>
             <div className="beta-entry-fields">
-              <div><span>詞條類型</span><BetaSelect label="詞條類型" value={value.kind} options={[['main', '領域'], ['sub', '細分']]} disabled={locked || !editable || creatorLocked} onChange={kind => edit({ kind })}/></div>
+              <div><span>詞條類型</span><BetaSelect label="詞條類型" value={value.kind} options={[['main', '領域'], ['sub', '細分']]} disabled={locked || !editable || creatorLocked} onChange={kind => edit({ kind, category: kind === 'sub' && isDomainCategory(value.category) ? '其他' : value.category })}/></div>
               {value.kind === 'sub' && <div><span>詞條分類</span><BetaSelect label="詞條分類" value={value.category}
                 options={[...form.data.categories, ...(!form.data.categories.includes(value.category) ? [value.category] : [])].filter(category => !isDomainCategory(category)).map(category => [category, categoryLabel(category)] as const)}
                 disabled={locked || !editable || creatorLocked} onChange={category => edit({ category })}/></div>}

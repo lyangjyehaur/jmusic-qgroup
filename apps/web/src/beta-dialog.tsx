@@ -30,6 +30,9 @@ export function BetaDialog({title, children, onClose, closeLabel, footer, locked
   },[popup]);
   return <Dialog.Root open disablePointerDismissal onOpenChange={(open,details)=>{
     if(locked)details.cancel();
+    // Select portals share the themed shell. Escape belongs to the open select
+    // even when its keyboard focus has not moved off the trigger yet.
+    else if(!open&&details.reason==='escape-key'&&container?.current?.querySelector('.beta-options[data-open]'))details.cancel();
     else if(!open)onClose();
   }}>
     <Dialog.Portal container={portalContainer}>
