@@ -19,7 +19,7 @@ import { musicLevels } from './music-levels';
 import { useMusicSearch } from './music-search';
 import { MusicTranslation } from './music-name-display';
 import { betaLoginLink } from './beta-navigation';
-import { betaMe, betaMyMusic, betaMusicFields, betaMusicContact, betaMusicShare, betaPersonalReturn } from './beta-personal-navigation';
+import { betaMe, betaMyMusic, betaMusicFields, betaMusicContact, betaMusicShare, betaMusicEntries, betaPersonalReturn } from './beta-personal-navigation';
 import { useContext } from 'react';
 import './beta-personal.css';
 import { useBetaListPosition } from './beta-list-navigation';
@@ -27,7 +27,7 @@ import { useBetaListPosition } from './beta-list-navigation';
 type Member = Extract<Viewer, { authenticated: true }>;
 function Tools({ disabled }: { disabled: boolean }) {
   const container = useContext(BetaSurface);
-  const links = [['分享成分', betaMusicShare], ['成分資料', betaMusicFields], ['我的詞條', '/me/music/entries'],
+  const links = [['分享成分', betaMusicShare], ['成分資料', betaMusicFields], ['我的詞條', betaMusicEntries],
     ['聯絡 QQ', betaMusicContact], ['找回成分', '/me/music/recover'], ['音樂詞庫', '/music']] as const;
   return <Menu.Root><Menu.Trigger id="beta-music-tools-trigger" className="quiet circle" aria-label="更多成分功能" disabled={disabled}><MoreHorizontal className="icon"/></Menu.Trigger>
     <Menu.Portal container={container}><Menu.Positioner className="beta-positioner" sideOffset={8} align="end" collisionPadding={12}>

@@ -38,6 +38,7 @@ const BetaPersonal = lazyPage(() => import('./beta-personal'), {workspaceStyles:
 const BetaAccountProfile = lazyPage(() => import('./beta-account-profile'), {workspaceStyles:false});
 const BetaAppearance = lazyPage(() => import('./beta-appearance'), {workspaceStyles:false});
 const BetaMyMusic = lazyPage(() => import('./beta-my-music'), {workspaceStyles:false});
+const BetaMusicEntries = lazyPage(() => import('./beta-music-entries'), {workspaceStyles:false});
 const BetaMyAnime = lazyPage(() => import('./beta-my-anime'), {workspaceStyles:false});
 const Activities = lazyPage(() => import('./kimi-activities').then(module => ({default:module.KimiActivitiesPage})),{workspaceStyles:false});
 import { LegacyEntryLayout } from './activity-entry';
@@ -170,6 +171,10 @@ function createAppRouter() { const pages = [
   { path: 'beta/me/music/contact', element:<BetaMusicContact/> },
   { path: 'beta/me/music/share', element:<BetaMusicShare/> },
   { path: 'beta/me/music', element: <BetaMyMusic /> },
+  { path: 'beta/me/music/entries', element: <BetaMusicEntries /> },
+  { path: 'beta/me/music/entries/new', element: <BetaMusicEntries command="create" /> },
+  { path: 'beta/me/music/entries/:id/edit', element: <BetaMusicEntries command="update" /> },
+  { path: 'beta/me/music/entries/:id/delete', element: <BetaMusicEntries command="delete" /> },
   { path: 'beta/me/anime', element: <BetaMyAnime /> },
   { path: 'beta/me/profile', element: <BetaAccountProfile /> },
   { path: 'beta/me/appearance', element: <BetaAppearance /> },

@@ -1,0 +1,14 @@
+.beta-app .beta-entry-quota{margin:0;color:var(--muted);font-size:var(--beta-font-px-13)}
+.beta-app .beta-entry-list .personal-copy small{color:var(--muted);font-size:var(--beta-font-px-13)}
+.beta-app .beta-entry-name{font-weight:650;overflow-wrap:anywhere}
+.beta-app .beta-entry-actions{display:flex;gap:var(--beta-space-px-4);flex-shrink:0}
+.beta-app .beta-entry-actions .circle{width:44px;min-height:44px}
+.beta-app .beta-entry-form{display:grid;gap:var(--beta-space-px-16);min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-entry-form label,.beta-app .beta-entry-fields>div{display:grid;gap:var(--beta-space-px-8);min-width:0}
+.beta-app .beta-entry-form input{width:100%;min-width:0}
+.beta-app .beta-entry-form p{margin:0;color:var(--muted);font-size:var(--beta-font-px-13)}
+.beta-app .beta-entry-form [role=alert]{color:var(--ink)}
+.beta-app .beta-entry-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--beta-space-px-12)}
+.beta-app .beta-entry-form .beta-consent{display:flex}
+.beta-app .beta-entry-form .beta-select{width:100%}
+@media(max-width:368px){.beta-app .beta-entry-fields{grid-template-columns:minmax(0,1fr)}}
