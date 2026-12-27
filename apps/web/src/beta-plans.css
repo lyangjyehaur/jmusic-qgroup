@@ -68,3 +68,13 @@
 }
 @media(pointer:coarse){.beta-app .plan-number{min-height:44px;min-width:44px}}
 @media(prefers-reduced-motion:reduce){.beta-app .plan-editor,.beta-app .plan-bar i,.beta-app .plan-option{transition:none;animation:none}}
+.beta-app .plan-calendar{border-block:1px solid var(--edge);padding:16px 0}
+.beta-app .plan-calendar>.segments{display:flex;width:100%;margin:12px 0 6px}
+.beta-app .plan-calendar>.segments button{flex:1;min-height:38px}
+.beta-app .plan-calendar .beta-days button{margin:1px;height:40px}
+.beta-app .plan-calendar .beta-days button[data-disabled]{color:var(--muted);opacity:.4;cursor:default}
+.beta-app .plan-calendar .beta-days button[aria-pressed=true]{color:white;background:light-dark(#6956a0,#715caa)}
+.beta-app .plan-calendar .beta-days small{text-align:center;line-height:2.4}
+.beta-app .plan-selected:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
+.beta-app .plan-selected button{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:4px 10px;background:var(--soft);font-size:13px;border-radius:10px;font-variant-numeric:tabular-nums}
+.beta-app .plan-selected .icon{width:14px;height:14px;color:var(--muted)}

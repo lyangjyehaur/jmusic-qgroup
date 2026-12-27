@@ -16,8 +16,10 @@ function todayIn(zone:string) {
   catch{return wallDate(Date.now()).slice(0,10);}
 }
 
-function Calendar({today,value,choose,edit}:{today:string;value:string;choose:(day:string)=>void;edit:(day:string)=>void}) {
-  const [cursor,setCursor]=useState(validDay(value)?value:today);
+export function BetaCalendarGrid({today,cursor,setCursor,selected,choose,min,locked=false,full=false}:{
+  today:string;cursor:string;setCursor:(day:string)=>void;selected:ReadonlySet<string>;choose:(day:string)=>void;
+  min?:string;locked?:boolean;full?:boolean;
+}) {
   const {gap,days}=monthDays(cursor);
   const grid=useRef<HTMLDivElement>(null);
   function navigate(e:KeyboardEvent<HTMLButtonElement>,day:string){
@@ -26,22 +28,31 @@ function Calendar({today,value,choose,edit}:{today:string;value:string;choose:(d
     if(offset===undefined&&!page)return;
     e.preventDefault();
     const next=moveDay(day,offset??0,page);
+    if(min&&next<min)return;
     setCursor(next);
     requestAnimationFrame(()=>grid.current?.querySelector<HTMLButtonElement>('[data-day="'+next+'"]')?.focus());
   }
   return <div className="beta-calendar">
     <div className="row">
-      <BetaButton variant="icon" aria-label="上個月" onClick={()=>setCursor(moveDay(cursor,0,-1))}><ChevronLeft className="icon"/></BetaButton>
+      <BetaButton variant="icon" aria-label="上個月" disabled={locked||!!min&&cursor.slice(0,7)<=min.slice(0,7)} onClick={()=>{const prev=moveDay(cursor,0,-1);setCursor(min&&prev<min?min:prev)}}><ChevronLeft className="icon"/></BetaButton>
       <strong aria-live="polite">{cursor.slice(0,4)} 年 {Number(cursor.slice(5,7))} 月</strong>
-      <BetaButton variant="icon" aria-label="下個月" onClick={()=>setCursor(moveDay(cursor,0,1))}><ChevronRight className="icon"/></BetaButton>
+      <BetaButton variant="icon" aria-label="下個月" disabled={locked||cursor.startsWith('9999-12')} onClick={()=>setCursor(moveDay(cursor,0,1))}><ChevronRight className="icon"/></BetaButton>
     </div>
     <div className="beta-days" ref={grid}>
       {Array.from('日一二三四五六',name=><small key={name} aria-hidden="true">{name}</small>)}
       {days.map((day,i)=><BetaButton key={day} variant="plain" data-day={day} aria-label={day}
         style={i===0?{gridColumnStart:gap+1}:undefined} tabIndex={cursor===day?0:-1}
-        aria-current={today===day?'date':undefined} aria-pressed={day===value}
+        aria-current={today===day?'date':undefined} aria-pressed={selected.has(day)}
+        disabled={locked||(!selected.has(day)&&(full||!!min&&day<min))} focusableWhenDisabled={full&&(!min||day>=min)}
         onKeyDown={e=>navigate(e,day)} onClick={()=>{setCursor(day);choose(day);}}>{i+1}</BetaButton>)}
     </div>
+  </div>;
+}
+
+function Calendar({today,value,choose,edit}:{today:string;value:string;choose:(day:string)=>void;edit:(day:string)=>void}) {
+  const [cursor,setCursor]=useState(validDay(value)?value:today);
+  return <>
+    <BetaCalendarGrid today={today} cursor={cursor} setCursor={setCursor} selected={new Set([value])} choose={choose}/>
     <div className="row beta-calendar-shortcuts">
       <BetaInput type="text" aria-label="輸入日期" placeholder="YYYY-MM-DD" maxLength={10}
         value={value} aria-invalid={!validDay(value)} onFocus={e=>e.currentTarget.select()}
@@ -50,7 +61,7 @@ function Calendar({today,value,choose,edit}:{today:string;value:string;choose:(d
       <BetaButton variant="quiet" onClick={()=>{const next=moveDay(today,1);setCursor(next);choose(next);}}>明天</BetaButton>
     </div>
     {!validDay(value)&&<p role="alert">請輸入有效日期，例如 2027-01-31。</p>}
-  </div>;
+  </>;
 }
 
 function Clock({parts,setParts}:{parts:string[];setParts:(parts:string[])=>void}){
@@ -137,7 +148,7 @@ export function BetaDateField(props:Props){
   return <>
     <BetaButton variant="plain" id={id} className="beta-control beta-date" aria-label={label}
       aria-describedby={description} aria-haspopup="dialog" aria-expanded={open} disabled={disabled} onClick={()=>setOpen(true)}>
-      <span id={description}>{text||(clearable?uiText('跟隨報名截止'):uiText('請選擇'))}</span><ChevronDown className="icon"/>
+      <span id={description}>{text||(clearable?uiText('跟隨報名截止'):props.kind==='time'?label:uiText('請選擇'))}</span><ChevronDown className="icon"/>
     </BetaButton>
     {open&&!disabled&&<Picker {...props} close={()=>setOpen(false)}/>}
   </>;

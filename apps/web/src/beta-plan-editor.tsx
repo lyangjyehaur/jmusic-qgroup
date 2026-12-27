@@ -1,12 +1,12 @@
 import {useState} from 'react';
-import {CalendarDays,ChevronDown,MinusCircle,Plus,MapPin,Clock3,Ticket} from 'lucide-react';
+import {CalendarDays,ChevronDown,MinusCircle,Plus,MapPin,Clock3,Ticket,X} from 'lucide-react';
 import {BetaButton,BetaInput,BetaSegments,BetaTextarea} from './beta-ui';
 import {BetaCheckbox,BetaCount,BetaSelect,BetaSwitch} from './beta-fields';
-import {BetaDateField} from './beta-date-field';
+import {BetaCalendarGrid,BetaDateField} from './beta-date-field';
 import {activityCategories,activityCategoryLabel} from './activity-categories';
 import {moveDay} from './beta-datetime';
-import {wallDate,isEarlyTime} from './activity-schedule';
-import {clockText,dayText,interval,labels,modes,newSlot,preview,zone,type Plan,type Draft,type Mode,type Slot,type Command} from './beta-planning';
+import {wallDate,isEarlyTime,calendarLabel} from './activity-schedule';
+import {clockText,dayText,interval,toggleDate,labels,modes,preview,zone,type Plan,type Draft,type Mode,type Slot,type Command} from './beta-planning';
 import {errorText,uiText} from './language';
 
 export function ModePicker({value,change}:{value:Mode;change:(m:Mode)=>void}){
@@ -14,22 +14,59 @@ export function ModePicker({value,change}:{value:Mode;change:(m:Mode)=>void}){
 }
 function SlotEditor({value,index,change,remove,disabled}:{value:Slot;index:number;change:(s:Slot)=>void;remove?:()=>void;disabled:boolean}){
  const [expanded,expand]=useState(!remove);
- const slot=interval(value),label=remove?uiText('時段 ')+(index+1):uiText('活動時間');
+ const slot=value.start&&value.end?interval(value):null,label=remove?uiText('時段 ')+(index+1):uiText('活動時間');
  return <div className="plan-slot">
   <div className="row">
    <BetaButton variant="plain" className="plan-row" aria-expanded={expanded} disabled={disabled} onClick={()=>expand(!expanded)}>
     <span className="tile">{remove?index+1:<CalendarDays className="icon"/>}</span>
-    <span><b>{dayText(slot.start)}</b><small>{clockText(slot)}</small></span><ChevronDown className="icon"/>
+    <span><b>{slot?dayText(slot.start):calendarLabel(value.day)}</b><small>{slot?clockText(slot):uiText('請補上開始和結束時間')}</small></span><ChevronDown className="icon"/>
    </BetaButton>
    {remove&&<BetaButton variant="icon" aria-label={uiText('移除')+label} disabled={disabled} onClick={remove}><MinusCircle className="icon"/></BetaButton>}
   </div>
   {expanded&&<div className="plan-dates">
    <BetaDateField label={label+uiText('日期')} value={value.day} kind="date" zone={zone} disabled={disabled} onChange={day=>change({...value,day})}/>
-   <BetaDateField label={label+uiText('開始時間')} value={value.start} kind="time" sessionDate={value.day} dayOffset={value.offset} zone={zone} disabled={disabled}
+   <BetaDateField label={remove?label+uiText('開始時間'):uiText('開始時間')} fallback="12:00" value={value.start} kind="time" sessionDate={value.day} dayOffset={value.offset} zone={zone} disabled={disabled}
     onChange={(start,offset)=>change({...value,start,offset:isEarlyTime(start)?offset??'0':'0'})}/>
-   <BetaDateField label={label+uiText('結束時間')} value={value.end} kind="time" zone={zone} disabled={disabled} onChange={end=>change({...value,end})}/>
+   <BetaDateField label={remove?label+uiText('結束時間'):uiText('結束時間')} fallback="17:00" value={value.end} kind="time" zone={zone} disabled={disabled} onChange={end=>change({...value,end})}/>
   </div>}
  </div>;
+}
+
+function PollDates({draft:d,patch,locked}:{draft:Draft;patch:(values:Partial<Draft>)=>void;locked:boolean}){
+ const today=wallDate(Date.now(),zone).slice(0,10);
+ const min=d.dateOnly?moveDay(today,1):today;
+ const [cursor,move]=useState(()=>d.slots.find(s=>s.day>=min)?.day??min);
+ const [notice,warn]=useState('');
+ const days=new Set(d.slots.map(s=>s.day));
+ function update(slots:Slot[]){warn('');patch({slots})}
+ function choose(day:string){
+  if(d.slots.filter(s=>s.day===day).length>1){
+   warn(uiText('當天有多個時段，請在下方分別移除。'));return;
+  }
+  update(toggleDate(d.slots,day));
+ }
+ function switchType(i:number){
+  if(i===0&&days.size!==d.slots.length){warn(uiText('同一天有多個時段，請先保留一個再切換。'));return}
+  if(i===0&&days.has(today)){warn(uiText('只選日期要從明天開始，請先移除今天的時段。'));return}
+  if(i===0&&cursor<=today)move(moveDay(today,1));
+  warn('');patch({dateOnly:i===0});
+ }
+ return <section className="plan-calendar" aria-label="候選日期">
+  <div className="row"><b>候選日期</b><small role="status">{d.slots.length===8?'已達上限':d.slots.length<2?'可複選 2–8 項':d.dateOnly?'已選 '+days.size+' 天':'已選 '+d.slots.length+' 個時段'}</small></div>
+  <BetaSegments label="調查方式" options={[uiText('只選日期'),uiText('指定時段')]} index={d.dateOnly?0:1} onSelect={i=>{if(!locked)switchType(i)}}/>
+  <BetaCalendarGrid today={today} cursor={cursor} setCursor={move} selected={days} choose={choose} min={min} locked={locked} full={d.slots.length>=8}/>
+  {d.dateOnly?<><div className="plan-selected">
+   {d.slots.map(({day})=><BetaButton key={day} variant="plain" disabled={locked} aria-label={uiText('移除日期 ')+day} onClick={()=>choose(day)}>
+    {Number(day.slice(5,7))}/{Number(day.slice(8))}<X className="icon"/></BetaButton>)}
+   </div><small>選定日期後再填寫活動時間。</small></>:<>
+   {d.slots.map((s,i)=><SlotEditor key={s.day+'-'+i} disabled={locked} index={i} value={s}
+    change={v=>update(d.slots.map((x,j)=>j===i?v:x))} remove={()=>update(d.slots.filter((_,j)=>i!==j))}/>)}
+   {d.slots.length>0&&d.slots.length<8&&<BetaButton variant="quiet" disabled={locked} onClick={()=>{
+    const last=d.slots.at(-1)!;update([...d.slots,{...last,day:moveDay(last.day,1)}]);
+   }}><Plus className="icon"/>新增時段</BetaButton>}
+  </>}
+  {notice&&<div className="plan-alert" role="alert">{notice}</div>}
+ </section>;
 }
 
 type Props={plan?:Plan;draft:Draft;edit:(patch:Partial<Draft>)=>void;cancel:()=>void;submit:(command:Command)=>void;locked:boolean};
@@ -48,13 +85,15 @@ export function PlanEditor({plan,draft:d,edit,cancel,submit,locked}:Props){
   }catch(e){setError(e instanceof Error?errorText(e):uiText('請核對活動時間。'))}
  }
  if(review){
-  const list=(formal?[d.time]:poll?d.slots:[]).map(interval);
-  const outside=plan?.round.mode==='poll'&&formal&&!plan.round.slots.some(o=>o.start===list[0]?.start&&o.end===list[0]?.end);
+  const dates=poll&&d.dateOnly,list=(formal?[d.time]:poll&&!dates?d.slots:[]).map(interval);
+  const outside=plan?.round.mode==='poll'&&formal&&!plan.round.slots.some(o=>'day' in o?o.day===wallDate(list[0]!.start).slice(0,10):o.start===list[0]?.start&&o.end===list[0]?.end);
   return <div className="plan-editor">
    <h1>發布前確認</h1>
    <section className="sheet plan-fields">
     <small>{activityCategoryLabel(d.category)} · {plan&&labels[plan.round.mode]+' → '}{labels[d.mode]}</small>
     <h2>{d.title}</h2>
+    {dates&&<><div className="flex"><CalendarDays className="icon"/><b>只調查日期，時間待定</b></div>
+     {d.slots.map(s=><span key={s.day}>{calendarLabel(s.day)}</span>)}</>}
     {list.map(o=><div key={o.start+o.end} className="flex"><CalendarDays className="icon"/><span>{dayText(o.start)} · {clockText(o)}</span></div>)}
     {d.mode==='interest'&&<div className="flex"><CalendarDays className="icon"/>{d.range||uiText('日期待定')}</div>}
     {outside&&<p>正式時間與原候選時段不同。</p>}
@@ -80,13 +119,7 @@ export function PlanEditor({plan,draft:d,edit,cancel,submit,locked}:Props){
   <section className="sheet plan-fields">
    <label>活動名稱<BetaInput value={d.title} disabled={locked} maxLength={60} placeholder="輸入活動名稱" onChange={e=>patch({title:e.target.value})}/></label>
    <div>活動類型<BetaSelect label="活動類型" options={activityCategories} value={d.category} disabled={locked} onChange={category=>patch({category})}/></div>
-   {formal?<div>活動時間<SlotEditor disabled={locked} index={0} value={d.time} change={time=>patch({time})}/></div>:poll?<div>
-    候選時段 · 可複選
-    {d.slots.map((s,i)=><SlotEditor key={i} disabled={locked} index={i} value={s} change={v=>patch({slots:d.slots.map((x,j)=>j===i?v:x)})} remove={()=>patch({slots:d.slots.filter((_,j)=>i!==j)})}/>)}
-    {d.slots.length<8&&<BetaButton variant="quiet" disabled={locked} onClick={()=>{
-     const last=d.slots.at(-1);patch({slots:[...d.slots,last?{...last,day:moveDay(last.day,1)}:newSlot()]});
-    }}><Plus className="icon"/>新增時段</BetaButton>}
-   </div>:<label>預計時間（選填）<BetaInput disabled={locked} value={d.range} placeholder="例如下月中旬" maxLength={80} onChange={e=>patch({range:e.target.value})}/></label>}
+   {formal?<div>活動時間<SlotEditor disabled={locked} index={0} value={d.time} change={time=>patch({time})}/></div>:poll?<PollDates draft={d} patch={patch} locked={locked}/>:<label>預計時間（選填）<BetaInput disabled={locked} value={d.range} placeholder="例如下月中旬" maxLength={80} onChange={e=>patch({range:e.target.value})}/></label>}
    <label>{formal?'地點':'地點（選填）'}<BetaInput disabled={locked} value={d.location} maxLength={120} placeholder="地點待定" onChange={e=>patch({location:e.target.value})}/></label>
    {formal&&<>
     <div className="row">正式名額<BetaCount label="正式名額" max={500} value={d.cap} disabled={locked} onChange={cap=>patch({cap})}/></div>

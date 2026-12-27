@@ -86,3 +86,18 @@ it('isolates ballots, rejects stale writes, validates slots and permits promotio
  await call({...response,ballot:2},'bob','activity-plans',group,409);
  expect((await call({action:'publish',id,revision:5,values,notify:true})).notified).toBe(0);
 });
+it('preserves date ballots without a synthetic start time and rejects duplicate or expired dates',async()=>{
+ const {call}=await setup();
+ const slots=[{day:'2026-12-31'},{day:'2027-01-02'}];
+ const create=(dates:typeof slots,deadline='')=>({action:'create',round:{...poll,slots:dates,deadline}});
+ await call(create([slots[0]!,slots[0]!]),'alice','activity-plans',group,400);
+ await call(create([{day:'2026-12-06'},slots[1]!]),'alice','activity-plans',group,400);
+ await call(create(slots,'2026-12-30T16:00:00Z'),'alice','activity-plans',group,400);
+ const {id}=await call(create(slots,'2026-12-30T15:59:00Z'));
+ await call({action:'respond',id,mode:'poll',ballot:0,choices:[0,1]},'bob');
+ const current=async()=>(await call(undefined,'alice','activity-plans?id='+id)).plans[0];
+ expect((await current()).round.slots).toEqual(slots);
+ expect((await current()).totals).toEqual([1,1]);
+ await call({action:'publish',id,revision:2,values,notify:false});
+ expect((await current()).round.slots).toEqual(slots);
+});

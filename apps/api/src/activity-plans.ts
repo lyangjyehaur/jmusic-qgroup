@@ -27,6 +27,14 @@ function encode(round:Round,now:Date){
  if(round.mode==='poll'){
   const unique=new Set<string>();
   for(const option of round.slots){
+   if('day' in option){
+    // A date vote closes before the first local day. It has no implied start time.
+    const boundary=Date.parse(activityDate(option.day+'T00:00:00+08:00'));
+    if(boundary<=Math.max(deadline??0,+now)||unique.has(option.day))
+     throw withApiError(new DomainError('PLAN_DATE','日期不可重複，且須晚於今天和回覆截止日。',400));
+    unique.add(option.day);
+    continue;
+   }
    const start=activityDate(option.start),end=activityDate(option.end);
    const duration=Date.parse(end)-Date.parse(start);
    if(Date.parse(start)<=Math.max(deadline??0,+now)||duration<=0||duration>86400000||unique.has(start+end))

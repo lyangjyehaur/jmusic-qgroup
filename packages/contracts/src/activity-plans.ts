@@ -8,7 +8,9 @@ const shared={
  title:z.string().trim().min(1).max(60),category:ActivityCategory,location:z.string().trim().max(120),
  description:z.string().trim().max(3000),deadline:z.string().max(32),privateNames:z.boolean(),
 };
-const poll=z.object({...shared,mode:z.literal('poll'),slots:z.array(slot).min(2).max(8)}).strict();
+// Each round has either local calendar dates or exact instants, never a mix.
+const dates=z.array(z.object({day:z.iso.date()}).strict()).min(2).max(8);
+const poll=z.object({...shared,mode:z.literal('poll'),slots:z.union([z.array(slot).min(2).max(8),dates])}).strict();
 export const PlanningRound=z.discriminatedUnion('mode',[
  z.object({...shared,mode:z.literal('interest'),range:z.string().trim().max(80)}).strict(),poll,
 ]);

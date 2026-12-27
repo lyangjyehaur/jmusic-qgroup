@@ -7,7 +7,7 @@ import {activityCategoryLabel} from './activity-categories';
 import {betaActivities} from './beta-navigation';
 import {Link} from './router';
 import {uiText} from './language';
-import {clockText,dayText,count,cutoff,labels,type Plan,type Result} from './beta-planning';
+import {clockText,count,cutoff,labels,datePoll,optionDay,optionLabel,type Plan,type Result} from './beta-planning';
 
 export function RoundMark({round:r}:Pick<Plan,'round'>){
  return <span className={'plan-mark '+r.mode}>{r.mode==='poll'?<CalendarClock className="icon"/>:<Heart className="icon"/>}{labels[r.mode]}</span>;
@@ -15,7 +15,7 @@ export function RoundMark({round:r}:Pick<Plan,'round'>){
 function Faces({people}:Pick<Result,'people'>){
  return people.length?<span className="faces">{people.slice(0,4).map((u,i)=><Avatar key={i} size={23} name={u.name} url={u.avatar}/>)}</span>:null;
 }
-const summary=(r:Plan['round'])=>r.mode==='interest'?r.range||uiText('日期待定'):r.slots.length+uiText(' 個候選時段');
+const summary=(r:Plan['round'])=>r.mode==='interest'?r.range||uiText('日期待定'):r.slots.length+(datePoll(r)?uiText(' 個候選日期'):uiText(' 個候選時段'));
 export function PlanCards({plans,more,loading,load}:{plans:Plan[];more:boolean;loading:boolean;load:()=>void}){
  if(!plans.length)return null;
  return <section className="slot"><div className="day"><b>{plans.every(p=>p.closed)?'調查結束':'籌備中'}</b><small>{plans.length}{more?'+':''} 場</small></div>
@@ -49,19 +49,19 @@ export function PlanSummary({plan:p}:{plan:Plan}){
 type Picker={choice:number[]|null;select:(i:number)=>void;locked:boolean};
 export function Results({result:r,picker,children,summaryShown=false}:{result:Result;picker?:Picker;children?:React.ReactNode;summaryShown?:boolean}){
  const [names,setNames]=useState<number>();
- const max=Math.max(0,...r.totals),slots=r.round.mode==='poll'?r.round.slots:[];
+ const dates=datePoll(r.round),max=Math.max(0,...r.totals),slots=r.round.mode==='poll'?r.round.slots:[];
  const selected=picker?picker.choice:r.mine;
  const canSee=r.people.length>0;
  function number(index:number,n:number){
   const text=n+(index<0?uiText(' 人都不方便'):uiText(' 人'));
-  return canSee&&n?<BetaButton variant="quiet" className="plan-number" aria-label={(index<0?'':uiText('時段 ')+(index+1)+' · ')+text} onClick={()=>setNames(index)}>{text}<ChevronRight className="icon"/></BetaButton>:<small>{text}</small>;
+  return canSee&&n?<BetaButton variant="quiet" className="plan-number" aria-label={(index<0?'':(dates?uiText('日期 '):uiText('時段 '))+(index+1)+' · ')+text} onClick={()=>setNames(index)}>{text}<ChevronRight className="icon"/></BetaButton>:<small>{text}</small>;
  }
  const shown=names===undefined||names===-2?null:slots[names];
  const people=r.people.filter(p=>names===-2||names===-1&&!p.choices.length||names!==undefined&&p.choices.includes(names));
  return <>
   {slots.map((o,i)=>{
    const marked=!!selected?.includes(i),n=r.totals[i]!;
-   const content=<><span><b>{dayText(o.start)}</b><small>{clockText(o)}</small></span>
+   const content=<><span><b>{optionDay(o)}</b>{!('day' in o)&&<small>{clockText(o)}</small>}</span>
     {(picker||marked)&&<span className="plan-check">{marked&&<Check className="icon"/>}</span>}</>;
    return <div key={i} className="plan-option" data-picked={marked||undefined}>
     {picker?<BetaButton variant="plain" className="plan-row" disabled={picker.locked} aria-pressed={marked} onClick={()=>picker.select(i)}>{content}</BetaButton>:<div className="plan-row">{content}</div>}
@@ -76,7 +76,7 @@ export function Results({result:r,picker,children,summaryShown=false}:{result:Re
   {children}
   {canSee?<BetaButton variant="plain" className="plan-row plan-roster" onClick={()=>setNames(-2)}><span className="flex"><Faces people={r.people}/>{summaryShown?'回覆名單':count(r)}</span><ChevronRight className="icon"/></BetaButton>:
    summaryShown?null:<div className="flex plan-roster">{r.round.privateNames&&<LockKeyhole className="icon"/>}{count(r)}</div>}
-  {names!==undefined&&<BetaDialog title={shown?dayText(shown.start)+' · '+clockText(shown):names===-1?'都不方便':count(r)} closeLabel="關閉名單" onClose={()=>setNames(undefined)}>
+  {names!==undefined&&<BetaDialog title={shown?optionLabel(shown):names===-1?'都不方便':count(r)} closeLabel="關閉名單" onClose={()=>setNames(undefined)}>
    {people.map((person,i)=><div key={i} className="flex plan-person"><Avatar size={32} name={person.name} url={person.avatar}/>{person.name}</div>)}
   </BetaDialog>}
  </>;
