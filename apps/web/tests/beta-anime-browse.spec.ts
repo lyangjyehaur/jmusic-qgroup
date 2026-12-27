@@ -13,7 +13,9 @@ async function create(context:BrowserContext,title:string){
 }
 async function fixture(page:Page,context:BrowserContext,long=false){
  const id=await create(context,'番劇工具'),target=await create(context,'續作');
- const data:Detail=await(await context.request.get('/api/v2/anime/'+id)).json(),catalog:z.infer<typeof AnimeCatalog>=await(await context.request.get('/api/v2/anime')).json();
+ const session=await(await context.request.get('/api/v2/session')).json();
+ async function get(path:string){const response=await context.request.get(path,{headers:{'x-account-scope':session.scope}});expect(response.status(),await response.text()).toBe(200);return response.json();}
+ const data:Detail=await get('/api/v2/anime/'+id),catalog:z.infer<typeof AnimeCatalog>=await get('/api/v2/anime?excludeRemoved=1');
  data.songs=Array.from({length:30},(_,i)=>({id:'s_'+i,title:long?'LongSongTitleWithoutSpaces'.repeat(8)+i:'歌曲 '+String(i).padStart(2,'0'),artist:i===29?'Aimer':'歌手',version:i===29?'Special Live':'通常版',note:i===29?'罕見備註':'曲目資料',role:i<15?'OP':'ED',sequence:i+1,sourceUrl:'',musicEntryId:i===14?'sub-4':null}));
  data.related=[{sourceId:101,title:long?'LongRelatedTitleWithoutSpaces'.repeat(12):'續作',relation:'續作'},{sourceId:102,title:'未收錄作品',relation:'外傳'}];
  catalog.entries=catalog.entries.map(entry=>entry.id===target?{...entry,sourceId:101}:entry);
