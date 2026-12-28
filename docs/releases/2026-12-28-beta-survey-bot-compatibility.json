@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "reviewed-bot-compatibility",
+  "apiCommit": "9813503ccf572b5dbe7e690009f7a69bd6d5f44f",
+  "botCommit": "44ba51f5f6524f3d6295005f188b12c157348e39",
+  "candidateBotFingerprint": "21b093ad420dcf3f34a79a981b874f5fefa4cf4b593b8e1e99c432c740c15ba3",
+  "retainedBotFingerprint": "ede80b6fe58bf78d69f0abff53e9cf861a7d219a1c4b410d537749c26671bcdb",
+  "evidenceSHA256": "01ed919b2229c9261fbd38f3fc01856cfb98a8573da40ad2aea1a6374c8623cd",
+  "verifiedAt": "2026-12-28T04:20:02.165401+00:00",
+  "verification": {
+    "schemaUnchanged": false,
+    "existingSchemaUnchanged": true,
+    "schemaExtensions": [
+      "activity-plans-v1"
+    ],
+    "activityPlanningExtensionVerified": true,
+    "outboxUnchanged": true,
+    "settingsUnchanged": true,
+    "retainedBotVerified": true,
+    "externalDeliveryDisabled": true,
+    "isolatedChecksPassed": true,
+    "coreCases": 188,
+    "browserCases": 10,
+    "actualUICases": 10,
+    "retainedBotCases": 52,
+    "rollbackReadCases": 3
+  },
+  "notes": "Schema 22 and every existing SQL object are preserved. Only the reviewed opt-in survey tables, index and privacy triggers are installed. The fixed retained bot produces equivalent replies before and after normal event publication; its process, settings and outbox stay unchanged. Account closure, replay, full backup/recovery and fixed API rollback were verified in isolation."
+}
