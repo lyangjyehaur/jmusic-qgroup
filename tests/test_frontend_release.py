@@ -145,6 +145,19 @@ class FrontendSourceTests(unittest.TestCase):
             raw = json.dumps(manifest).encode()
             (artifact / 'frontend-release.json').write_bytes(raw)
             release.verify(artifact, release.digest(raw), 'c' * 40, 'f' * 40)
+            review = dict(source='docs/releases/review.json', sha256='1' * 64,
+                          evidenceSHA256='2' * 64, apiCommit='c' * 40, botCommit='f' * 40)
+            for key, invalid in [('botCommit', '0' * 40), ('sha256', 'invalid'),
+                                 ('source', 'docs/releases/../review.json')]:
+                manifest['botCompatibilityReview'] = {**review, key: invalid}
+                raw = json.dumps(manifest).encode(); (artifact / 'frontend-release.json').write_bytes(raw)
+                with self.assertRaisesRegex(ValueError, 'compatibility review metadata'):
+                    release.verify(artifact, release.digest(raw), 'c' * 40, 'f' * 40)
+            manifest['botCompatibilityReview'] = review
+            raw = json.dumps(manifest).encode(); (artifact / 'frontend-release.json').write_bytes(raw)
+            release.verify(artifact, release.digest(raw), 'c' * 40, 'f' * 40)
+            del manifest['botCompatibilityReview']
+            raw = json.dumps(manifest).encode(); (artifact / 'frontend-release.json').write_bytes(raw)
             with self.assertRaisesRegex(ValueError, 'bot version differs'):
                 release.verify(artifact, release.digest(raw), 'c' * 40, '0' * 40)
             with self.assertRaisesRegex(ValueError, 'explicit bot version'):
@@ -164,6 +177,58 @@ class FrontendSourceTests(unittest.TestCase):
             (artifact / 'frontend-release.json').write_bytes(raw)
             with self.assertRaisesRegex(ValueError, 'Invalid backend service metadata'):
                 release.verify(artifact, release.digest(raw), 'c' * 40)
+
+    def review_fixture(self):
+        return dict(version=1, kind='reviewed-bot-compatibility', apiCommit='b' * 40,
+                    botCommit='c' * 40, candidateBotFingerprint='d' * 64,
+                    retainedBotFingerprint='e' * 64, evidenceSHA256='f' * 64,
+                    verification=dict(schemaUnchanged=True, outboxUnchanged=True,
+                                      settingsUnchanged=True, retainedBotVerified=True,
+                                      externalDeliveryDisabled=True, isolatedChecksPassed=True,
+                                      coreCases=1, browserCases=1, actualUICases=1))
+
+    def test_review_reads_exact_committed_bytes_and_retains_only_pins(self):
+        raw = json.dumps(self.review_fixture()).encode()
+        with patch.object(release, 'git', return_value=raw) as git:
+            result = release.reviewed_bot_compatibility('a' * 40, 'b' * 40, 'c' * 40,
+                        'docs/releases/review.json', release.digest(raw), 'd' * 64, 'e' * 64)
+        git.assert_called_once_with('show', 'a' * 40 + ':docs/releases/review.json')
+        self.assertEqual(result['botCommit'], 'c' * 40)
+        self.assertEqual(result['sha256'], release.digest(raw))
+        self.assertNotIn('verification', result)
+
+    def test_review_rejects_wrong_sources_digests_and_incomplete_results(self):
+        changes = [('apiCommit', '0' * 40), ('botCommit', '0' * 40),
+                   ('candidateBotFingerprint', '0' * 64), ('retainedBotFingerprint', '0' * 64),
+                   ('evidenceSHA256', 'invalid'), ('verification', {'isolatedChecksPassed': True})]
+        for field, value in changes:
+            with self.subTest(field=field):
+                review = self.review_fixture(); review[field] = value
+                raw = json.dumps(review).encode()
+                with patch.object(release, 'git', return_value=raw), self.assertRaises(ValueError):
+                    release.reviewed_bot_compatibility('a' * 40, 'b' * 40, 'c' * 40,
+                        'docs/releases/review.json', release.digest(raw), 'd' * 64, 'e' * 64)
+        raw = json.dumps(self.review_fixture()).encode()
+        with patch.object(release, 'git', return_value=raw), self.assertRaisesRegex(ValueError, 'digest differs'):
+            release.reviewed_bot_compatibility('a' * 40, 'b' * 40, 'c' * 40,
+                        'docs/releases/review.json', '0' * 64, 'd' * 64, 'e' * 64)
+
+    def test_review_rejects_untracked_paths_and_missing_transport_digest(self):
+        for path, sha in [('/tmp/review.json', 'f' * 64), ('docs/releases/../review.json', 'f' * 64),
+                          ('artifacts/review.json', 'f' * 64), ('docs/releases/review.json', None)]:
+            with self.subTest(path=path, sha=sha), patch.object(release, 'git') as git, self.assertRaises(ValueError):
+                release.reviewed_bot_compatibility('a' * 40, 'b' * 40, 'c' * 40, path, sha, 'd' * 64, 'e' * 64)
+            git.assert_not_called()
+
+    def test_completed_review_allows_mixed_version_build_without_changing_actual_pins(self):
+        raw = json.dumps(self.review_fixture()).encode()
+        with tempfile.TemporaryDirectory() as output, patch.object(release.subprocess, 'check_output', return_value='a' * 40 + '\n'), \
+                patch.object(release, 'fingerprint', side_effect=['api', 'd' * 64, 'api', 'e' * 64]), \
+                patch.object(release, 'git', return_value=raw), patch.object(release.subprocess, 'run') as run:
+            with self.assertRaisesRegex(ValueError, 'new absolute output directory'):
+                release.build('a' * 40, 'b' * 40, output, 'c' * 40,
+                              'docs/releases/review.json', release.digest(raw))
+            run.assert_not_called()
 
     def test_failed_main_source_check_stops_before_install_or_build(self):
         with patch.object(release.subprocess, "check_output", side_effect=subprocess.CalledProcessError(1, "source check")), patch.object(release.subprocess, "run") as run:

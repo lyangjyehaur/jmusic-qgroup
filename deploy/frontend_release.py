@@ -75,6 +75,41 @@ def fingerprint(commit, service=None):
     return digest(b"\0".join(entries[name] for name in sorted(selected)))
 
 
+def reviewed_bot_compatibility(commit, api_commit, bot_commit, reference, expected_hash,
+                               candidate_fingerprint, retained_fingerprint):
+    """Bind a manual mixed-version review to immutable source and evidence bytes.
+
+    This records an independently completed review; it does not infer behavior
+    from a fingerprint or turn the release tool into a semantic verifier.
+    """
+    path = Path(reference or '')
+    if (not reference or path.is_absolute() or '..' in path.parts
+            or not path.as_posix().startswith('docs/releases/') or path.suffix != '.json'
+            or not HASH.fullmatch(expected_hash or '')):
+        raise ValueError('A tracked release review and its full digest are required')
+    raw = git('show', commit + ':' + path.as_posix())
+    if digest(raw) != expected_hash:
+        raise ValueError('Bot compatibility review digest differs')
+    review = json.loads(raw)
+    if not isinstance(review, dict):
+        raise ValueError('Bot compatibility review must be an object')
+    if (review.get('version') != 1 or review.get('kind') != 'reviewed-bot-compatibility'
+            or review.get('apiCommit') != api_commit or review.get('botCommit') != bot_commit
+            or review.get('candidateBotFingerprint') != candidate_fingerprint
+            or review.get('retainedBotFingerprint') != retained_fingerprint
+            or not HASH.fullmatch(review.get('evidenceSHA256', ''))):
+        raise ValueError('Bot compatibility review version or source pins differ')
+    checks = review.get('verification', {})
+    required = ('schemaUnchanged', 'outboxUnchanged', 'settingsUnchanged',
+                'retainedBotVerified', 'externalDeliveryDisabled', 'isolatedChecksPassed')
+    if (not isinstance(checks, dict) or any(checks.get(key) is not True for key in required)
+            or any(type(checks.get(key)) is not int or checks[key] <= 0
+                   for key in ('coreCases', 'browserCases', 'actualUICases'))):
+        raise ValueError('Bot compatibility review is incomplete')
+    return dict(source=path.as_posix(), sha256=expected_hash, apiCommit=api_commit,
+                botCommit=bot_commit, evidenceSHA256=review['evidenceSHA256'])
+
+
 def allowed(name):
     return name in FIXED or name.removesuffix(".br").removesuffix(".gz") in FIXED or bool(ASSET.fullmatch(name))
 
@@ -97,6 +132,16 @@ def verify(folder, expected_hash, api_commit, bot_commit=None):
             raise ValueError('Invalid backend service metadata')
     if bot_commit is not None and (not SHA.fullmatch(bot_commit) or m.get('botCommit') != bot_commit):
         raise ValueError('Frontend bot version differs')
+    review = m.get('botCompatibilityReview')
+    if review is not None:
+        if (not isinstance(review, dict) or review.get('apiCommit') != api_commit
+                or review.get('botCommit') != m.get('botCommit')
+                or not HASH.fullmatch(review.get('sha256', ''))
+                or not HASH.fullmatch(review.get('evidenceSHA256', ''))
+                or not isinstance(review.get('source'), str)
+                or not review['source'].startswith('docs/releases/')
+                or '..' in Path(review['source']).parts):
+            raise ValueError('Invalid bot compatibility review metadata')
     files = m["files"]
     if not FIXED.issubset(files) or not any(n.startswith("assets/") and n.endswith(".js") for n in files) or not any(n.startswith("assets/") and n.endswith(".css") for n in files):
         raise ValueError("Incomplete frontend build")
@@ -133,7 +178,7 @@ def pack(folder, output):
     return digest(output.read_bytes())
 
 
-def build(commit, api_commit, output, bot_commit):
+def build(commit, api_commit, output, bot_commit, bot_review=None, bot_review_sha256=None):
     if not all(SHA.fullmatch(value) for value in (commit, api_commit, bot_commit)):
         raise ValueError("Explicit full source, API and bot SHAs are required")
     approved = subprocess.check_output(["python3", str(ROOT / "deploy/check_release_source.py"), "--commit", commit], text=True).strip()
@@ -143,8 +188,13 @@ def build(commit, api_commit, output, bot_commit):
     bot_fingerprint = fingerprint(commit, 'bot')
     if api_fingerprint != fingerprint(api_commit, 'api'):
         raise ValueError("API inputs changed; deploy and verify the API first")
-    if bot_fingerprint != fingerprint(bot_commit, 'bot'):
-        raise ValueError("Bot inputs changed; deploy and verify the bot first")
+    retained_bot_fingerprint = fingerprint(bot_commit, 'bot')
+    review = None
+    if bot_fingerprint != retained_bot_fingerprint or bot_review or bot_review_sha256:
+        if not bot_review or not bot_review_sha256:
+            raise ValueError("Bot inputs changed; deploy and verify the bot first, or supply a completed fixed-version compatibility review")
+        review = reviewed_bot_compatibility(commit, api_commit, bot_commit, bot_review,
+                                            bot_review_sha256, bot_fingerprint, retained_bot_fingerprint)
     output = Path(output)
     archive_path = Path(str(output) + '.tar.gz')
     if not output.is_absolute() or output.exists() or archive_path.exists():
@@ -163,6 +213,8 @@ def build(commit, api_commit, output, bot_commit):
         build_id = re.search(r'name="qgroup-build" content="([a-f0-9]{64})"', html).group(1)
         files = {p.relative_to(web).as_posix(): digest(p.read_bytes()) for p in sorted(web.rglob("*")) if p.is_file()}
         manifest = dict(version=1, source="origin-main", commit=commit, tree=git("rev-parse", commit + "^{tree}").decode().strip(), apiCommit=api_commit, botCommit=bot_commit, apiFingerprint=api_fingerprint, botFingerprint=bot_fingerprint, backendFingerprint=fingerprint(commit), buildId=build_id, files=files)
+        if review:
+            manifest['botCompatibilityReview'] = review
         raw = (json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n").encode()
         (web / "frontend-release.json").write_bytes(raw)
         verify(web, digest(raw), api_commit, bot_commit)
@@ -281,6 +333,8 @@ def main():
     b.add_argument("--api-commit", required=True)
     b.add_argument("--bot-commit", required=True)
     b.add_argument("--output", required=True)
+    b.add_argument("--bot-compatibility-review")
+    b.add_argument("--bot-review-sha256")
     for name in ("verify", "activate"):
         a = sub.add_parser(name)
         a.add_argument("--artifact", required=True)
@@ -293,7 +347,8 @@ def main():
             a.add_argument("--release-manifest")
     args = p.parse_args()
     if args.command == "build":
-        result = build(args.commit, args.api_commit, args.output, args.bot_commit)
+        result = build(args.commit, args.api_commit, args.output, args.bot_commit,
+                       args.bot_compatibility_review, args.bot_review_sha256)
     elif args.command == "verify":
         m = verify(args.artifact, args.manifest_sha256, args.api_commit, args.bot_commit)
         result = {"verified": True, "commit": m["commit"], "apiCommit": m["apiCommit"]}

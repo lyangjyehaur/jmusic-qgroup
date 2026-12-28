@@ -1,0 +1,22 @@
+{
+  "apiCommit": "cc5a51a78a7e9a7e80092df39b7324ba1b8345df",
+  "botCommit": "44ba51f5f6524f3d6295005f188b12c157348e39",
+  "candidateBotFingerprint": "2c1e1f4f45a565eefc57af13d4ac26200f40866fed7319565b8234e1588e6592",
+  "evidenceSHA256": "986f247410894a42841fe0e46ee071a66343bbac28f8e234dd62f79c203af6f9",
+  "kind": "reviewed-bot-compatibility",
+  "notes": "API and frontend are upgraded together. The retained bot stays at its verified native release. Database schema 22, default activity and music projections, outbox and settings remain compatible; activity planning tables are not installed. The fingerprint conservatively includes all API sources and shared contracts.",
+  "retainedBotFingerprint": "ede80b6fe58bf78d69f0abff53e9cf861a7d219a1c4b410d537749c26671bcdb",
+  "verification": {
+    "actualUICases": 48,
+    "browserCases": 276,
+    "coreCases": 868,
+    "externalDeliveryDisabled": true,
+    "isolatedChecksPassed": true,
+    "outboxUnchanged": true,
+    "retainedBotVerified": true,
+    "schemaUnchanged": true,
+    "settingsUnchanged": true
+  },
+  "verifiedAt": "2026-12-28T02:30:01.856401+00:00",
+  "version": 1
+}

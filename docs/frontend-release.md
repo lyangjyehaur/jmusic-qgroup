@@ -30,6 +30,8 @@ python3 deploy/frontend_release.py build \
 
 指紋排除建置器禁止進入運行 bundle 的 `.test.ts`，讓單純修正測試不要求重啟 API；其他 testsupport 檔案、運行來源與建置規則仍在比較範圍。前端仍須搭配實際 API 映像驗收；測試檔排除不是完整相容性證明。
 
+若只因保守的 bot 指紋涵蓋其他 API／共用契約而不相等，先完成固定 API、實際保留 bot 與同一份清理資料副本的相容性核對。可將人工核對的版本、兩份指紋、原證據摘要及已完成的資料／投遞檢查保存為 main 內的 JSON，以 `--bot-compatibility-review docs/releases/REVIEW.json --bot-review-sha256 FULL_SHA256` 明確引用。工具只讀核准提交的原 bytes，核對所有版本、指紋與結果，再將小型引用記入 manifest；它不自行證明語意相容。API 指紋檢查、實際 bot SHA、建置來源與啟用時的版本核對仍須通過。
+
 4. 用隔離 API／資料驗證該前端產物及相關頁面、深連結與 PWA；將完整檔案包傳到伺服器的新暫存目錄，核對傳輸及 manifest 摘要。不要逐檔覆蓋現行目錄。
 5. 使用伺服器上已核准來源的發布工具切換：
 
