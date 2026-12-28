@@ -14,6 +14,7 @@ import { BetaBack, BetaShell } from './beta-shell';
 import { BetaButton, BetaInput } from './beta-ui';
 import { BetaCheckbox } from './beta-fields';
 import {
+  isJoinPage,
   betaActivities,
   betaLogin,
   betaLoginLink,
@@ -27,7 +28,7 @@ function betaReturn(raw: string | null) {
   return raw ? localReturn(raw) : betaActivities;
 }
 
-export function BetaLogin() {
+export function BetaLogin({join=false}:{join?:boolean}) {
   const session = useQuery(sessionQuery);
   const [params] = useSearchParams();
   const location = useLocation();
@@ -37,7 +38,7 @@ export function BetaLogin() {
   const mode = params.get('mode') === 'bind' ? 'bind' : 'login';
   const consentTarget = session.data ? session.data.scope + ':' + session.data.privacyVersion + ':' + mode : '';
   const accepted = !!consentTarget && acceptedFor === consentTarget;
-  const returnTo = betaReturn(params.get('returnTo'));
+  const returnTo = join ? location.pathname + location.search : betaReturn(params.get('returnTo'));
 
   async function start() {
     if (!session.data) return;
@@ -57,19 +58,19 @@ export function BetaLogin() {
   }
 
   const needsConsent = !!session.data && (mode === 'login' || !session.data.privacyAccepted);
-  return <BetaShell focusPage legacy={'/login' + location.search}>
-    <BetaBack to={returnTo} label={mode === 'bind' ? '綁定 QQ' : '帳號登入'}>返回</BetaBack>
+  return <BetaShell focusPage hideAccount={join} legacy={join ? '/login?returnTo=' + encodeURIComponent(returnTo) : '/login' + location.search}>
+    {!join && <BetaBack to={returnTo} label={mode === 'bind' ? '綁定 QQ' : '帳號登入'}>返回</BetaBack>}
     <div className="beta-gate-wrap">
       {session.isPending ? <section className="sheet beta-gate"><LoadingNotice>正在確認帳號…</LoadingNotice></section> :
         session.error ? <section className="sheet beta-gate"><Failure error={session.error} retry={() => void session.refetch()}/></section> :
         <section className="sheet beta-gate" aria-labelledby="beta-login-title">
           <div className="beta-gate-head">
             <span className="beta-gate-icon" aria-hidden="true"><KeyRound className="icon"/></span>
-            <h1 id="beta-login-title">{mode === 'bind' ? '綁定 QQ' : '登入'}</h1>
+            <h1 id="beta-login-title">{join ? '登入後繼續報名' : mode === 'bind' ? '綁定 QQ' : '登入'}</h1>
             {session.data.qqEnabled && <p className="beta-gate-lead">
               {mode === 'bind'
                 ? `${uiText('綁定目前帳號「')}${session.data.authenticated ? session.data.nickname : ''}${uiText('」，不搬移報名或款項。')}`
-                : 'QQ 授權後仍需確認帳號；首次登入會在確認後建立帳號。'}
+                : join ? '請使用入群的 QQ 帳號。授權後確認帳號，首次登入會建立帳號。' : 'QQ 授權後仍需確認帳號；首次登入會在確認後建立帳號。'}
             </p>}
           </div>
           {session.data.qqEnabled ? <>
@@ -84,12 +85,12 @@ export function BetaLogin() {
             </div>
           </> : <p className="beta-gate-notice" data-tone="warn" role="status">QQ 登入尚未配置。</p>}
           {error && <p className="beta-gate-notice" data-tone="error" role="alert">{error}</p>}
-          <div className="beta-gate-footer">
+          {(!join||session.data.nameRegistrationEnabled)&&<div className="beta-gate-footer">
             {mode === 'login' && !session.data.authenticated && session.data.nameRegistrationEnabled
               ? <Link to={betaRegisterLink(returnTo)}>使用名稱註冊</Link>
               : <span/>}
-            <Link to={returnTo}>返回原頁面</Link>
-          </div>
+            {!join && <Link to={returnTo}>返回原頁面</Link>}
+          </div>}
         </section>}
     </div>
   </BetaShell>;
@@ -125,7 +126,10 @@ export function BetaAuthConfirm() {
       const message = result.mode === 'bind' && viewer.authenticated && viewer.qq.needsReauth
         ? done.qqUnionidBound ? uiText('QQ 資料已更新；bot 個人功能仍依實際開放狀態。') : uiText('尚未取得 UnionID，可在帳號頁重新授權。')
         : undefined;
-      const refreshing = changed(done.returnTo, false, message, result.mode === 'login' && done.newAccount);
+      // Defer optional onboarding for a direct signup. The normal group and
+      // music access boundaries still decide whether registration is allowed.
+      const destination = new URL(localReturn(done.returnTo), window.location.origin);
+      const refreshing = changed(done.returnTo, false, message, result.mode === 'login' && done.newAccount && !isJoinPage(destination));
       setMessage(completion, 'success');
       await refreshing;
     } catch (failure) {

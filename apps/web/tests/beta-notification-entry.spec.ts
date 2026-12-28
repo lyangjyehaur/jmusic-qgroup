@@ -8,7 +8,7 @@ async function login(context: BrowserContext, id = 'alice') {
 async function optIn(page: Page) { await page.addInitScript(key => localStorage.setItem(key,'beta'), key); }
 
 for (const [action, suffix, region] of [
-  ['join','?view=roster&mode=signup','名冊管理'],
+  ['join','?view=join','活動報名'],
   ['conditions','?view=roster&mode=conditions','名冊管理'],
   ['settlement','?view=settlement','結算'],
   ['finance','?view=finance','收付款'],

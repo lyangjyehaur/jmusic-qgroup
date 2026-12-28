@@ -6,6 +6,8 @@ export const betaLogin = '/beta/login';
 export const betaRegister = '/beta/register';
 export const betaAuthConfirm = '/beta/auth/confirm';
 export const isBetaPath = (path: string) => path === '/beta' || path.startsWith('/beta/');
+export const isJoinPage = ({pathname, search, hash}: Pick<Location, 'pathname'|'search'|'hash'>) =>
+  /^(?:\/g\/g_[a-f0-9]{32})?\/beta\/activities\/(?!new$|drafts$|participation$)[a-zA-Z0-9_-]{1,80}$/.test(pathname) && search === '?view=join' && !hash;
 export const betaLoginLink = (returnTo: string) => betaLogin + '?returnTo=' + encodeURIComponent(returnTo);
 export const betaRegisterLink = (returnTo: string) => betaRegister + '?returnTo=' + encodeURIComponent(returnTo);
 

@@ -99,8 +99,8 @@ test('the active root worker preserves the complete synthetic QQ redirect and a 
     let activityWrites = 0;
     page.on('request', request => { if (request.url().includes('/api/v2/activities/') && ['POST','PUT','DELETE'].includes(request.method())) activityWrites++; });
     await page.goto('/?event=listen&action=join');
-    await expect(page).toHaveURL('/activities/listen/signup');
-    await expect(page.getByRole('dialog', { name: '新增報名', exact: true }).getByRole('region', { name: '活動安排', exact: true }).getByRole('heading', { name: '週末一起聽日系音樂', exact: true })).toBeVisible();
+    await expect(page).toHaveURL('/beta/activities/listen?view=join');
+    await expect(page.getByRole('region', { name: '活動報名', exact: true }).getByRole('heading', { name: '週末一起聽日系音樂', exact: true })).toBeVisible();
     expect(activityWrites).toBe(0);
     await page.goto('/me/music');
     await toggleMusicTerm(page, 'Aimer');

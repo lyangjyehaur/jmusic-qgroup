@@ -16,8 +16,9 @@ import { MusicAccessBoundary } from './music-access';
 import {useGroupPage} from './group-page-context';
 import {GroupSwitcher} from './group-switcher';
 import { QQReauthReminder } from './qq-profile';
-import { betaLoginLink, isBetaPath } from './beta-navigation';
+import { betaLoginLink, isBetaPath, isJoinPage } from './beta-navigation';
 import { PageLoading } from './page-loading';
+const JoinLogin = lazy(() => import('./beta-auth').then(module => ({ default: module.BetaLogin })));
 const GroupRestriction = lazy(() => import('./group-restriction'));
 const BetaGroupRestriction = lazy(() => import('./beta-access').then(module => ({ default: module.BetaGroupRestriction })));
 
@@ -79,6 +80,11 @@ export function GroupAccessBoundary({children}: {children: ReactNode}) {
   },[restricted,client]);
   if (session.isPending) return beta ? <PageLoading message="正在確認存取資格…"/> : <LoadingNotice>正在確認存取資格…</LoadingNotice>;
   if (session.error && !recovery && !restricted) return <Failure error={session.error} retry={()=>void session.refetch()}/>;
+  // Keep the task URL through QQ authorization, without mounting private activity queries.
+  if (isJoinPage(location) && !session.data?.authenticated && !session.data?.blocked && !denied &&
+      (!restricted || access?.state === 'login_required') && !session.error) {
+    return <Suspense fallback={<PageLoading message="正在確認帳號…"/>}><JoinLogin join/></Suspense>;
+  }
   if (!restricted || recovery) return <>{children}</>;
   const state = access?.state && access.state !== 'allowed' ? access.state : denied ?? 'pending';
   async function retry() {

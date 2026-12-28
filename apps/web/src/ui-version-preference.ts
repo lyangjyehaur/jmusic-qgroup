@@ -8,11 +8,14 @@ const reviewedActions = new Set(['detail','join','party','tentative','withdraw',
 const positiveInteger = (value: string) => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 const singleQuery = (query: URLSearchParams, allowed: readonly string[]) => [...query.keys()].every(key => allowed.includes(key) && query.getAll(key).length === 1);
 function preferredAction(group: string, event: string, action: string) {
-  if (!reviewedActions.has(action)) return null;
+  if (!reviewedActions.has(action) || (action === 'join' && event === 'participation')) return null;
   const entry = legacyNavigation('/', '?' + new URLSearchParams({event, action}), '');
   if (entry?.kind !== 'redirect') return null;
   const url = new URL(entry.to, 'https://navigation.invalid');
-  return preferredBetaEntry(group + url.pathname, url.search, url.hash);
+  const target = preferredBetaEntry(group + url.pathname, url.search, url.hash);
+  // Only the bot's explicit join action opens the focused sheet. Keep /signup
+  // available for full forms, pending operations and explicit party presets.
+  return target && action === 'join' ? group + '/beta/activities/' + event + '?view=join' : target;
 }
 
 /** Only an explicit version switch changes this browser's preference. */
@@ -95,9 +98,9 @@ export function preferredBetaEntry(pathname: string, search: string, hash: strin
 /** A new document gets the matching Beta shell; SPA legacy fallbacks remain usable. */
 export function redirectPreferredUi(): boolean {
   try {
-    if (localStorage.getItem(UI_VERSION_KEY) !== 'beta') return false;
     const target = preferredBetaEntry(location.pathname, location.search, location.hash);
     if (!target) return false;
+    if (!target.endsWith('?view=join') && localStorage.getItem(UI_VERSION_KEY) !== 'beta') return false;
     location.replace(target);
     return true;
   } catch { return false; }

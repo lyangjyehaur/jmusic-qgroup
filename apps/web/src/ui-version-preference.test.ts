@@ -81,7 +81,7 @@ test.each([
 });
 
 test.each([
-  ['detail',''], ['join','?view=roster&mode=signup'],
+  ['detail',''], ['join','?view=join'],
   ['party','?preset=party&view=roster&mode=signup'], ['tentative','?preset=tentative&view=roster&mode=signup'],
   ['withdraw','?preset=withdraw&view=roster'], ['conditions','?view=roster&mode=conditions'],
   ['finance','?view=finance'], ['settlement','?view=settlement'],
@@ -109,7 +109,7 @@ test.each([
   ['/', '?event=listen&event=other', ''], ['/', '?event=listen&action=join&unknown=kept', ''],
   ['/', '?event=listen&action=join', '#unknown'], ['/', '?event=listen&action=manage', ''],
   ['/', '?event=listen&action=copy', ''], ['/', '?event=listen&action=claim', ''],
-  ['/', '?event=a%2Fb&action=join', ''], ['/', '?event=new&action=join', ''],
+  ['/', '?event=a%2Fb&action=join', ''], ['/', '?event=new&action=join', ''], ['/', '?event=participation&action=join', ''],
   ['/activities/listen', '?action=join&token=original', ''],
   ['/activities/listen/conditions', '?decision=accepted', ''],
   ['/activities/listen/conditions', '?person=p&person=q', ''],
@@ -122,4 +122,15 @@ test.each([
   ['/activities/listen/finance', '', '#unknown'],
 ])('keeps credentials, unfinished commands and unreviewed bot targets %s %s %s', (path, search, hash) => {
   expect(preferredBetaEntry(path, search, hash)).toBeNull();
+});
+
+test('join works with restricted storage and never changes the default version or canonical forms', () => {
+  const replace = vi.fn(), getItem = vi.fn(()=>{throw Error('denied');});
+  vi.stubGlobal('localStorage', {getItem});
+  vi.stubGlobal('location', {pathname:'/',search:'?event=listen&action=join',hash:'',replace});
+  expect(redirectPreferredUi()).toBe(true);
+  expect(replace).toHaveBeenCalledExactlyOnceWith('/beta/activities/listen?view=join');
+  expect(getItem).not.toHaveBeenCalled();
+  expect(preferredBetaEntry('/activities/listen/signup','','')).toBe('/beta/activities/listen?view=roster&mode=signup');
+  expect(preferredBetaEntry('/beta/activities/listen','?view=join','')).toBeNull();
 });

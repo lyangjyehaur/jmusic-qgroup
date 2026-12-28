@@ -29,8 +29,8 @@ function BetaNavigation({menu}:{menu:typeof betaMenu}) {
   </nav>;
 }
 
-export function BetaShell({children,legacy,actions,categoryAction,legacyInMenu=false,focusPage=false,menu=betaMenu,accountDisabled=false}:{
-  children:ReactNode; legacy:string; actions?:ReactNode; legacyInMenu?:boolean; categoryAction?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu; accountDisabled?:boolean;
+export function BetaShell({children,legacy,actions,categoryAction,legacyInMenu=false,focusPage=false,menu=betaMenu,accountDisabled=false,hideAccount=false}:{
+  children:ReactNode; legacy:string; actions?:ReactNode; legacyInMenu?:boolean; categoryAction?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu; accountDisabled?:boolean; hideAccount?:boolean;
 }) {
   const surface=useRef<HTMLDivElement>(null), main=useRef<HTMLElement>(null);
   const {pathname,hash}=useLocation();
@@ -54,7 +54,7 @@ export function BetaShell({children,legacy,actions,categoryAction,legacyInMenu=f
           <span className="tag"><BetaVersionLabel/>{!legacyInMenu&&<> · <Link title="切換至舊版" to={legacy} onClick={uiVersionSwitch('legacy')} onAuxClick={uiVersionSwitch('legacy')}>舊版</Link></>}</span>
         </div>
         {showNav&&<BetaNavigation menu={menu}/>}
-        <div className="beta-header-actions">{actions}<BetaAccountMenu disabled={accountDisabled} legacy={legacyInMenu?legacy:undefined}/></div>
+        <div className="beta-header-actions">{actions}{!hideAccount&&<BetaAccountMenu disabled={accountDisabled} legacy={legacyInMenu?legacy:undefined}/>}</div>
       </header>
       <PWAUpdateNotice beta/>
       <main id="main" ref={main} tabIndex={-1} key={pathname} className={focusPage?'nav-in':undefined}>

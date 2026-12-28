@@ -9,13 +9,13 @@ import { betaPersonalReturn } from './beta-personal-navigation';
 import { Avatar } from './beta-avatar';
 import { BetaRoster } from './beta-roster';
 import { BetaBack, BetaShell } from './beta-shell';
-import { betaActivities as base, betaDrafts, betaLoginLink, betaChildState } from './beta-navigation';
+import { isJoinPage, betaActivities as base, betaDrafts, betaLoginLink, betaChildState } from './beta-navigation';
 import './beta-activities.css';
 import './beta-access.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { participationStage } from './beta-participation';
 import { useCompanionReturn } from './beta-companion-return';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Wallet } from 'lucide-react';
 import { FeeShortcut } from './beta-activity-fees';
 import { RepeatActivity } from './beta-repeat';
 import { ActivityNavigation } from './beta-activity-navigation';
@@ -224,6 +224,29 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
   function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
   async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
   const stage=participationStage(event);
+  if(isJoinPage(location)&&viewer.authenticated){
+    const closed=past(event)||event.phase==='draft';
+    const places=event.capacity-event.confirmed;
+    return <div className="beta-join">
+      <section className="sheet rsvp" aria-label="活動報名">
+        <div className="row join-top">
+          <CardCategory category={event.category}/>
+          {!closed&&event.registrationOpen&&(full(event)?<span className="badge warn">已滿額</span>:
+            !!event.capacity&&<span className="badge yes">剩 {places} 位</span>)}
+        </div>
+        <h1>{event.title}</h1>
+        <div className="join-line"><CalendarDays className="icon"/><span>{d.label}（{d.week.slice(-1)}） {d.range}</span></div>
+        <div className="join-line"><MapPin className="icon"/>{event.location||'地點待定'}</div>
+        {event.feePolicy&&<div className="join-line"><Wallet className="icon"/><span className="join-fee">{event.feePolicy}</span></div>}
+        <div aria-live="polite">
+          {detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:
+            closed?<p>{event.phase==='cancelled'?'活動已取消':event.phase==='draft'?'活動尚未發布':'活動已結束'}{event.cancellationReason&&' · '+event.cancellationReason}</p>:
+            <BetaRegistration join viewer={viewer} event={event} waiting={full(event)} self={roster.data?.participants.find(p=>p.isMe)}/>}
+        </div>
+      </section>
+      <Link className="quiet join-detail" to={base+'/'+encodeURIComponent(id)}>查看活動詳情<ChevronRight className="icon"/></Link>
+    </div>;
+  }
   if(party)return <div className="beta-party-page">
     <BetaButton variant="quiet" onClick={returnFromParty}><ArrowLeft className="icon"/>返回活動</BetaButton>
     <h1>新增同行</h1>
@@ -333,7 +356,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
   const fromEvent=copyId&&from.split(/[?#]/)[0]===base+'/'+encodeURIComponent(copyId);
   const drafts=from===betaDrafts;
   const legacyCreate=copyId?'/activities/new?'+new URLSearchParams({copyFrom:copyId}):location.pathname.slice(5);
-  return <BetaShell legacyInMenu={list&&viewer.authenticated} focusPage={!list} legacy={id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):legacyCreate} actions={list&&
+  return <BetaShell legacyInMenu={(list||isJoinPage(location))&&viewer.authenticated} focusPage={!list} legacy={id&&isJoinPage(location)?'/activities/'+encodeURIComponent(id)+'/signup':id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):legacyCreate} actions={list&&
     <div className="flex beta-list-actions">
       {!group&&viewer.liveEnabled&&<ListLiveLink viewer={viewer}/>}
       <Link className="btn beta-create-link" aria-label="發起活動" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/><span>發起活動</span></Link>

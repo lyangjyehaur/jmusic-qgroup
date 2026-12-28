@@ -61,3 +61,35 @@ test('logout clears registration drafts across tabs and a delayed success cannot
   const id=await published(context);await login(context,'bob');let release!:()=>void,seen!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;}),intercepted=new Promise<void>(resolve=>{seen=resolve;});await page.route('**/api/v2/activities/'+id+'/registration',async route=>{if(route.request().method()!=='POST')return route.continue();const response=await route.fetch();seen();await gate;await route.fulfill({response});});await page.goto('/activities/'+id+'/signup');await page.locator('.registration-person').first().locator(".disclosure-trigger").click();await page.locator('#signup-note-0').fill('登出前的報名原稿');await page.getByRole('button',{name:'本人報名',exact:true}).click();await intercepted;
   const account=await context.newPage();try{await account.goto('/me/accounts');await account.getByRole('button',{name:'登出此裝置',exact:true}).click();await expect(page.getByLabel('排隊方式',{exact:true})).toHaveCount(0);release();await expect.poll(()=>durableRows(page)).toEqual([]);await expect(page.getByText('登出前的報名原稿',{exact:true})).toHaveCount(0);}finally{release();await account.close();}
 });
+
+for(const capacity of [1,2,3])test('QQ join requires explicit allocation approval with capacity '+capacity,async({page,context})=>{
+  const id=await published(context,{capacity});
+  await login(context,'bob');
+  let writes=0;
+  page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/registration'))writes++;});
+  await page.goto('/?event='+id+'&action=join');
+  const sheet=page.getByRole('region',{name:'活動報名'});
+  const action=(name:string)=>sheet.getByRole('button',{name,exact:true});
+  if(capacity===1){
+    await action('查看候補').click();
+    await expect(action('確認加入候補')).toBeEnabled();
+    expect(writes).toBe(0);
+    await action('確認加入候補').click();
+    await expect(sheet.locator('.success')).toContainText('候補');
+  }else{
+    await action('新增同行').click();
+    await sheet.getByLabel('同行稱呼').fill('同行甲');
+    await action('預覽 2 人名額').click();
+    await expect(sheet.locator('.join-person')).toHaveCount(2);
+    const confirm=action('確認報名 2 位');
+    expect(writes).toBe(0);
+    if(capacity===2){
+      await expect(confirm).toBeDisabled();
+      await sheet.getByRole('checkbox',{name:/接受部分/}).check();
+    }
+    await confirm.click();
+    await expect(sheet.locator('.success')).toHaveText('已報名');
+    await expect(sheet.locator('.beta-my-guests').getByText(/同行甲/)).toBeVisible();
+  }
+  expect(writes).toBe(1);
+});
