@@ -220,6 +220,24 @@ class FrontendSourceTests(unittest.TestCase):
                 release.reviewed_bot_compatibility('a' * 40, 'b' * 40, 'c' * 40, path, sha, 'd' * 64, 'e' * 64)
             git.assert_not_called()
 
+    def test_review_requires_exact_additive_survey_schema_proof(self):
+        review = self.review_fixture()
+        review['verification'].update(schemaUnchanged=False, existingSchemaUnchanged=True,
+                                      schemaExtensions=['activity-plans-v1'], activityPlanningExtensionVerified=True)
+        def read(document):
+            raw = json.dumps(document).encode()
+            with patch.object(release, 'git', return_value=raw):
+                return release.reviewed_bot_compatibility('a' * 40, 'b' * 40, 'c' * 40,
+                            'docs/releases/review.json', release.digest(raw), 'd' * 64, 'e' * 64)
+        self.assertEqual(read(review)['botCommit'], 'c' * 40)
+        for field, value in [('existingSchemaUnchanged', False),
+                             ('activityPlanningExtensionVerified', False),
+                             ('schemaExtensions', ['unreviewed']), ('schemaUnchanged', None)]:
+            with self.subTest(field=field):
+                changed = json.loads(json.dumps(review)); changed['verification'][field] = value
+                with self.assertRaisesRegex(ValueError, 'incomplete'):
+                    read(changed)
+
     def test_completed_review_allows_mixed_version_build_without_changing_actual_pins(self):
         raw = json.dumps(self.review_fixture()).encode()
         with tempfile.TemporaryDirectory() as output, patch.object(release.subprocess, 'check_output', return_value='a' * 40 + '\n'), \

@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {requireAccountClosureGroup,withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
+import {requireAccountClosureGroup,withGroupTransaction,eraseActivityPlanAccount,hasActivityPlans,type DB,type GroupContext} from '@qgroup/database';
 import {ErasureResult} from '@qgroup/contracts';
 import {sharedRecords} from './privacy';
 import {replayOriginalMusicErasure} from './group-original-admin-erasure-apply';
@@ -54,6 +54,7 @@ function detachOriginalAccount(db:DB,groupId:string,userId:string,originalGroupI
 }
 function closeOriginalAccount(db:DB,entry:OriginalPersonalIntent):'completed'|'shared_review'{
  const userId=entry.userId,createdAt=entry.createdAt;
+ eraseActivityPlanAccount(db,userId,createdAt);
  if(!db.prepare('SELECT 1 FROM users WHERE id=?').get(userId))return 'completed';
  db.prepare('DELETE FROM personal_song_libraries WHERE user_id=?').run(userId);
  groups(db,entry,groupId=>{
@@ -142,6 +143,10 @@ export function verifyOriginalPersonalErasureApplied(db:DB,entry:OriginalPersona
   for(const table of ['browser_sessions','browser_accounts','external_identities','external_profiles','qq_accounts','qq_attempts','login_attempts','privacy_consents','user_payment_codes','notifications','request_results','device_links','admin_user_metadata','unified_privacy_consents','unified_privacy_receipts','group_member_profiles','group_member_profile_history','group_onboarding_progress','personal_song_libraries','anime_preferences','anime_song_skills','anime_sharing','time_poll_votes','time_poll_ballots','event_access'])if(db.prepare('SELECT 1 FROM '+table+' WHERE user_id=? LIMIT 1').get(entry.userId))throw Error('Original closed-account private data was restored');
   if(db.prepare("SELECT 1 FROM group_memberships WHERE user_id=? AND status!='left'").get(entry.userId)||db.prepare('SELECT 1 FROM music_profiles WHERE user_id=?').get(entry.userId))throw Error('Original closed-account qualification was restored');
   if(db.prepare('SELECT 1 FROM platform_roles WHERE user_id=? AND active=1').get(entry.userId)||db.prepare('SELECT 1 FROM user_admin_roles WHERE user_id=? AND is_admin=1').get(entry.userId))throw Error('Original closed-account role was restored');
+  if(hasActivityPlans(db)){
+   for(const table of ['activity_plan_answers','activity_plan_notices'])if(db.prepare('SELECT 1 FROM '+table+' WHERE user_id=? LIMIT 1').get(entry.userId))throw Error('Original closed-account survey data was restored');
+   if(db.prepare('SELECT 1 FROM activity_plans WHERE owner_id=? AND closed_at IS NULL AND event_id IS NULL').get(entry.userId))throw Error('Original closed-account survey was reopened');
+  }
  }
  return result;
 }

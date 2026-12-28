@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {afterEach,expect,it} from 'vitest';
 import {z} from 'zod';
-import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,requireAccountClosureGroup,changeGroupMemberships,type DB} from '@qgroup/database';
+import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,requireAccountClosureGroup,changeGroupMemberships,installActivityPlans,type DB} from '@qgroup/database';
 import {DomainError} from '@qgroup/domain';
 import {fixture} from '../testsupport/fixture';
 import {saveGroupOnboarding} from './group-onboarding';
@@ -120,4 +120,21 @@ it('rejects a child request-key collision before journal acceptance without bloc
 it('restores older backups with the latest single ledger and remains idempotent across restart',async()=>{
  const directory=mkdtempSync(join(tmpdir(),'account-erasure-'));cleanup.push(()=>rmSync(directory,{recursive:true,force:true}));const path=join(directory,'state.sqlite3'),s=await setup({path}),backup=join(directory,'backup.sqlite3');await s.db.backup(backup);const input=s.input('both');expect((await s.post('account/privacy/erase',input)).statusCode).toBe(200);const ledger=readFileSync(join(directory,'state.erasures.jsonl'),'utf8');expect(ledger).not.toContain(secret);expect(ledger).not.toMatch(/private-subject|private-name|成分|10001/);const restoredPath=join(directory,'restored.sqlite3');copyFileSync(backup,restoredPath);const restored=new Database(restoredPath);restored.pragma('foreign_keys=ON');cleanup.push(()=>{restored.close();});
  const entries=decodeGroupErasureJournal(ledger),journal={read:()=>entries,append:()=>{throw Error('read-only');}};createGroupMusicPrivacy(restored,journal).guard();const once=restored.serialize();createGroupMusicPrivacy(restored,journal).guard();expect(restored.serialize()).toEqual(once);expect(restored.prepare("SELECT count(*) n FROM group_onboarding_progress WHERE user_id='bob'").get()).toEqual({n:0});expect(restored.prepare('SELECT count(*) n FROM music_selections WHERE profile_id IN (?,?)').get(pa,pb)).toEqual({n:0});expect(restored.prepare("SELECT status FROM group_memberships WHERE user_id='bob'").all()).toEqual([{status:'left'},{status:'left'}]);expect(restored.pragma('foreign_key_check')).toEqual([]);
+});
+
+it('closes owned surveys across groups, removes private replies and keeps shared content under review',async()=>{
+ const s=await setup();installActivityPlans(s.db);const before=accountPrivacyScope(s.db,'bob');
+ for(const [i,g] of [a,s.b].entries()){
+  s.db.prepare("INSERT INTO activity_plans(group_id,id,owner_id,current_json,created_at) VALUES(?,?,'bob','{}',?)").run(g,'owned-'+i,stamp);
+  s.db.prepare("INSERT INTO activity_plans(group_id,id,owner_id,current_json,created_at) VALUES(?,?,'alice','{}',?)").run(g,'other-'+i,stamp);
+  s.db.prepare("INSERT INTO activity_plan_answers VALUES(?,?,'poll','bob',1,'[0]',?)").run(g,'other-'+i,stamp);
+  s.db.prepare("INSERT INTO activity_plan_notices(group_id,plan_id,user_id,id,message,created_at) VALUES(?,?,'bob',?,'private',?)").run(g,'other-'+i,900+i,stamp);
+ }
+ const summary=accountPrivacyScope(s.db,'bob');expect(summary.activePolls).toBe(before.activePolls);expect(summary.revision).not.toBe(before.revision);
+ const outbox=s.db.prepare('SELECT * FROM bot_outbox').all(),input=s.input();const r=await s.post('account/privacy/erase',input);
+ expect(r.statusCode,r.body).toBe(200);expect(r.json().status).toBe('shared_review');
+ expect(s.db.prepare('SELECT * FROM activity_plan_answers').all()).toEqual([]);expect(s.db.prepare('SELECT * FROM activity_plan_notices').all()).toEqual([]);
+ expect(s.db.prepare("SELECT id,closed_at,revision FROM activity_plans WHERE owner_id='bob' ORDER BY id").all()).toEqual([{id:'owned-0',closed_at:stamp,revision:2},{id:'owned-1',closed_at:stamp,revision:2}]);
+ expect(s.db.prepare("SELECT id,closed_at FROM activity_plans WHERE owner_id='alice' ORDER BY id").all()).toEqual([{id:'other-0',closed_at:null},{id:'other-1',closed_at:null}]);
+ expect(s.db.prepare('SELECT * FROM bot_outbox').all()).toEqual(outbox);s.privacy.guard();expect(s.db.pragma('foreign_key_check')).toEqual([]);
 });

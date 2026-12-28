@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {assertGroupSchema,requireAccountClosureGroup,withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
+import {assertGroupSchema,requireAccountClosureGroup,withGroupTransaction,eraseActivityPlanAccount,hasActivityPlans,type DB,type GroupContext} from '@qgroup/database';
 import {AccountPrivacySummary} from '@qgroup/contracts';
 import {DomainError} from '@qgroup/domain';
 import {hash} from './security';
@@ -17,7 +17,8 @@ export function accountPrivacyScope(db:DB,userId:string){
  const activeEvents=(db.prepare("SELECT count(*) n FROM events WHERE owner_id=? AND lifecycle NOT IN ('ended','cancelled') AND status!='deleted' AND archived_at IS NULL").get(userId) as {n:number}).n;
  const activePolls=(db.prepare("SELECT count(*) n FROM time_polls WHERE owner_id=? AND status IN ('open','closed')").get(userId) as {n:number}).n;
  const ownTables=['group_memberships','group_member_profiles','external_identities','external_profiles','user_payment_codes','personal_song_libraries'];
- const revision=hash(JSON.stringify([userId,profiles,activeEvents,activePolls,...ownTables.map(table=>db.prepare('SELECT * FROM '+table+' WHERE user_id=? ORDER BY rowid').all(userId))]));
+ const plans=hasActivityPlans(db)?db.prepare('SELECT * FROM activity_plans WHERE owner_id=? ORDER BY group_id,id').all(userId):[];
+ const revision=hash(JSON.stringify([userId,profiles,activeEvents,activePolls,...ownTables.map(table=>db.prepare('SELECT * FROM '+table+' WHERE user_id=? ORDER BY rowid').all(userId)),...(plans.length?[plans]:[])]));
  return AccountPrivacySummary.parse({revision,musicProfiles:profiles,activeEvents,activePolls});
 }
 function detachIdentity(db:DB,c:GroupContext){
@@ -46,6 +47,7 @@ function detachIdentity(db:DB,c:GroupContext){
 /** Runs only after a durable global intent has established body-free closure authority. */
 export function closeGroupAccount(db:DB,entry:AccountIntent){
  assertGroupSchema(db);
+ eraseActivityPlanAccount(db,entry.userId,entry.createdAt);
  const user=db.prepare('SELECT nickname FROM users WHERE id=?').get(entry.userId) as {nickname:string}|undefined;if(!user)db.prepare('INSERT INTO users(id,token_hash,nickname,created_at) VALUES(?,?,?,?)').run(entry.userId,randomBytes(32).toString('hex'),'已注销用户',entry.createdAt);
  const groups=db.prepare('SELECT id FROM groups ORDER BY id').all() as {id:string}[];
  for(const group of groups){const context=requireAccountClosureGroup(db,group.id,entry.requestId,entry.signature);withGroupTransaction(db,context,()=>{

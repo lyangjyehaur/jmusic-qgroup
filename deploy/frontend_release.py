@@ -100,9 +100,17 @@ def reviewed_bot_compatibility(commit, api_commit, bot_commit, reference, expect
             or not HASH.fullmatch(review.get('evidenceSHA256', ''))):
         raise ValueError('Bot compatibility review version or source pins differ')
     checks = review.get('verification', {})
-    required = ('schemaUnchanged', 'outboxUnchanged', 'settingsUnchanged',
+    required = ('outboxUnchanged', 'settingsUnchanged',
                 'retainedBotVerified', 'externalDeliveryDisabled', 'isolatedChecksPassed')
+    # A reviewed opt-in survey extension preserves every existing schema
+    # object. Keep its explicit proof distinct from a literally unchanged DB.
+    schema_compatible = (checks.get('schemaUnchanged') is True or
+                         (checks.get('schemaUnchanged') is False
+                          and checks.get('existingSchemaUnchanged') is True
+                          and checks.get('schemaExtensions') == ['activity-plans-v1']
+                          and checks.get('activityPlanningExtensionVerified') is True)) if isinstance(checks, dict) else False
     if (not isinstance(checks, dict) or any(checks.get(key) is not True for key in required)
+            or not schema_compatible
             or any(type(checks.get(key)) is not int or checks[key] <= 0
                    for key in ('coreCases', 'browserCases', 'actualUICases'))):
         raise ValueError('Bot compatibility review is incomplete')

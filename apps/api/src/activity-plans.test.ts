@@ -33,7 +33,7 @@ async function setup(){
   const res=await app.inject({method:payload?'POST':'GET',url:'/api/v2/groups/'+g+'/'+path,headers:headers(actor,g,key),payload});
   expect(res.statusCode,res.body).toBe(status);return res.json();
  }
- return {db,call,other};
+ return {db,call,other,app,headers};
 }
 const interest={mode:'interest',title:'合唱',range:'下月',description:'',location:'',category:'约K',privateNames:true,deadline:''};
 const poll={mode:'poll',title:'合唱',description:'',location:'',category:'约K',privateNames:false,deadline:'',slots:[
@@ -180,4 +180,18 @@ it('finds my replies including private intent without treating a withdrawal as a
  await call({...reply,ballot:1,choices:null},'bob');
  expect(await list()).toEqual([]);
  expect(await tasks()).toEqual([]);
+});
+
+it('denies disabled groups and suspended membership, then retains the same survey on reactivation',async()=>{
+ const {db,call,app,headers}=await setup();const {id}=await call({action:'create',round:poll});
+ const h=headers('bob',group,randomUUID());
+ for(const status of ['disabled']){
+  db.prepare('UPDATE groups SET status=?,revision=revision+1 WHERE id=?').run(status,group);
+  const res=await app.inject({url:'/api/v2/groups/'+group+'/activity-plans?id='+id,headers:h});
+  expect(res.statusCode,res.body).toBe(404);
+ }
+ db.prepare("UPDATE groups SET status='active',revision=revision+1 WHERE id=?").run(group);
+ expect((await call(undefined,'bob','activity-plans?id='+id)).plans[0].id).toBe(id);
+ db.prepare("UPDATE group_memberships SET status='suspended',revision=revision+1 WHERE group_id=? AND user_id='bob'").run(group);
+ expect((await app.inject({url:'/api/v2/groups/'+group+'/activity-plans?id='+id,headers:h})).statusCode).toBe(404);
 });

@@ -26,6 +26,10 @@ export function originalSharedRecords(db:DB,binding:OriginalAdministrationBindin
  const retained:Record<string,number>=Object.fromEntries(Object.entries(sharedChecks).flatMap(([table,columns])=>{
   const scoped=groupOwnedTables.includes(table as typeof groupOwnedTables[number]),count=(db.prepare('SELECT count(*) n FROM '+table+' WHERE '+(scoped?'group_id=? AND ':'')+'('+columns.map(column=>column+'=?').join(' OR ')+')').get(...(scoped?[groupId]:[]),...columns.map(()=>userId)) as {n:number}).n;return count?[[table,count]]:[];
  }));
+ if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='activity_plans'").get()){
+  const count=(db.prepare('SELECT count(*) n FROM activity_plans WHERE group_id=? AND owner_id=?').get(groupId,userId) as {n:number}).n;
+  if(count)retained.activity_plans=count;
+ }
  const legacy=(db.prepare("SELECT count(*) n FROM music_legacy_identity WHERE group_id=? AND table_name='link_audit' AND (json_extract(payload_json,'$.before_user_id')=? OR json_extract(payload_json,'$.after_user_id')=? OR json_extract(payload_json,'$.actor')=?)").get(groupId,userId,userId,'account:'+userId) as {n:number}).n;
  if(legacy)retained.music_ownership_history=legacy;
  const ownership=(db.prepare('SELECT count(*) n FROM music_ownership_history WHERE group_id=? AND (before_user_id=? OR after_user_id=? OR actor_ref=?)').get(groupId,userId,userId,'account:'+userId) as {n:number}).n;

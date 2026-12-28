@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { openDatabase, migrateGroupIsolation, REBUILD_SCHEMA_VERSION,GROUP_SCHEMA_VERSION, type DB } from '@qgroup/database';
+import { openDatabase, migrateGroupIsolation,installActivityPlans,hasActivityPlans, REBUILD_SCHEMA_VERSION,GROUP_SCHEMA_VERSION, type DB } from '@qgroup/database';
 import { decodeErasureJournal, readVerifiedErasureJournal } from './erasure-journal';
 import {decodeGroupErasureJournal,readVerifiedGroupErasureJournal,readVerifiedGroupRecoveryErasureJournal} from './group-erasure-journal';
 import { authorityDomains, ErasureAuthorityHead, encode, privateDirectory, privateFile, type AuthorityFileGuard, type readRollbackErasureAuthority } from './erasure-authority-protocol';
@@ -48,11 +48,12 @@ function canonical(value:unknown):string {
   return JSON.stringify(normalize(value));
 }
 function ddl(db:DB){return db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all();}
-const referenceSchemas=new Map<number,string>();
-function referenceSchema(grouped:boolean){
- const version=grouped?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION,cached=referenceSchemas.get(version);if(cached!==undefined)return cached;
+const referenceSchemas=new Map<string,string>();
+function referenceSchema(grouped:boolean,plans:boolean){
+ const version=(grouped?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION)+':'+plans,cached=referenceSchemas.get(version);if(cached!==undefined)return cached;
  const reference=openDatabase(':memory:');try{
   if(grouped)migrateGroupIsolation(reference,{sourceId:'schema-reference',groupId:'g_'+'f'.repeat(32),name:'Schema reference',membershipBasis:'existing_site_accounts',actorRef:'offline:schema-reference'});
+  if(plans)installActivityPlans(reference);
   const value=canonical(ddl(reference));referenceSchemas.set(version,value);return value;
  }finally{reference.close();}
 }
@@ -75,7 +76,7 @@ function inspected(bytes:Buffer,journal:Buffer,required:number,review:RecoveryRe
   standalone(bytes);const db=new Database(bytes);
   try{
     db.pragma('foreign_keys=ON');
-    if(canonical(ddl(db))!==referenceSchema(review.version===2))throw Error('Recovery schema requires explicit migration');
+    if(canonical(ddl(db))!==referenceSchema(review.version===2,review.version===2&&hasActivityPlans(db)))throw Error('Recovery schema requires explicit migration');
     const storage=db.prepare('SELECT * FROM rebuild_storage').all() as {id:number;lineage_id:string;recovery_required:number}[];
     if(storage.length!==1||storage[0]?.id!==1||storage[0].lineage_id!==review.lineageId||storage[0].recovery_required!==required)throw Error('Recovery activation storage state differs');
     if(db.pragma('integrity_check',{simple:true})!=='ok'||(db.pragma('foreign_key_check') as unknown[]).length)throw Error('Recovery activation integrity failure');

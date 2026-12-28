@@ -33,6 +33,10 @@ export function sharedRecords(db: DB, userId: string) {
     const count = (db.prepare(`SELECT count(*) n FROM ${table} WHERE ${columns.map(column => `${column}=?`).join(' OR ')}`).get(...columns.map(() => userId)) as { n: number }).n;
     return count ? [[table, count]] : [];
   }));
+  if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='activity_plans'").get()){
+    const count=(db.prepare('SELECT count(*) n FROM activity_plans WHERE owner_id=?').get(userId) as {n:number}).n;
+    if(count)retained.activity_plans=count;
+  }
   const legacyHistory = (db.prepare("SELECT count(*) n FROM music_legacy_identity WHERE table_name='link_audit' AND (json_extract(payload_json,'$.before_user_id')=? OR json_extract(payload_json,'$.after_user_id')=? OR json_extract(payload_json,'$.actor')=?)").get(userId, userId, 'account:' + userId) as { n: number }).n;
   if (legacyHistory) retained.music_ownership_history = legacyHistory;
   const ownershipHistory = (db.prepare("SELECT count(*) n FROM music_ownership_history WHERE before_user_id=? OR after_user_id=? OR actor_ref=?").get(userId, userId, 'account:' + userId) as { n: number }).n;

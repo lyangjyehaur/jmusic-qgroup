@@ -2,7 +2,7 @@ import crypto,{randomUUID} from 'node:crypto';
 import {syncBuiltinESMExports} from 'node:module';
 import Database from 'better-sqlite3';
 import {afterEach,expect,it} from 'vitest';
-import {openDatabase,migrateGroupIsolation,provisionGroup,type DB} from '@qgroup/database';
+import {openDatabase,migrateGroupIsolation,provisionGroup,installActivityPlans,type DB} from '@qgroup/database';
 import {fixture} from '../testsupport/fixture';
 import {createGroupRehearsalApp} from '../testsupport/group-app';
 import {createApp} from './app';
@@ -140,4 +140,15 @@ it.each(['signature','source','resource','receipt','proof'] as const)('rejects o
  else{s.db.exec('DROP TRIGGER group_original_erasure_receipt_sources_no_update');s.db.prepare('UPDATE group_original_erasure_receipt_sources SET identity_digest=?').run('f'.repeat(64));}
  expect(()=>readVerifiedGroupErasureJournal(s.db,s.journal)).toThrow();expect(()=>createGroupMusicPrivacy(s.db,s.journal)).toThrow();
  expect(()=>decodeGroupErasureJournal(JSON.stringify({...entry,journalSignature:undefined})+'\n')).toThrow('Unsigned');
+});
+
+it('erases survey replies through the original account entry and preserves the closed shared survey',async()=>{
+ const s=await setup();installActivityPlans(s.db);
+ s.db.prepare("INSERT INTO activity_plans(group_id,id,owner_id,current_json,created_at) VALUES(?,'survey','alice','{}',?)").run(groupId,time.toISOString());
+ s.db.prepare("INSERT INTO activity_plan_answers VALUES(?,'survey','interest','alice',1,'[0]',?)").run(groupId,time.toISOString());
+ const input=s.input('account');const r=await s.app.inject({method:'POST',url:path,headers:s.headers(),payload:input});
+ expect(r.statusCode,r.body).toBe(200);expect(r.json().status).toBe('shared_review');
+ expect(s.db.prepare('SELECT * FROM activity_plan_answers').all()).toEqual([]);
+ expect(s.db.prepare('SELECT closed_at,revision FROM activity_plans').get()).toEqual({closed_at:time.toISOString(),revision:2});
+ s.privacy.guard();readVerifiedGroupErasureJournal(s.db,s.journal);expect(s.db.pragma('foreign_key_check')).toEqual([]);
 });

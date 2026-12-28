@@ -4,7 +4,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync,readd
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {afterEach,expect,it} from 'vitest';
-import {openDatabase,migrateGroupIsolation,provisionGroup,assertGroupSchema} from '@qgroup/database';
+import {openDatabase,migrateGroupIsolation,provisionGroup,assertGroupSchema,installActivityPlans} from '@qgroup/database';
 import {saveGroupOnboarding} from './group-onboarding';
 import {requireGroupMember} from '@qgroup/database';
 import {fixture} from '../testsupport/fixture';
@@ -72,3 +72,22 @@ it.each(['native-backup','native-checkpoint'])('refuses mixed native and group a
 });
 
 function dbProgress(db:ReturnType<typeof openDatabase>,groupId:string){saveGroupOnboarding(db,requireGroupMember(db,groupId,'bob'),{command:'reminder',revision:55,musicEpoch:0,reminder:'dismissed'},new Date(stamp));}
+
+function survey(s:ReturnType<typeof setup>){
+ installActivityPlans(s.db);
+ s.db.prepare("INSERT INTO activity_plans(group_id,id,owner_id,current_json,created_at) VALUES(?,'survey','alice','{}',?)").run(a,stamp);
+ s.db.prepare("INSERT INTO activity_plan_answers VALUES(?,'survey','poll','bob',1,'\"interested\"',?)").run(a,stamp);
+ s.db.prepare("INSERT INTO activity_plan_notices(group_id,plan_id,user_id,id,message,created_at) VALUES(?,'survey','bob',900,'notice',?)").run(a,stamp);
+}
+it('preserves the enabled survey extension, answers and notices in the complete recovery image',()=>{
+ const s=setup();survey(s);s.input.backup=s.capture();s.input.checkpoint=s.input.backup;
+ restoreGroupPairedBackup(s.input);const db=new Database(join(s.input.destination,'unified.sqlite3'));
+ try{for(const table of ['activity_plans','activity_plan_answers','activity_plan_notices'])expect(db.prepare('SELECT * FROM '+table).all()).toEqual(s.db.prepare('SELECT * FROM '+table).all());expect(db.pragma('foreign_key_check')).toEqual([]);}finally{db.close();}
+});
+it('rejects a pre-activation backup that would lose newer survey business data',()=>{
+ const s=setup();survey(s);s.input.checkpoint=s.capture();expect(()=>restoreGroupPairedBackup(s.input)).toThrow('newer business data');expect(existsSync(s.input.destination)).toBe(false);
+});
+it('rejects altered survey protection triggers in a recovery image',()=>{
+ const s=setup();survey(s);s.db.exec('DROP TRIGGER activity_plan_account_erasure');s.input.backup=s.capture();s.input.checkpoint=s.input.backup;
+ expect(()=>restoreGroupPairedBackup(s.input)).toThrow('schema requires explicit review');
+});

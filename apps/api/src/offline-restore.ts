@@ -2,7 +2,7 @@ import { posterExtension } from './anime-poster-storage';
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, closeSync, existsSync, fstatSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import { openDatabase, migrateGroupIsolation, REBUILD_SCHEMA_VERSION, GROUP_SCHEMA_VERSION, type DB } from '@qgroup/database';
+import { openDatabase, migrateGroupIsolation, installActivityPlans,hasActivityPlans, REBUILD_SCHEMA_VERSION, GROUP_SCHEMA_VERSION, type DB } from '@qgroup/database';
 import { decodeErasureJournal, readVerifiedErasureJournal, type StoredIntent } from './erasure-journal';
 import { openPairedBackup, openGroupPairedBackup, PairedBackupManifest } from './paired-backups';
 import { createPrivacy } from './privacy';
@@ -134,7 +134,18 @@ function restoreArchive(input:RecoveryInput,now:Date,groupMode?:true){
     else if (before.manifest.version !== 2 || latest.manifest.version !== 2 || before.manifest.lineageId !== latest.manifest.lineageId) throw new Error('Recovery requires matching version 2 storage lineage');
     if (latest.manifest.sequence < before.manifest.sequence || Date.parse(latest.manifest.createdAt) < Date.parse(before.manifest.createdAt)) throw new Error('Checkpoint predates selected backup');
     const reference = openDatabase(':memory:');
-    try { if(grouped)migrateGroupIsolation(reference,{sourceId:'schema-reference',groupId:'g_'+'f'.repeat(32),name:'Schema reference',membershipBasis:'existing_site_accounts',actorRef:'offline:schema-reference'});if (schema(before.db) !== schema(reference) || schema(latest.db) !== schema(reference)) throw new Error('Recovery schema requires explicit review'); }
+    try {
+      if(grouped)migrateGroupIsolation(reference,{sourceId:'schema-reference',groupId:'g_'+'f'.repeat(32),name:'Schema reference',membershipBasis:'existing_site_accounts',actorRef:'offline:schema-reference'});
+      const base=schema(reference),enabled=grouped&&(hasActivityPlans(before.db)||hasActivityPlans(latest.db));
+      if(enabled)installActivityPlans(reference);
+      for(const db of [before.db,latest.db!]){
+        const expected=grouped&&hasActivityPlans(db)?schema(reference):base;
+        if(schema(db)!==expected)throw new Error('Recovery schema requires explicit review');
+      }
+      // Only disposable images gain the reviewed additive extension. A backup
+      // preceding activation may not silently discard newer survey responses.
+      if(enabled)for(const db of [before.db,latest.db!])if(!hasActivityPlans(db))installActivityPlans(db);
+    }
     finally { reference.close(); }
     const reconcile=(db:DB)=>{if(grouped){const journal={read:()=>entries,append(){throw Error('Read-only recovery journal');}};createGroupMusicPrivacy(db,journal);readVerifiedGroupErasureJournal(db,journal);}else replay(db,entries as StoredIntent[]);};
     reconcile(before.db); reconcile(latest.db);
