@@ -192,6 +192,7 @@
 .beta-app select{min-width:0;width:100%;padding:var(--beta-gap-11) var(--beta-gap-13);border:none;border-radius:11px;background:var(--soft);font-size:var(--app-font-body-lg)}
 .beta-app .beta-dialog{position:fixed;inset:0;z-index:var(--app-layer-confirm);height:fit-content;overflow:auto;overscroll-behavior:contain;width:min(400px,calc(100% - 2 * var(--app-space-4)));max-height:85dvh;margin:auto;padding:var(--app-space-5);background:var(--surface);color:var(--ink);border-radius:22px;border:1px solid var(--edge);box-shadow:0 20px 80px #10122629;animation:beta-rise .18s var(--e)}
 .beta-app .beta-backdrop{position:fixed;inset:0;z-index:var(--app-layer-confirm-backdrop);background:#11132155;backdrop-filter:blur(3px);animation:beta-fade .15s ease-out}
+.beta-app .beta-dialog{--beta-visible-top:0px;--beta-visible-height:100dvh}
 .beta-app .beta-dialog h2{font-size:var(--beta-font-19);margin:0}
 .beta-app .beta-dialog .circle{flex:none;background:var(--soft);width:34px;min-height:34px;height:34px}
 .beta-app .beta-dialog-body,.beta-app .beta-dialog-actions{display:grid;gap:var(--beta-gap-10);margin-top:var(--app-space-4);grid-template-columns:minmax(0,1fr)}
@@ -252,6 +253,7 @@
 }
 @media (--app-beta-mobile) {
   .beta-app .beta-nav {
+    --beta-dock-progress:0;
     position:fixed;
     bottom:calc(12px + env(safe-area-inset-bottom));
     inset-inline:0;
