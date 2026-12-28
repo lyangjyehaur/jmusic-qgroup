@@ -1,6 +1,6 @@
 # Beta 分支整合 2026-12-28
 
-發布範圍按 `web`（API + frontend）驗證。功能整合至 `codex/beta-integration-20261228`；本文件初稿尚未代表正式發布，實際版本與結果以後續發布紀錄為準。
+發布範圍按 `web`（API + frontend）驗證。功能整合、修正及前端相容性工具已合入並雙推 main，2026-12-28 完成正式切換；實際 API／frontend／bot 版本、驗證與回退見[發布紀錄](releases/2026-12-28-beta-integration.md)。
 
 ## 整合來源
 
