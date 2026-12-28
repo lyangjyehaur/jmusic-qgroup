@@ -54,7 +54,8 @@ export function PersonalHistory({viewer,events,ready,requested,total,retry}:{
     if(key==='company'||!next.has('company'))next.delete('peers');
     setParams(next,{replace:true,state:location.state,preventScrollReset:true});
   }
-  if(!past.length)return null;
+  const records=<Link className="quiet my-records" to="/beta/me/participation" state={source}>我的參加紀錄<ChevronRight className="icon" aria-hidden/></Link>;
+  if(!past.length)return ready?<div className="sheet personal-history">{records}</div>:null;
   return <section className="sheet personal-history" aria-label="活動足跡">
     <div className="row"><h2>活動足跡</h2><small>過往報名 · {count} 場</small></div>
     {visible.map(event=>{
@@ -75,5 +76,6 @@ export function PersonalHistory({viewer,events,ready,requested,total,retry}:{
       !ready?<p role="status">正在讀取過往報名…</p>:count>3&&<BetaButton className="past-more" variant="quiet" onClick={()=>change('past',limit<count?String(limit+10):'')}>
       {limit<count?'查看更多活動':'收起活動'}
     </BetaButton>}
+    {records}
   </section>;
 }

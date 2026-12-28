@@ -23,3 +23,10 @@
   .beta-app .beta-inbox .personal-list a:hover{color:var(--active)}
 }
 .beta-app .beta-inbox .inbox-all-tasks{margin:var(--beta-space-px-4) auto 0;color:var(--muted);font-size:var(--beta-font-13)}
+.beta-app .task-groups{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.beta-app .task-groups h3{margin:0;font-size:15px;line-height:1.5;font-weight:650;border-bottom:1px solid var(--edge)}
+.beta-app .task-groups h3 a{display:flex;align-items:center;justify-content:space-between;padding-block:11px;gap:10px}
+.beta-app .task-groups .icon{flex:none;color:var(--muted);width:15px}
+.beta-app .task-groups .personal-row{min-height:46px;padding-block:9px;gap:10px;font-size:14px}
+.beta-app .task-groups .personal-row small{font-size:12px;background:var(--soft);border-radius:7px;padding:4px 7px;font-weight:550}
+.beta-app .task-groups .personal-row small[data-own]{background:var(--green);color:var(--active)}

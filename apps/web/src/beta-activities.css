@@ -401,3 +401,4 @@
 .beta-app .repeat-sources .row small{display:block;color:var(--muted);margin-top:4px}
 .beta-app .repeat-sources .row:hover strong{color:var(--active)}
 .beta-app .repeat-sources .icon{flex:none;color:var(--muted)}
+.beta-app .beta-roster .participant-conditions+.participant-conditions{margin-left:8px}

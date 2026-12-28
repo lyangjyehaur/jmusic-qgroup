@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, CheckCheck, ChevronRight, History, RefreshCw } from 'lucide-react';
 import { useBetaListPosition } from './beta-list-navigation';
+import {groupTodos,personalTodo} from './beta-home-todos';
 import { betaActivities } from './beta-navigation';
 import { BetaPersonalPage } from './beta-personal-page';
 import { BetaButton, BetaSegments } from './beta-ui';
@@ -50,7 +51,7 @@ function InboxContent({viewer}:{viewer:Member}) {
       <Recovery local={localOperations} from={from}/>
     </section>
     {event&&<div className="row">
-      <Link className="quiet" to="/beta/inbox" replace state={location.state}>全部待辦</Link>
+      <Link className="quiet" to="/beta/inbox?tab=todo" replace state={location.state}>全部待辦</Link>
       <Link className="quiet" to={activity(event)} state={{betaFrom:from}}>回到活動</Link>
     </div>}
     {tab!=='unread'&&<Todos todos={todos} preview={tab==='all'&&!event} from={from} showAll={()=>setTab('todo')}/>}
@@ -88,24 +89,29 @@ function Recovery({local,from}:{local:Inbox['localOperations'];from:string}) {
 function Todos({todos,preview,from,showAll}:{todos:Inbox['todos'];preview:boolean;from:string;showAll:()=>void}) {
   const rows=todos.data?.todos??[];
   const compact=preview&&rows.length>3;
+  const groups=groupTodos(rows);
+  const visible=compact?groupTodos(groups.flat().slice(0,3)):groups;
   return <section aria-label="目前待辦">
     <div className="row">
-      <h2>目前待辦{todos.data?.eventTitle?' · '+todos.data.eventTitle:''}</h2>
+      <h2>目前待辦</h2>
       <BetaButton variant="icon" aria-label="重新核對待辦" title="重新核對待辦" disabled={todos.isFetching} onClick={()=>void todos.refetch()}>
         <RefreshCw className="icon" aria-hidden="true"/>
       </BetaButton>
     </div>
     {todos.isPending?<LoadingNotice>正在核對待辦…</LoadingNotice>:
       todos.error?<Failure error={todos.error} retry={()=>void todos.refetch()}/>:
-      rows.length?<ul className="sheet personal-list">{(compact?rows.slice(0,3):rows).map(todo=>{
+      rows.length?<div className="task-groups">{visible.map(items=><section className="sheet personal-list" key={items[0]!.eventId}>
+        <h3><Link to={activity(items[0]!.eventId)} state={{betaFrom:from}}>{items[0]!.title}<ChevronRight className="icon" aria-hidden/></Link></h3>
+        <ul>{items.map(todo=>{
         const {to,label}=describeTodo(todo),destination=betaRosterTodo(todo)??betaFinanceTodo(todo)??to;
         return <li key={todo.eventId+':'+todo.kind}>
           <Link className="personal-row" to={destination} state={{betaFrom:from}}>
-            <span className="personal-copy"><strong>{label}</strong><small>{todo.title}{!destination.startsWith('/beta/')&&' · 舊版'}</small></span>
+            <small data-own={personalTodo(todo.kind)||undefined}>{personalTodo(todo.kind)?'本人':'管理'}</small>
+            <span className="personal-copy">{label}</span>
             <ChevronRight className="icon" aria-hidden="true"/>
           </Link>
         </li>;
-      })}</ul>:<p className="inbox-hint" role="status">目前沒有待辦事項。</p>}
+      })}</ul></section>)}</div>:<p className="inbox-hint" role="status">目前沒有待辦事項。</p>}
     {compact&&<BetaButton variant="quiet" className="inbox-all-tasks" onClick={showAll}>
       查看全部 {rows.length} 筆待辦<ChevronRight className="icon" aria-hidden="true"/>
     </BetaButton>}

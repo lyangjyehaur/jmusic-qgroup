@@ -198,6 +198,7 @@ function Description({title,text,action}:{title:string;text:string;action?:React
 function Back({label}:{label:React.ReactNode}) {
   const from=betaPersonalReturn(useLocation().state?.betaFrom,base);
   if(/^\/beta\/(?:people|activities)\//.test(from))return <BetaBack to={from} label={label}>返回</BetaBack>;
+  if(/^\/beta\/me\/participation(?:[?#]|$)/.test(from))return <BetaBack to={from} label={label}>參加紀錄</BetaBack>;
   if(from==='/beta/me')return <BetaBack to={from} label={label}>我的</BetaBack>;
   if(/^\/beta\/inbox(?:[?#]|$)/.test(from))return <BetaBack to={from} label={label}>收件匣</BetaBack>;
   return <BetaBack to={base} label={label}>活動列表</BetaBack>;
@@ -208,7 +209,7 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
   const requestedView=params.get('view'),view=requestedView==='rooms'||requestedView==='songs'||requestedView==='settlement'||requestedView==='finance'||requestedView==='history'||requestedView==='roster'?requestedView:'overview';
   const heading=useRef<HTMLHeadingElement>(null);
   const [quickField,setQuickField]=useState<BetaQuickField|null>(null),quickTrigger=useRef<HTMLElement>(null);
-  useBetaListPosition(!!detail.data,viewer.scope);
+  useBetaListPosition(!!detail.data,viewer.scope,true);
   useActivityDetailRefresh(id,viewer.scope,viewer.authenticated,true);
   const href=useHref(base+'/'+encodeURIComponent(id)),moving=useViewTransitionState(href);
   const returnFromParty=useCompanionReturn(id);
@@ -241,7 +242,7 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
         <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b className="beta-quick-copy">{event.location||'地點待定'}</b>{shortcut('location')}</div>
         <div className="beta-host-line">
           {owner&&<div className="detailrow"><Avatar size={36} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
-          {viewer.authenticated&&<BetaActivityManagement event={event} viewer={viewer} heading={heading}/>}
+          {viewer.authenticated&&<BetaActivityManagement onExtend={()=>{quickTrigger.current=heading.current;setQuickField('time');}} event={event} viewer={viewer} heading={heading}/>}
         </div>
         {event.feePolicy&&<><div className="divider"/><Description title="費用" text={event.feePolicy}/></>}
         {history}<div className="row beta-info-links"><Link className="quiet" to={base+'/'+encodeURIComponent(id)+'/share'} state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享活動</Link>

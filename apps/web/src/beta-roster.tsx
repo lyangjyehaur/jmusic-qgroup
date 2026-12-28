@@ -1,4 +1,5 @@
 import { EventConnections,PairSongs,useEventSongs,useConnectionRoster } from './beta-event-connections';
+import {returningToClaimLink} from './beta-list-navigation';
 import { BetaButton } from './beta-ui';
 import { type MouseEvent, useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from './router';
@@ -118,7 +119,7 @@ export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:
   const people=registered.map(person=>{const current=qualified.get(person.id);return current?{...person,connection:access.isSuccess&&current.status===person.status&&!needsReview(current)?current.connection:undefined,accessState:current.accessState,participationNeedsReview:current.participationNeedsReview,musicAccessBlocked:current.musicAccessBlocked}:person;});
   const location=useLocation(),navigate=useNavigate(),requested=participantFromHash(location.hash);
   const returning=location.hash==='#participants'||!!requested;
-  const [expanded,setExpanded]=useState(returning);
+  const [expanded,setExpanded]=useState(returning||returningToClaimLink(viewer.scope,location.key));
   const [selected,setSelected]=useState<string|null>(()=>viewer.authenticated&&people.some(p=>p.id===requested&&!musicBlocked(p))?requested:null);
   const root=useRef<HTMLElement>(null);
   const participantTrigger=useRef<HTMLElement|null>(null);
@@ -169,6 +170,9 @@ export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:
           <UserRoundPen className="icon" aria-hidden/>
         </Link>}
         </div>
+        {viewer.authenticated&&p.managedByMe&&p.isGuest&&<Link className="quiet participant-conditions"
+          to={'/beta/activities/'+encodeURIComponent(id)+'/claims?'+new URLSearchParams({person:p.id})}
+          state={{betaFrom:location.pathname+location.search+location.hash}}>邀請本人認領</Link>}
         {viewer.authenticated&&p.managedByMe&&<Link className="quiet participant-conditions" aria-label={'核對 '+p.name+' 的安排'} to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions?'+new URLSearchParams({person:p.id}))} state={betaChildState(location.state)}>{p.confirmationState==='pending'?'確認新安排':'核對安排'}</Link>}
         </li>;
     })}</ul>}

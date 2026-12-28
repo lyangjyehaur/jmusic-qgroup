@@ -4,6 +4,11 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 const positions=new Map<string,{y:number;href:string|undefined;index:number;returnId?:string}>();
 const matchingLinks=(href:string)=>Array.from(document.querySelectorAll<HTMLAnchorElement>('.beta-app a')).filter(link=>link.href===href);
 
+export function returningToClaimLink(scope:string,locationKey:string){
+  const href=positions.get(scope+':'+locationKey)?.href;
+  return !!href&&new URL(href).pathname.endsWith('/claims');
+}
+
 export function hasBetaListPosition(scope:string,locationKey:string){
   return positions.has(scope+':'+locationKey);
 }

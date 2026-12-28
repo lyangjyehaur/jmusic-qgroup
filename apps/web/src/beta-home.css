@@ -80,3 +80,6 @@
 @media(hover:hover){
  .beta-app .home-next-links a:hover,.beta-app .home-song-links a:hover{background:var(--edge);color:var(--active)}
 }
+.beta-app .personal-history .my-records{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;color:var(--active);font-size:14px;padding-inline:0}
+.beta-app .personal-history .my-records:not(:first-child){border-top:1px solid var(--edge);border-radius:0}
+.beta-app .beta-home div.personal-history{padding-block:4px}

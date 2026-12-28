@@ -1,6 +1,6 @@
 import { Archive, ArchiveRestore, Ban, CircleCheck, Flag, Pause, Pencil, Play, Trash2, UsersRound } from 'lucide-react';
-import { useRef, useState, type RefObject } from 'react';
-import { Link } from './router';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Link, useLocation, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ActivityView } from '@qgroup/contracts';
 import type { Member } from './member-access';
@@ -21,7 +21,7 @@ import { betaLifecycleAction, betaLifecycleMenuActions, betaLifecycleDraftMatche
 const icons={pause:Pause,resume:Play,formation:UsersRound,start:CircleCheck,finish:Flag,archive:Archive,unarchive:ArchiveRestore,cancel:Ban,remove:Trash2};
 const ChangeLifecycle=lazyPage(()=>import('./activity-lifecycle').then(module=>({default:module.BetaChangeActivityLifecycle})),{workspaceStyles:false});
 
-export function BetaActivityManagement({event,viewer,heading}:{event:ActivityView;viewer:Member;heading:RefObject<HTMLHeadingElement|null>}){
+export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend:()=>void;event:ActivityView;viewer:Member;heading:RefObject<HTMLHeadingElement|null>}){
   const client=useQueryClient(),[operation,setOperation]=useState<{action:BetaLifecycleAction;finishThenSettle?:boolean}|null>(null),trigger=useRef<HTMLElement>(null),base=betaActivities+'/'+encodeURIComponent(event.id);
   const canEdit=event.capabilities?.canEditArrangements,page=useGroupPage()??undefined;
   const arrangement=useQuery({queryKey:['private',viewer.scope,'beta-activity-arrangement-local',event.id],enabled:!canEdit,staleTime:0,refetchOnMount:'always',queryFn:async()=>{
@@ -59,8 +59,21 @@ export function BetaActivityManagement({event,viewer,heading}:{event:ActivityVie
       setOperation({action,finishThenSettle:action==='finish'&&resumingChoice});
     }}><Icon className="icon" aria-hidden/>{action==='finish'?'結束活動':labels[action]}</BetaButton>;
   }
+  const [params,setParams]=useSearchParams(),location=useLocation();
+  const preset=params.get('preset');
+  // Consume the deep link once. Opening the existing review never submits it.
+  useEffect(()=>{
+    if((preset!=='finish'&&preset!=='formation')||local.isFetching||!local.isFetchedAfterMount)return;
+    const next=new URLSearchParams(params);
+    next.delete('preset');
+    setParams(next,{replace:true,state:location.state,preventScrollReset:true});
+    if(!local.isSuccess||operation)return;
+    trigger.current=document.getElementById('beta-management-trigger')??heading.current;
+    setOperation({action:preset,finishThenSettle:preset==='finish'&&recoverSettlement});
+  },[preset,local.isFetching,local.isFetchedAfterMount,local.isSuccess]);
   const remove=event.capabilities?.lifecycle.actions.find(item=>item.action==='remove'&&!item.blockedReason);
   const complete=()=>{
+    void client.invalidateQueries({queryKey:['private',viewer.scope,'inbox-todos']});
     setOperation(null);void client.invalidateQueries({queryKey:localKey});
     requestAnimationFrame(()=>requestAnimationFrame(()=>heading.current?.focus({preventScroll:true})));
   };
@@ -81,6 +94,6 @@ export function BetaActivityManagement({event,viewer,heading}:{event:ActivityVie
       {local.error&&<Failure error={local.error} retry={()=>void local.refetch()}/>}
       {arrangement.error&&<Failure error={arrangement.error} retry={()=>void arrangement.refetch()}/>}
     </div>}
-    {operation&&<ChangeLifecycle key={operation.action+':'+!!operation.finishThenSettle} {...operation} id={event.id} viewer={viewer} returnFocus={trigger} onClose={close} onComplete={complete}/>}
+    {operation&&<ChangeLifecycle key={operation.action+':'+!!operation.finishThenSettle} {...operation} id={event.id} viewer={viewer} returnFocus={trigger} onClose={close} onExtend={canEdit?()=>{close();onExtend();}:undefined} onComplete={complete}/>}
   </>;
 }

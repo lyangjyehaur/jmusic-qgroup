@@ -36,8 +36,8 @@ export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{e
         {viewer.authenticated&&<BetaButton variant="quiet" onClick={()=>void client.invalidateQueries({queryKey:['private',viewer.scope,key,eventId]})}><RefreshCw className="icon"/>更新名冊</BetaButton>}
         <Link className="quiet" to={legacy}>{mode==='conditions'?'舊版安排確認':'舊版名冊操作'}</Link>
         {viewer.authenticated&&<>
-          {manager&&<Link className="quiet" to={base+'/invitations'}>補報名邀請（舊版）</Link>}
-          <Link className="quiet" to={base+'/claims'}>代報認領（舊版）</Link>
+          {manager&&<Link className="quiet" to={'/beta'+base+'/invitations'} state={{betaFrom:location.pathname+location.search}}>補報名邀請</Link>}
+          <Link className="quiet" to={'/beta'+base+'/claims'} state={{betaFrom:location.pathname+location.search}}>代報認領</Link>
           {(caps?.isOwner||!!caps?.myScopes.length)&&<Link className="quiet" to={base+'/delegation'}>管理分工（舊版）</Link>}
         </>}
       </BetaActions>

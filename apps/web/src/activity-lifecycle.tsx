@@ -40,7 +40,7 @@ function Loader({viewer,id}:{viewer:Member;id:string}){
   return query.isPending?<LoadingNotice>正在讀取活動狀態…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
 }
 type BetaCancellation={onClose:()=>void;onComplete:()=>void;returnFocus:RefObject<HTMLElement|null>};
-type BetaLifecycle=BetaCancellation&{action:BetaLifecycleAction;finishThenSettle?:boolean};
+type BetaLifecycle=BetaCancellation&{onExtend?:()=>void;action:BetaLifecycleAction;finishThenSettle?:boolean};
 const betaTitle=(beta:BetaLifecycle)=>beta.action==='finish'?uiText('結束活動'):labels[beta.action];
 const betaCloseLabel=(action:BetaLifecycleAction)=>action==='cancel'?'關閉取消確認':action==='finish'?'關閉結束確認':'關閉'+labels[action];
 export function BetaCancelActivity(props:{viewer:Member;id:string}&BetaCancellation){
@@ -145,6 +145,7 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaLif
         {!choice&&data.actions.length>0&&!draft.pending&&<p role="alert">目前不能{labels[action]}，請核對最新狀態。</p>}
         {stale&&!draft.pending&&<p role="alert">活動或名單已有更新，請先核對最新狀態。</p>}
         {action==='finish'&&<div className="beta-finish-next">
+          {beta.onExtend&&!draft.pending&&<BetaButton variant="quiet" disabled={locked} onClick={async()=>{if(await record.canLeave())beta.onExtend?.();}}>活動還在進行？延長時間</BetaButton>}
           <BetaCheckbox label="結束後前往結算" value={follow} disabled={locked||!available} onChange={checked=>{
             if(locked||!available)return;
             setNextSettlement(checked);

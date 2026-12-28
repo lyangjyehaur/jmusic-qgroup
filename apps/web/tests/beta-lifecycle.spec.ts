@@ -213,3 +213,15 @@ test('damaged lifecycle drafts preserve evidence and disable submission from eve
   await management(page).getByRole('button',{name:'核對狀態原稿',exact:true}).click();await expect(button(page,'確認取消活動')).toBeDisabled();
   await expect(page.getByRole('dialog')).toContainText('原稿');
 });
+
+test('P2D lifecycle deep links open a review only and allow extending instead',async({page,context})=>{
+  const id=await published(context),base='/beta/activities/'+id;
+  const writes:string[]=[];page.on('request',r=>{if(r.method()==='POST'&&r.url().includes('/activities/'+id+'/'))writes.push(r.url());});
+  await page.goto(base+'?preset=formation');
+  await expect(page.getByRole('dialog',{name:'確認成團'})).toBeVisible();
+  await button(page,'返回活動').click();await expect(page).toHaveURL(base);
+  await page.goto(base+'?preset=finish');
+  await page.getByRole('button',{name:/延長時間/}).click();
+  await expect(page.getByRole('dialog',{name:'修改時間'})).toBeVisible();
+  expect(writes).toEqual([]);
+});

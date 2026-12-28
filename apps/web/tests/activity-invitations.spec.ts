@@ -42,3 +42,32 @@ test('account switching rejects the prior invitation form and cross-tab logout c
   const id=await published(context),person=await issued(context,id);await page.goto('/activities/'+id+'/invitations');await fill(page);await login(context,'bob');await page.getByRole('button',{name:'建立邀請',exact:true}).click();await expect(page.getByText('目前帳號已變更；請重新整理並確認帳號',{exact:true})).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.goto('/activities/'+id+'/invitations/'+person.token);let release!:()=>void,seen!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;}),intercepted=new Promise<void>(resolve=>{seen=resolve;});await page.route('**/api/v2/activities/'+id+'/invitations/'+person.token+'/accept',async route=>{const response=await route.fetch();seen();await gate;await route.fulfill({response});});await accept(page).check();await page.getByRole('button',{name:'接受邀請',exact:true}).click();await intercepted;
   const account=await context.newPage();try{await account.goto('/me/accounts');await account.getByRole('button',{name:'登出此裝置',exact:true}).click();await expect(page.getByRole('button',{name:'重試邀請',exact:true})).toHaveCount(0);release();await expect.poll(()=>durableRows(page)).toEqual([]);await expect.poll(()=>durableRows(page,'versions')).toEqual([]);await expect(page.getByText('已接受邀請並保存報名。',{exact:true})).toHaveCount(0);}finally{release();await account.close();}
 });
+
+test('P2D batch invitations keep individual links and require waiting consent',async({page,context})=>{
+  const id=await published(context,{capacity:1});
+  const base='/beta/activities/'+id;
+  await page.setViewportSize({width:320,height:720});await page.goto(base+'?view=roster');
+  await page.getByRole('button',{name:'其他名冊操作'}).click();
+  await page.getByRole('link',{name:'補報名邀請',exact:true}).click();
+  await page.getByLabel('受邀者稱呼').fill('小白');
+  await page.getByRole('button',{name:'新增受邀者'}).click();
+  await page.getByLabel('受邀者稱呼').last().fill('小黑');
+  await page.getByLabel('邀請原因').fill('補報名');
+  await page.getByRole('checkbox',{name:/已核對受邀者/}).click();
+  await page.getByRole('button',{name:'建立邀請',exact:true}).click();
+  const link=await page.getByRole('link',{name:'受邀者連結（小白）'}).getAttribute('href');
+  expect(link).toContain(base+'/invitations/');
+  await expect(page.getByRole('button',{name:'複製連結'})).toHaveCount(2);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  const pending=await invitations(context,id);
+  expect(pending.people).toHaveLength(2);
+  const target=pending.people.find((p:{name:string})=>p.name==='小白');
+  await expect(page.locator('.invite-list li').filter({hasText:'小白'}).getByText('管理或撤銷')).toHaveAttribute('href',base+'?view=roster&person='+target.id);
+  await login(context,'bob');await page.goto(link!);
+  const confirm=page.getByRole('checkbox',{name:/已核對本人/});
+  await expect(confirm).toBeDisabled();
+  await page.getByRole('checkbox',{name:/我接受候補/}).click();await confirm.click();
+  await page.getByRole('button',{name:'接受邀請',exact:true}).click();
+  await expect(page.getByRole('link',{name:'查看活動與報名'})).toBeVisible();
+  expect((await (await context.request.get('/api/v2/activities/'+id,{headers:await headers(context)})).json()).waiting).toBe(1);
+});
