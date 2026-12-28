@@ -1,5 +1,7 @@
 # Beta 分支整合 2026-12-28
 
+2026-12-28 12:57:08（Asia/Taipei）意向調查已正式啟用；本文件下方的未安裝／未發布敘述保留當時狀態。目前版本、驗證、備份及恢復限制見[啟用紀錄](releases/2026-12-28-beta-survey-activation.md)。
+
 發布範圍按 `web`（API + frontend）驗證。功能整合、修正及前端相容性工具已合入並雙推 main，2026-12-28 完成正式切換；實際 API／frontend／bot 版本、驗證與回退見[發布紀錄](releases/2026-12-28-beta-integration.md)。
 
 ## 整合來源
