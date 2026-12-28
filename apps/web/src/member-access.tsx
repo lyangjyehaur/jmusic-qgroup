@@ -27,10 +27,10 @@ export function MemberAccess({ children }: { children: (viewer: Member) => React
   }
   return children(session.data);
 }
-export function MusicMemberAccess({ children, purpose = uiText('查看同好成分') }: { children: (viewer: Member) => ReactNode; purpose?: string }) {
-  return <MemberAccess>{viewer => <MusicGate key={viewer.scope + ':' + viewer.musicEpoch} viewer={viewer} purpose={purpose}>{children}</MusicGate>}</MemberAccess>;
+export function MusicMemberAccess({ children, purpose = uiText('查看同好成分'), heading = true }: { children: (viewer: Member) => ReactNode; purpose?: string; heading?: boolean }) {
+  return <MemberAccess>{viewer => <MusicGate key={viewer.scope + ':' + viewer.musicEpoch} viewer={viewer} purpose={purpose} heading={heading}>{children}</MusicGate>}</MemberAccess>;
 }
-function MusicGate({ viewer, children, purpose }: { viewer: Member; children: (viewer: Member) => ReactNode; purpose: string }) {
+function MusicGate({ viewer, children, purpose, heading }: { viewer: Member; children: (viewer: Member) => ReactNode; purpose: string; heading: boolean }) {
   const location=useLocation();
   const http=(pageBinding(viewer)?.http??createWebHttpClient({context:()=>({scope:viewer.scope})}));
   const profile = useQuery({ queryKey: ['private', viewer.scope, 'music', viewer.musicEpoch], queryFn: () => http.requestContract('GET /api/v2/me/music', {}) });
@@ -40,7 +40,7 @@ function MusicGate({ viewer, children, purpose }: { viewer: Member; children: (v
     return <p>保存我的成分後即可查看同樣喜歡的成員。</p>;
   }
   if (!profile.data && location.pathname.startsWith('/beta/')) {
-    return <div className="beta-discovery"><h1>同好</h1>
+    return <div className="beta-discovery">{heading&&<h1>同好</h1>}
       <p>先選擇喜歡的音樂，就能看到有共同喜好的成員。</p>
       <Link className="btn" to={betaMyMusic} state={{betaFrom:location.pathname+location.search}}>設定我的成分</Link>
     </div>;

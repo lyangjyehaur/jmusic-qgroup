@@ -98,8 +98,17 @@ export function useMusicSelection({ viewer, initial, entries, workspace }: { vie
     }catch(error){if(mounted.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗，請重試讀取最新版本。"), 'error');}finally{if(mounted.current){setSending(false);setOperation(null);}}
   }
   function level(entryId:string,value:number){if(!locked)edit({...draft,selections:draft.selections.map(s=>s.entryId===entryId?{...s,level:value}:s)});}
+  function choose(entry:CatalogEntry,value:number|null){
+    if(locked)return;
+    if(value===null){remove(entry.id);return;}
+    if(selected.has(entry.id)){level(entry.id,value);return;}
+    if((entry.kind==='main'&&mainCount>=5)||(entry.kind==='sub'&&subCount>=15)||selected.size>=20){
+      setMessage(uiText('領域最多 5 項、細分最多 15 項，合計最多 20 項。'));return;
+    }
+    edit({...draft,selections:[...draft.selections,{entryId:entry.id,level:value}]});
+  }
   function remove(entryId:string){if(!locked){edit({...draft,selections:draft.selections.filter(s=>s.entryId!==entryId)});if(levelEntryId===entryId)setLevelEntryId(null);}}
   return {viewer,initial,entries,draft,saved,dirty,selected,mainCount,subCount,returnTo,record,
-    storageError:record.storageError,readError:record.readError,message,sending,operation,needsRebase,reviewed,blocker:record.blocker,save,rebase,toggle,level,remove,locked,unavailable,levelEntryId,closeLevelPicker:()=>setLevelEntryId(null),reset:()=>{if(!locked){setLevelEntryId(null);setConflict(false);setReviewed(false);edit(fallback(saved));}}};
+    storageError:record.storageError,readError:record.readError,message,sending,operation,needsRebase,reviewed,blocker:record.blocker,save,rebase,toggle,level,choose,remove,locked,unavailable,levelEntryId,closeLevelPicker:()=>setLevelEntryId(null),reset:()=>{if(!locked){setLevelEntryId(null);setConflict(false);setReviewed(false);edit(fallback(saved));}}};
 }
 export type MusicSelection = ReturnType<typeof useMusicSelection>;

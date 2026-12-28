@@ -1,0 +1,25 @@
+.beta-app .beta-payment-codes{display:grid;gap:var(--beta-space-px-20);min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-payment-section{padding:var(--beta-space-px-20);min-width:0}
+.beta-app .beta-payment-section h2{margin-bottom:var(--beta-space-px-16)}
+.beta-app .beta-payment-section h3{font-size:var(--app-font-body);font-weight:550}
+.beta-app .beta-payment-section>p{margin-bottom:var(--beta-space-px-12)}
+.beta-app .beta-payment-library{list-style:none;margin:0;padding:0;display:grid;gap:var(--beta-space-px-20)}
+.beta-app .beta-payment-library>li+li{border-top:1px solid var(--line);padding-top:var(--beta-space-px-16)}
+.beta-app .beta-payment-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--beta-space-px-12)}
+.beta-app .beta-payment-heading h3{min-width:0}
+.beta-app .beta-payment-heading .circle{flex-shrink:0}
+.beta-app .beta-payment-section fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:var(--beta-space-px-16)}
+.beta-app .beta-payment-field{display:grid;gap:var(--beta-space-px-8);min-width:0;font-size:var(--app-font-body)}
+.beta-app .beta-payment-field input{width:100%;min-width:0}
+.beta-app .beta-payment-field input[type=file]{min-height:44px;font:inherit}
+.beta-app .beta-payment-field input[type=file]::file-selector-button{min-height:44px;border:1px solid var(--line);border-radius:10px;padding-inline:var(--beta-space-px-12);margin-right:var(--beta-space-px-8);background:var(--soft);color:var(--ink);font:inherit}
+.beta-app .beta-payment-hint{font-size:var(--app-font-compact);color:var(--muted);line-height:1.6}
+.beta-app .beta-payment-notice{display:grid;justify-items:start;gap:var(--beta-space-px-12)}
+.beta-app .beta-payment-actions{display:flex;justify-content:flex-end}
+.beta-app .beta-payment-codes .payment-asset{display:grid;justify-items:start;gap:var(--beta-space-px-12);margin-block:var(--beta-space-px-12);min-width:0}
+.beta-app .beta-payment-codes .payment-asset img{max-width:100%;height:auto;object-fit:contain}
+.beta-app .beta-payment-codes .payment-asset-thumb{max-height:240px;width:auto}
+.beta-app .beta-payment-codes .payment-asset-original{width:auto}
+.beta-app .beta-payment-codes .payment-asset .page-actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--beta-space-px-12)}
+.beta-app .beta-payment-codes .payment-asset .page-actions a,.beta-app .beta-payment-section>a{display:inline-flex;align-items:center;min-height:44px}
+@media(--app-beta-narrow){.beta-app .beta-payment-section{padding:var(--beta-space-px-16)}}

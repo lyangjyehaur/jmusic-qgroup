@@ -10,7 +10,7 @@ import { BetaShell } from './beta-shell';
 import { GroupPageContext } from './group-page-context';
 import { createGroupPageServices } from './group-page-http';
 
-vi.mock('./pwa',()=>({PWAUpdateNotice:()=>null}));
+vi.mock('./pwa',()=>({PWAUpdateNotice:()=>null,BetaVersionLabel:()=>"Beta"}));
 vi.mock('./analytics',()=>({analyticsRequest:vi.fn()}));
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { betaMe, betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';
@@ -84,7 +84,9 @@ describe('Beta navigation',()=>{
   });
   it('keeps personal editing separate from interest discovery and restricts returns',()=>{
     expect(betaMe).toBe('/beta/me');expect(betaMyMusic).toBe('/beta/me/music');
-    for(const value of ['/beta/interests/music?q=a','/beta/interests/music/entry?q=a','/beta/interests/anime/a_123','/beta/people/member','/beta/interests/anime','/beta/people','/beta/me','/beta/me/profile','/beta/me/appearance','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
+    for(const value of ['/beta/me/music/entries','/beta/me/music/entries/new','/beta/me/music/entries/a/edit?q=x#mine','/beta/me/music/entries/a/delete'])expect(betaPersonalReturn(value)).toBe(value);
+    for(const value of ['/beta/me/music/entries/unknown','/beta/me/music/entries/a/erase','/beta/me/music/entries/../privacy'])expect(betaPersonalReturn(value)).toBe(betaMe);
+    for(const value of ['/beta/interests/music?q=a','/beta/interests/music/entry?q=a','/beta/interests/anime/a_123','/beta/people/member','/beta/interests/anime','/beta/people','/beta/me','/beta/me/profile','/beta/me/appearance','/beta/me/payment-codes?event=a&version=1&kind=wechat','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
     for(const value of ['//outside.test','https://outside.test','/beta/me/unknown','/beta/activities/../login','/beta/activities\\evil','/beta/activities\n'])expect(betaPersonalReturn(value)).toBe(betaMe);
   });
 });

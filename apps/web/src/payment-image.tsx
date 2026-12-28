@@ -1,7 +1,7 @@
 import { errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
 import { Text } from 'yahha-ui';
-import { Button } from './kimi-ui';
+import { Button } from './beta-compatible-button';
 import { apiRaw } from './api';
 
 function dataURL(blob: Blob) {

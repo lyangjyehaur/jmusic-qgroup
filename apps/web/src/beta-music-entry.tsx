@@ -15,6 +15,7 @@ import { Avatar } from './beta-avatar';
 import { Failure,LoadingNotice } from './shared';
 import { scopedHttp } from './http';
 import './beta-discovery-detail.css';
+import {EntryChoice} from './beta-entry-choice';
 function Members({viewer,id}:{viewer:Member;id:string}){
   const query=useQuery({queryKey:['private',viewer.scope,'music-entry-members',viewer.musicEpoch,id,'exclude-removed'],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/entries/:id/members',{signal,params:{id},query:{excludeRemoved:'1'}}),refetchOnMount:'always',gcTime:0});
   const location=useLocation(),[params,setParams]=useSearchParams();
@@ -46,7 +47,8 @@ export default function BetaMusicEntry(){
     <BetaBack to={back} label={null}>返回</BetaBack>
     {query.isPending?<LoadingNotice>正在讀取詞條…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:!entry?<p role="status">這個詞條不存在或已刪除。</p>:<>
       <section className="sheet"><div className="discovery-detail-heading"><span className="discovery-record" data-tone={(entry.category.codePointAt(0)??0)%5} aria-hidden="true"/><div><h1>{entry.name}</h1><MusicTranslation entry={entry}/><p className="discovery-detail-meta">{entry.kind==='main'?'領域':categoryLabel(entry.category)} · {entry.count} 人</p></div></div>
-        <div className="discovery-detail-actions"><Link className="btn" to={betaMyMusic+'?'+new URLSearchParams({returnTo:from})} state={{betaFrom:from}}>編輯我的成分</Link></div>
+        <EntryChoice entry={entry} entries={query.data!.entries}/>
+        <div className="discovery-detail-actions"><Link className="quiet" to={betaMyMusic+'?'+new URLSearchParams({returnTo:from})} state={{betaFrom:from}}>編輯我的成分</Link></div>
         {(entry.creatorName||entry.aliases.length||entry.names)&&<details><summary>詞條資料</summary><dl><MusicNameDetails entry={entry}/>{entry.creatorName&&<div><dt>建立者</dt><dd>{entry.creatorName}</dd></div>}</dl></details>}
       </section>
       <section className="sheet"><h2>同樣喜歡的成員</h2><MusicMemberAccess purpose="查看選取者">{viewer=><Members key={viewer.scope+':'+viewer.musicEpoch+':'+id} viewer={viewer} id={id}/>}</MusicMemberAccess></section>

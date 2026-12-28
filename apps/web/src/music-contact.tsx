@@ -27,7 +27,7 @@ function Loader({ viewer }: { viewer: Member }) {
   const contact = useQuery({ queryKey: ['private', viewer.scope, 'music-contact', viewer.musicEpoch], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/music/contact', {}) });
   return contact.isPending ? <LoadingNotice>正在讀取聯絡 QQ…</LoadingNotice> : contact.error ? <Failure error={contact.error} retry={() => void contact.refetch()} /> : <Editor viewer={viewer} initial={contact.data} />;
 }
-function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
+export function useMusicContact({ viewer, initial }: { viewer: Member; initial: Value }) {
   const client = useQueryClient(); const storageKey = `qgroup:rebuild:music:contact:v1:${viewer.scope}:${viewer.musicEpoch}:${initial.profileId}`;
   const fallback = { profileId: initial.profileId, musicEpoch: viewer.musicEpoch, revision: initial.revision, contactQQ: initial.contactQQ };
   const [saved, setSaved] = useState(initial), [message, setMessage] = useOperationMessage();
@@ -36,17 +36,17 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
   },dirty:value=>value.contactQQ!==saved.contactQQ,pending:value=>!!value.requestKey});
   const {value:draft,replace:setDraft,busy,setBusy,active,dirty,locked,persist,begin,unavailable}=record;
   async function save() {
-    if (busy || unavailable || saved.source === 'legacy') return;
+    if (busy || unavailable || saved.source === 'legacy') return false;
     const input = SaveMusicContact.safeParse({ profileId: draft.profileId, musicEpoch: draft.musicEpoch, revision: draft.revision, contactQQ: draft.contactQQ });
-    if (!input.success) { setMessage(uiText("QQ 號須為 4–12 位數字，或留空清除。")); return; }
+    if (!input.success) { setMessage(uiText("QQ 號須為 4–12 位數字，或留空清除。")); return false; }
     const pending = { ...input.data, requestKey: draft.requestKey ?? crypto.randomUUID() };
-    if(!begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}
+    if(!begin())return false;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return false;}
     setDraft(pending);setMessage('');let accepted=false;
     try {
       const result = await authHttp(viewer).requestContract('PUT /api/v2/me/music/contact', { body: input.data, requestId: pending.requestKey, requestScope: viewer.scope });accepted=true;
       const latest = await scopedHttp(viewer).requestContract('GET /api/v2/me/music/contact', {});
       const next = { ...latest, musicEpoch: viewer.musicEpoch }; const nextDraft = SaveMusicContact.parse({ profileId: next.profileId, musicEpoch: next.musicEpoch, revision: next.revision, contactQQ: next.contactQQ });
-      if(!active.current)return;if(!await persist(nextDraft,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(nextDraft); setSaved(latest);
+      if(!active.current)return false;if(!await persist(nextDraft,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(nextDraft); setSaved(latest);
       client.setQueryData(['private', viewer.scope, 'music-contact', viewer.musicEpoch], latest);
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'member-music'] });
@@ -55,10 +55,12 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-share'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-entry-members'] }); announceAccountChange();
       setMessage(latest.revision === result.revision ? uiText("已保存聯絡 QQ。") : uiText("已保存，聯絡 QQ 已再次變更；請核對目前資料。"), latest.revision === result.revision ? 'success' : 'info');
+      return true;
     } catch (error) {
-      if(!active.current)return;
+      if(!active.current)return false;
       if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) { const next={...pending,requestKey:undefined};if(await persist(next))setDraft(next); setMessage(errorText(error), 'error'); }
       else reportOperationFailure(setMessage, error, accepted, uiText('重試保存聯絡 QQ'));
+      return false;
     } finally { if(active.current)setBusy(false); }
   }
   async function rebase() {
@@ -70,6 +72,10 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
       setMessage(uiText("已取得目前聯絡 QQ；輸入仍保留，請核對後再保存。"));
     } catch (error) { if(active.current)setMessage(error instanceof Error ? errorText(error) : uiText("讀取失敗"), 'error'); } finally { if(active.current)setBusy(false); }
   }
+  return {saved, message, setMessage, record, draft, dirty, locked, busy, unavailable, save, rebase};
+}
+function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
+  const {saved, message, setMessage, record, draft, dirty, locked, busy, unavailable, save, rebase} = useMusicContact({viewer,initial});
   return <>
     <Surface className="detail auth-panel"><Heading level={2}>目前聯絡 QQ</Heading><ContactValue key={saved.contactQQ} number={saved.contactQQ} source={saved.contactQQ ? saved.source : ''} />
       <Link to={'/people/' + saved.profileId}>查看我的成分卡</Link>

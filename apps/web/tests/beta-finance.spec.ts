@@ -16,6 +16,16 @@ async function saveFinance(page:Page){await page.getByRole('checkbox',{name:/已
 
 test.describe('Beta settlement',()=>{
   test.use({settlementExamples:true});
+  test('mobile review separates editing from publishing and clears consent after returning',async({page,context})=>{
+    await page.setViewportSize({width:320,height:710});await login(context);await openSettlement(page);
+    await expect(button(page,'預覽逐人結算')).toBeInViewport();await expect(button(page,'發布逐人結算')).toHaveCount(0);
+    await prepareSettlement(page,'7.25');await previewSettlement(page);
+    await expect(button(page,'發布逐人結算')).toBeDisabled();await expect(button(page,'返回修改')).toBeInViewport();
+    await page.getByRole('checkbox',{name:/已核對本版金額/}).check();
+    await button(page,'返回修改').click();await expectControlValue(page.getByLabel('費用金額',{exact:true}),'7.25');
+    await previewSettlement(page);await expect(button(page,'發布逐人結算')).toBeDisabled();
+  });
+
   test('publishes with exact allocation and a receipt, then reads frozen history and original images in Beta',async({page,context})=>{
     await login(context);await openSettlement(page);
     const dialog=page.getByRole('dialog',{name:'核對逐人結算',exact:true});for(const width of [320,390,1440]){await page.setViewportSize({width,height:844});await expect(dialog).toHaveCSS('width',width<=390?width+'px':'900px');if(width<=390)await expect(dialog).toHaveCSS('height','844px');expect(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);}
@@ -63,14 +73,14 @@ test.describe('Beta ledger',()=>{
     await selectControl(page.getByLabel('操作',{exact:true}),'close');await previewFinance(page);await saveFinance(page);await expect(page.locator('.my-bill-summary')).toContainText('已結清');await selectControl(page.getByLabel('操作',{exact:true}),'reopen');await page.getByLabel('操作原因（最多 300 字）',{exact:true}).fill('新憑證');await previewFinance(page);await saveFinance(page);await expect(page.locator('.my-bill-summary')).toContainText('收付核對中');await expect(page.locator('.finance-entry')).toHaveCount(5);
   });
   test('keeps unknown ledger commands through tab navigation and explicit inbox retry',async({page,context})=>{
-    await login(context);await page.goto(base+'?view=finance');await prepareFinance(page,'collection','5');await previewFinance(page);
+    await login(context);await page.goto(base+'?view=finance');await button(page,'登記款項').click();await prepareFinance(page,'collection','5');await previewFinance(page);
     const requests:{key:string;body:string}[]=[];
     await page.route('**/api/v2/activities/listen/finance',async route=>{if(route.request().method()!=='POST')return route.continue();requests.push({key:route.request().headers()['idempotency-key']!,body:route.request().postData()!});const response=await route.fetch();await route.fulfill(requests.length===1?{response,body:'{'}:{response});});
-    await page.getByRole('checkbox',{name:/已核對金額、流向與依據/}).check();await button(page,'保存帳本操作').click();await expect(button(page,'重試帳款操作')).toBeVisible();await page.getByRole('tab',{name:'結算',exact:true}).click();await button(page,'保留操作並離開').click();await expect(page).toHaveURL(base+'?view=settlement');
+    await page.getByRole('checkbox',{name:/已核對金額、流向與依據/}).check();await button(page,'保存帳本操作').click();await expect(button(page,'重試帳款操作')).toBeVisible();await button(page,'逐人結算').click();await button(page,'保留操作並離開').click();await expect(page).toHaveURL(base+'?view=settlement');
     await page.goto('/beta/inbox');await page.getByRole('link',{name:'收付款帳本',exact:true}).click();await expect(page).toHaveURL(base+'?view=finance');await expect(button(page,'重試帳款操作')).toBeVisible();expect(requests).toHaveLength(1);await button(page,'重試帳款操作').click();await expect(page.getByText('帳本操作已保存。',{exact:true})).toBeVisible();expect(requests).toHaveLength(2);expect(requests[1]).toEqual(requests[0]);
   });
   test('refreshes changed ledger data while retaining the draft and requiring a new review',async({page,context})=>{
-    await login(context);await page.goto(base+'?view=finance');await prepareFinance(page,'collection','7.25');await previewFinance(page);
+    await login(context);await page.goto(base+'?view=finance');await button(page,'登記款項').click();await prepareFinance(page,'collection','7.25');await previewFinance(page);
     const session=await(await context.request.get('/api/v2/session')).json(),view=await(await context.request.get('/api/v2/activities/listen/finance',{headers:{'X-Account-Scope':session.scope}})).json();
     const operation={command:'report',id:'dddddddddddddddd',transaction:{kind:'collection',amount:'1',occurred_at:'2026-11-16T00:00:00Z',payer_id:view.reportable_ids[0],custodian_id:view.default_custodian_id,method:'other',note:'',reason:'',custom_parties:[]}},headers={Origin:origin,'X-Account-Scope':session.scope,'X-CSRF-Token':session.csrf};
     const preview=await context.request.post('/api/v2/activities/listen/finance/preview',{headers,data:{revision:view.revision,operation}});expect(preview.status()).toBe(200);
@@ -79,11 +89,15 @@ test.describe('Beta ledger',()=>{
     await button(page,'核對最新帳本，保留輸入').click();await expectControlValue(page.getByLabel('金額（人民幣）',{exact:true}),'7.25');await previewFinance(page);await saveFinance(page);
   });
   test('preserves damaged finance records, blocks failed durable commits and rejects an account-switched send',async({page,context})=>{
-    await login(context);await page.goto(base+'?view=finance');await prepareFinance(page,'collection','5');await previewFinance(page);await login(context,'bob');await page.getByRole('checkbox',{name:/已核對金額、流向與依據/}).check();await button(page,'保存帳本操作').click();await expect(page.getByText('目前帳號已變更；請重新整理並確認帳號',{exact:true})).toBeVisible();
+    await login(context);await page.goto(base+'?view=finance');await button(page,'登記款項').click();await prepareFinance(page,'collection','5');await previewFinance(page);await login(context,'bob');await page.getByRole('checkbox',{name:/已核對金額、流向與依據/}).check();await button(page,'保存帳本操作').click();await expect(page.getByText('目前帳號已變更；請重新整理並確認帳號',{exact:true})).toBeVisible();
     await login(context);page.on('dialog',d=>void d.accept());await page.reload();await button(page,'恢復本機原稿').click();await previewFinance(page);await denyDraftWrites(page,'activity-draft:finance:');let writes=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/finance'))writes++;});await page.getByRole('checkbox',{name:/已核對金額、流向與依據/}).check();await button(page,'保存帳本操作').click();await expect(page.getByText('無法保存原稿及操作編號，尚未送出。',{exact:true})).toBeVisible();expect(writes).toBe(0);
     await page.reload();await damageDraft(page,'activity-draft:finance:','DAMAGED_FINANCE');await page.reload();await button(page,'保全原稿後繼續').click();expect((await durableRows(page,'versions')).map(row=>row.raw)).toContain('DAMAGED_FINANCE');
   });
   test('keeps read-only visits and report presets free of writes at narrow and wide widths',async({page})=>{
-    let writes=0;page.on('request',request=>{if(request.method()==='POST')writes++;});await page.goto(base+'?view=finance&preset=report');await expect(page.getByRole('region',{name:'已確認帳本',exact:true})).toBeVisible();await expect(button(page,'保存帳本操作')).toHaveCount(0);for(const width of [320,390,1440]){await page.setViewportSize({width,height:844});await expect(page.locator('.ledger-totals')).toHaveCSS('display','grid');await expect(page.locator('.my-bill-summary small')).toHaveCSS('display','block');await expect(page.locator('.my-bill-summary strong')).toHaveCSS('font-size','27px');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}expect(writes).toBe(0);
+    let writes=0;page.on('request',request=>{if(request.method()==='POST')writes++;});await page.goto(base+'?view=finance&preset=report');await expect(page.getByRole('region',{name:'已確認帳本',exact:true})).toBeVisible();await expect(button(page,'保存帳本操作')).toHaveCount(0);for(const width of [320,390,1440]){await page.setViewportSize({width,height:844});await expect(page.locator('.beta-fee-facts')).toHaveCSS('display','grid');await expect(page.locator('.my-bill-summary small')).toHaveCSS('display','block');await expect(page.locator('.beta-fee-status')).toContainText('收付核對中');
+      await expect(page.locator('.beta-fee-facts dd').first()).toHaveText('¥10.00');
+      await expect(page.locator('.beta-fee-personal')).toHaveCount(0);
+      await expect(page.locator('.ledger-summary')).not.toContainText('未發布');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}expect(writes).toBe(0);
   });
 });

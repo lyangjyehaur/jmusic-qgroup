@@ -4,9 +4,13 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 const positions=new Map<string,{y:number;href:string|undefined;index:number;returnId?:string}>();
 const matchingLinks=(href:string)=>Array.from(document.querySelectorAll<HTMLAnchorElement>('.beta-app a')).filter(link=>link.href===href);
 
+export function hasBetaListPosition(scope:string,locationKey:string){
+  return positions.has(scope+':'+locationKey);
+}
+
 export function useBetaListPosition(ready:boolean,scope:string){
   const location=useLocation(),navigation=useNavigationType(),key=scope+':'+location.key;
-  const returning=navigation==='POP'&&positions.has(key);
+  const returning=navigation==='POP'&&hasBetaListPosition(scope,location.key);
   useLayoutEffect(()=>{
     if(!ready)return;
     const saved=positions.get(key);

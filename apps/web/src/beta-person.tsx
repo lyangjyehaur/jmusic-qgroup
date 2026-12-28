@@ -14,7 +14,7 @@ import { Failure,LoadingNotice } from './shared';
 import { scopedHttp } from './http';
 import './beta-discovery.css';
 import './beta-discovery-detail.css';
-function Degree({level,who}:{level:number|null;who:string}){return <small className="discovery-degree"><span><span className="discovery-sr">{who}：</span>{level?musicLevelLabel(level):"未選擇"}</span><span className="discovery-degree-meter" aria-hidden="true">{[1,2,3,4].map(step=><i key={step} data-filled={level!==null&&step<=level||undefined}/>)}</span></small>;}
+function Degree({level,who}:{level:number|null;who:string}){return <small className="discovery-degree" data-who={who==='我'?'mine':'other'}><span><span className="discovery-sr">{who}：</span>{level?musicLevelLabel(level):"未選擇"}</span><span className="discovery-degree-meter" aria-hidden="true">{[1,2,3,4].map(step=><i key={step} data-filled={level!==null&&step<=level||undefined}/>)}</span></small>;}
 type Pick=z.infer<typeof MusicComparison>['mine'][number]|z.infer<typeof MusicComparison>['shared'][number];
 function Picks({items,shared=false,side='other'}:{items:Pick[];shared?:boolean;side?:'mine'|'other'}){const location=useLocation();return <ul className="discovery-picks">{items.map(pick=><li key={pick.id}><Link to={'/beta/interests/music/'+encodeURIComponent(pick.id)} state={{betaFrom:location.pathname+location.search+location.hash}}>{pick.name}</Link><div className="discovery-degrees">{(shared||side==='mine')&&<Degree who="我" level={'myLevel' in pick?pick.myLevel:pick.level}/>} {(shared||side==='other')&&<Degree who="對方" level={'theirLevel' in pick?pick.theirLevel:pick.level}/>}</div></li>)}</ul>;}
 function Person({viewer,id}:{viewer:Member;id:string}){
@@ -41,6 +41,7 @@ function Person({viewer,id}:{viewer:Member;id:string}){
     <h2>共同喜好</h2>
     {comparison.isSuccess&&comparison.isFetchedAfterMount&&<BetaButton variant="quiet" aria-expanded={compare} onClick={toggleComparison}>{compare?'收起比較':'比較成分'}</BetaButton>}
   </div>{comparison.isPending||!comparison.isFetchedAfterMount?<LoadingNotice>正在讀取共同喜好…</LoadingNotice>:comparison.error?<Failure error={comparison.error} retry={()=>void comparison.refetch()}/>:<>
+    {comparison.data.stats.lowData&&<p className="discovery-detail-meta" role="status">成分資料較少：我 {comparison.data.stats.mineCount} 項，對方 {comparison.data.stats.theirsCount} 項。</p>}
     {comparison.data.shared.length?<><div className="discovery-degrees discovery-columns" aria-hidden="true"><span>我</span><span>對方</span></div><Picks items={comparison.data.shared} shared/></>:<p role="status">沒有共同選擇的詞條。</p>}
     {compare&&<><h2>只有我選擇</h2><Picks items={comparison.data.onlyMine} side="mine"/><h2>只有對方選擇</h2><Picks items={comparison.data.onlyTheirs}/></>}
   </>}</section>}

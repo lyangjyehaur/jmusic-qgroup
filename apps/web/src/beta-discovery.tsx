@@ -1,8 +1,9 @@
-import { useMemo, useRef, type ReactNode } from 'react';
-import { ChevronRight, Search, X } from 'lucide-react';
+import { useMemo, type ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { createMusicSearchRank, type MusicSearchEntry } from '@qgroup/domain';
 import { Link, useLocation, useSearchParams } from './router';
-import { BetaButton, BetaInput } from './beta-ui';
+import { BetaButton } from './beta-ui';
+import { DiscoveryTools } from './beta-discovery-tools';
 import { BetaSelect } from './beta-fields';
 import { useBetaListPosition } from './beta-list-navigation';
 import './beta-discovery.css';
@@ -34,7 +35,6 @@ export function InterestList<T extends CatalogItem>({items,label,popularLabel,pl
 }) {
   const location=useLocation();
   const [params,setParams]=useSearchParams();
-  const input=useRef<HTMLInputElement>(null);
   const showPopularity=items.some(item=>item.popularity!==null);
   const q=params.get('q')??'', sort=!showPopularity||params.get('sort')==='new'?'new':'popular';
   const take=Number(params.get('take'));
@@ -53,24 +53,17 @@ export function InterestList<T extends CatalogItem>({items,label,popularLabel,pl
     if(value)next.set(key,value);else next.delete(key);
     setParams(next,{replace:true,preventScrollReset:true,state:location.state});
   }
-  function clear(){update('q','');input.current?.focus();}
   return <div className="beta-discovery">
     {heading&&<h1 className="sr-only">{label}</h1>}
-    <div className="discovery-tools">
-      <div className="discovery-search">
-        <Search className="icon" aria-hidden="true"/>
-        <BetaInput ref={input} aria-label={'搜尋'+label} type="search" placeholder={placeholder} value={q}
-          onChange={event=>update('q',event.target.value)}
-          onKeyDown={event=>{if(event.key==='Escape'&&!event.nativeEvent.isComposing&&q){event.preventDefault();clear();}}}/>
-        {q&&<BetaButton variant="icon" aria-label="清除搜尋" onClick={clear}><X className="icon"/></BetaButton>}
-      </div>
+    <DiscoveryTools q={q} label={'搜尋'+label} placeholder={placeholder} change={value=>update('q',value)}>
       {tools}
       {order?<BetaSelect label="排序" value={order.value} disabled={false} options={order.options}
         onChange={value=>update('sort',value)}/>:showPopularity&&<BetaSelect label="排序" value={sort} disabled={false} options={[['popular',popularLabel],['new','最近新增']]}
         onChange={value=>update('sort',value==='new'?value:'')}/>}
-    </div>
+    </DiscoveryTools>
     {results.length?<DiscoveryList label={label}>{results.slice(0,limit).map(({item})=>render(item))}</DiscoveryList>
-      :<p className="discovery-empty" role="status">{q?'沒有符合的結果。':empty??'暫時沒有收錄項目。'}</p>}
+      :<div className="discovery-empty"><p role="status">{q?'沒有符合的結果。':empty??'暫時沒有收錄項目。'}</p>
+        {q&&<BetaButton variant="quiet" onClick={()=>update('q','')}>清除搜尋</BetaButton>}</div>}
     {results.length>limit&&<BetaButton variant="quiet" className="discovery-more"
       onClick={()=>update('take',String(limit+batch))}>顯示更多（{limit} / {results.length}）</BetaButton>}
   </div>;

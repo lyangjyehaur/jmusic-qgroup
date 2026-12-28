@@ -23,6 +23,7 @@ const BetaAnimeEntry = lazyPage(() => import('./beta-anime-entry'), {workspaceSt
 const BetaPerson = lazyPage(() => import('./beta-person'), {workspaceStyles:false});
 const BetaInbox = lazyPage(() => import('./beta-inbox'), {workspaceStyles:false});
 const BetaDevices = lazyPage(() => import('./beta-devices'), {workspaceStyles:false});
+const BetaPaymentCodes = lazyPage(() => import('./beta-payment-codes'), {workspaceStyles:false});
 const BetaPersonalSongs = lazyPage(() => import('./beta-personal-songs'), {workspaceStyles:false});
 const BetaLive = lazyPage(() => import('./beta-live'), {workspaceStyles:false});
 const BetaAdminLive = lazyPage(() => import('./beta-admin-live'), {workspaceStyles:false});
@@ -37,6 +38,7 @@ const BetaPersonal = lazyPage(() => import('./beta-personal'), {workspaceStyles:
 const BetaAccountProfile = lazyPage(() => import('./beta-account-profile'), {workspaceStyles:false});
 const BetaAppearance = lazyPage(() => import('./beta-appearance'), {workspaceStyles:false});
 const BetaMyMusic = lazyPage(() => import('./beta-my-music'), {workspaceStyles:false});
+const BetaMusicEntries = lazyPage(() => import('./beta-music-entries'), {workspaceStyles:false});
 const BetaMyAnime = lazyPage(() => import('./beta-my-anime'), {workspaceStyles:false});
 const Activities = lazyPage(() => import('./kimi-activities').then(module => ({default:module.KimiActivitiesPage})),{workspaceStyles:false});
 import { LegacyEntryLayout } from './activity-entry';
@@ -87,6 +89,9 @@ const BetaActivityShare = lazyPage(() => import('./beta-activity-share'));
 const ContactPage = lazyPage(() => import('./contact').then(module => ({ default: module.ContactPage })));
 const Music = lazyPage(() => import('./music').then(module => ({ default: module.Music })));
 const MusicEntryPage = lazyPage(() => import('./music-entry').then(module => ({ default: module.MusicEntryPage })));
+const BetaMusicFields=lazyPage(()=>import('./beta-music-tools').then(module=>({default:module.BetaMusicFields})));
+const BetaMusicContact=lazyPage(()=>import('./beta-music-tools').then(module=>({default:module.BetaMusicContact})));
+const BetaMusicShare=lazyPage(()=>import('./beta-music-tools').then(module=>({default:module.BetaMusicShare})));
 const MusicSharePage = lazyPage(() => import('./music-share').then(module => ({ default: module.MusicSharePage })));
 const MusicTrendPage = lazyPage(() => import('./music-trend').then(module => ({ default: module.MusicTrendPage })));
 const MusicShoutsPage = lazyPage(() => import('./music-shouts').then(module => ({ default: module.MusicShoutsPage })));
@@ -159,9 +164,17 @@ function createAppRouter() { const pages = [
   { path: 'beta/people', element: <BetaPeople /> },
   { path: 'beta/inbox', element: <BetaInbox /> },
   { path: 'beta/me/devices', element: <BetaDevices /> },
+  { path: 'beta/me/payment-codes', element: <BetaPaymentCodes /> },
   { path: 'beta/me/songs', element: <BetaPersonalSongs /> },
   { path: 'beta/me', element: <BetaPersonal /> },
+  { path: 'beta/me/music/details', element:<BetaMusicFields/> },
+  { path: 'beta/me/music/contact', element:<BetaMusicContact/> },
+  { path: 'beta/me/music/share', element:<BetaMusicShare/> },
   { path: 'beta/me/music', element: <BetaMyMusic /> },
+  { path: 'beta/me/music/entries', element: <BetaMusicEntries /> },
+  { path: 'beta/me/music/entries/new', element: <BetaMusicEntries command="create" /> },
+  { path: 'beta/me/music/entries/:id/edit', element: <BetaMusicEntries command="update" /> },
+  { path: 'beta/me/music/entries/:id/delete', element: <BetaMusicEntries command="delete" /> },
   { path: 'beta/me/anime', element: <BetaMyAnime /> },
   { path: 'beta/me/profile', element: <BetaAccountProfile /> },
   { path: 'beta/me/appearance', element: <BetaAppearance /> },

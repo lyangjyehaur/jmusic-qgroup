@@ -1,11 +1,11 @@
 import { createContext, useContext, useMemo, useEffect, useState, type ComponentType } from 'react';
-import type { Viewer } from '@qgroup/contracts';
+import type { ActivityView, Viewer } from '@qgroup/contracts';
 import { Avatar } from './beta-avatar';
 import { Failure, LoadingNotice } from './shared';
 import { useQuery } from '@tanstack/react-query';
 import { scopedHttp } from './http';
 
-type Props={eventId:string;viewer:Viewer};
+type Props={eventId:string;viewer:Viewer;capabilities?:ActivityView['capabilities']};
 // Reuse only the faces already visible to this viewer on the current activity.
 const Faces=createContext<ReadonlyMap<string,string|undefined>>(new Map());
 const RemovedPeople=createContext<ReadonlySet<string>>(new Set());

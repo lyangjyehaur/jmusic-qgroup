@@ -6,11 +6,11 @@ import { useLocation } from './router';
 import './beta-personal.css';
 import './beta-personal-page.css';
 
-export function BetaPersonalPage({title, legacy, action, children}:{
-  title:string; legacy:string; action?:ReactNode; children:(viewer:Member)=>ReactNode;
+export function BetaPersonalPage({title, legacy, action, children, fallback=betaMe}:{
+  title:string; legacy:string; action?:ReactNode; fallback?:string; children:(viewer:Member)=>ReactNode;
 }) {
   const location=useLocation();
-  const from=betaPersonalReturn(location.state?.betaFrom, betaMe);
+  const from=betaPersonalReturn(location.state?.betaFrom, fallback);
   return <BetaShell focusPage legacy={legacy}>
     <div className="beta-personal beta-personal-page">
       <BetaBack to={from===location.pathname?betaMe:from} label={null}>返回</BetaBack>

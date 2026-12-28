@@ -40,6 +40,7 @@ test('personal and discovery entries stay in Beta; filters and edits return to t
   await expect(rows.first()).toContainText('舊作品');
   await selectControl(page.getByRole('combobox', { name: '觀看狀態篩選' }), { label: '正在看' });
   await expect(rows).toHaveCount(1);
+  await page.getByRole('button', { name: '搜尋我的番劇', exact: true }).click();
   await page.getByRole('searchbox', { name: '搜尋我的番劇' }).fill('Original 舊作品');
   await expect(page).toHaveURL(/q=Original\+/);
   const path = page.url(); await rows.first().click(); await expect(page).toHaveURL(origin + '/beta/interests/anime/' + old);
@@ -73,6 +74,7 @@ test('search covers later records and returning restores the expanded list, scro
   });
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/beta/me/anime?status=watching');
   const rows = page.getByRole('list', { name: '我的番劇' }).getByRole('link'); await expect(rows).toHaveCount(24);
+  await page.getByRole('button', { name: '搜尋我的番劇', exact: true }).click();
   const search = page.getByRole('searchbox', { name: '搜尋我的番劇' }); await search.fill('別名 39'); await expect(rows).toHaveCount(1); await expect(rows).toContainText('作品 39');
   await search.press('Escape'); await page.getByRole('button', { name: /顯示更多/ }).click(); await expect(rows).toHaveCount(40);
   const row = rows.filter({ hasText: '作品 35' }); await row.scrollIntoViewIfNeeded(); const y = await page.evaluate(() => scrollY); await row.click();

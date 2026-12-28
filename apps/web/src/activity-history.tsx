@@ -1,6 +1,8 @@
 import './kimi/generated/activity.css';
 import { uiText, displayLocale } from './language';
 import { Fragment } from 'react';
+import { historyDays, historySubject } from './beta-history';
+import { Avatar } from './beta-avatar';
 import { Link, useLocation, useParams } from './router';
 import { betaChildState } from './beta-navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -28,10 +30,20 @@ function People({data,label}:{data:Snapshot;label:string}){
     {Array.isArray(rooms)&&(!rooms.length?<Text>沒有包間</Text>:rooms.map((raw,index)=>{const room=object(raw);return <Text key={index}>{String(room.name??'')} · 付款人 {String(room.payer_name??'')} · {Array.isArray(room.person_ids)?room.person_ids.length:0} 人</Text>;}))}
   </section>;
 }
-function Entry({entry,financeHref,settlementHref,linkState}:{entry:ActivityHistoryEntry;financeHref?:string;settlementHref?:string;linkState?:ReturnType<typeof betaChildState>}){
+function Entry({entry,financeHref,settlementHref,linkState,clock,timestamp}:{entry:ActivityHistoryEntry;clock?:string;timestamp?:string;financeHref?:string;settlementHref?:string;linkState?:ReturnType<typeof betaChildState>}){
   const before={...entry.before,...object(entry.before.event)},after={...entry.after,...object(entry.after.event)};
   const person=entry.action==='conditions_response'?object(entry.after.person_id?entry.after:entry.before):null;
-  return <Disclosure className="history-entry"  title={<>第 {entry.version} 次更新 · {actions[entry.action]??'其他更新'} · {entry.actorName} · {stamp(entry.createdAt)}</>}><div className="detail">{entry.reason&&<Text className="preserve-lines">原因：{entry.reason}</Text>}
+  const subject=clock?historySubject(entry):'';
+  const title=clock?<span className="beta-history-line">
+    <Avatar name={entry.actorName} size={34}/>
+    <span className="beta-history-text">
+      <strong>{actions[entry.action]??'其他更新'}{subject&&subject!==entry.actorName&&<> · {subject}</>}</strong>
+      <span>{entry.actorName} · <time dateTime={entry.createdAt}>{clock}</time></span>
+    </span>
+  </span>:<>第 {entry.version} 次更新 · {actions[entry.action]??'其他更新'} · {entry.actorName} · {stamp(entry.createdAt)}</>;
+  return <Disclosure className="history-entry" title={title}><div className="detail">
+    {timestamp&&<p className="beta-history-stamp">第 {entry.version} 次更新 · {timestamp}</p>}
+    {entry.reason&&<Text className="preserve-lines">原因：{entry.reason}</Text>}
     {person&&<Text>報名者：{String(person.nickname??'')} · 報名編號：{String(person.person_id??'未提供')}</Text>}
     <dl>{Object.keys(labels).filter(key=>(key in before||key in after)&&JSON.stringify(before[key])!==JSON.stringify(after[key])).map(key=><Fragment key={key}><dt>{labels[key]}</dt><dd className="preserve-lines">{displayField(before[key],key)} → {displayField(after[key],key)}</dd></Fragment>)}</dl>
     <People data={entry.before} label="變更前"/><People data={entry.after} label="變更後"/>
@@ -58,6 +70,12 @@ export function ActivityHistoryContent({id,viewer,beta=false}:{id:string;viewer:
     if(view==='settlement'&&typeof version==='number'&&Number.isSafeInteger(version)&&version>0)query.set('version',String(version));
     return base+'?'+query;
   }
-  return <Surface className="detail">{!beta&&<Heading level={2}>{query.data.pages[0]!.title}</Heading>}{query.data.pages.flatMap(page=>page.entries).map(entry=><Entry key={entry.id} entry={entry}
-    financeHref={beta?related('finance'):undefined} settlementHref={beta?related('settlement',entry.after.version):undefined} linkState={beta?betaChildState(location.state):undefined}/>)}{!query.data.pages[0]!.entries.length&&<EmptyNotice>尚無修改記錄；舊報名仍按原順序保留。</EmptyNotice>}{query.error&&<Failure error={query.error} retry={()=>void (query.isFetchNextPageError?query.fetchNextPage():query.refetch())}/>} {query.hasNextPage&&<Button variant="secondary" disabled={query.isFetching} onClick={()=>void query.fetchNextPage()}>載入更早記錄</Button>}</Surface>;
+  const entries=query.data.pages.flatMap(page=>page.entries);
+  return <Surface className={beta?'beta-history-days':'detail'}>
+    {beta?historyDays(entries).map(day=><section className="beta-history-day" key={day.rows[0]!.entry.id}>
+      <h3>{day.label}</h3>
+      <div className="sheet">{day.rows.map(row=><Entry key={row.entry.id} {...row} financeHref={related('finance')}
+        settlementHref={related('settlement',row.entry.after.version)} linkState={betaChildState(location.state)}/>)}</div>
+    </section>):<><Heading level={2}>{query.data.pages[0]!.title}</Heading>{entries.map(entry=><Entry key={entry.id} entry={entry}/>)}</>}
+    {!query.data.pages[0]!.entries.length&&<EmptyNotice>尚無修改記錄；舊報名仍按原順序保留。</EmptyNotice>}{query.error&&<Failure error={query.error} retry={()=>void (query.isFetchNextPageError?query.fetchNextPage():query.refetch())}/>} {query.hasNextPage&&<Button variant="secondary" disabled={query.isFetching} onClick={()=>void query.fetchNextPage()}>載入更早記錄</Button>}</Surface>;
 }

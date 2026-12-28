@@ -1,0 +1,17 @@
+.beta-app .beta-music-data{display:grid;gap:var(--beta-space-px-16);min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-music-data .row{flex-wrap:wrap;gap:var(--beta-space-px-12)}
+.beta-app .beta-music-data dl{display:grid;gap:var(--beta-space-px-12);margin:0}
+.beta-app .beta-music-data dl>div{display:grid;gap:var(--beta-space-px-4)}
+.beta-app .beta-music-data dt,.beta-app .beta-music-data-form p{color:var(--muted);font-size:var(--beta-font-px-13)}
+.beta-app .beta-music-data dd{margin:0;white-space:pre-wrap}
+.beta-app .beta-music-data-form{display:grid;gap:var(--beta-space-px-12);min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-music-data-form label{display:grid;gap:var(--beta-space-px-8)}
+.beta-app .beta-music-data-form input,.beta-app .beta-music-data-form textarea{width:100%;max-width:100%;min-width:0}
+.beta-app .beta-music-data-form .beta-consent{display:flex}
+.beta-app .beta-music-share{display:grid;gap:var(--beta-space-px-18);min-width:0}
+.beta-app .beta-music-share-options{display:grid;gap:var(--beta-space-px-12)}
+.beta-app .beta-music-share-preview{display:grid;gap:var(--beta-space-px-12);min-width:0}
+.beta-app .beta-music-share-preview img{display:block;max-width:100%;height:auto;width:100%;border-radius:16px}
+.beta-app .beta-music-share-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--beta-space-px-12)}
+.beta-app .beta-music-share-text{display:grid;gap:var(--beta-space-px-12);min-width:0}
+.beta-app .beta-music-share-text textarea{width:100%;min-width:0;max-width:100%;resize:vertical}

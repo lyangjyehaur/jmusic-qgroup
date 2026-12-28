@@ -1,4 +1,5 @@
-import type { Viewer } from '@qgroup/contracts';
+import { BetaActions } from './beta-compatible-workspace';
+import type { ActivityView, Viewer } from '@qgroup/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { ActivityRegistrationContent } from './activity-registration';
@@ -13,26 +14,37 @@ import { uiText } from './language';
 import './beta-history-roster.css';
 
 const modes=['manage','signup','attendance','conditions'] as const;
-export default function BetaActivityRoster({eventId,viewer}:{eventId:string;viewer:Viewer}){
+export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{eventId:string;viewer:Viewer;capabilities?:ActivityView['capabilities']}){
   const [search,setSearch]=useSearchParams(),location=useLocation(),client=useQueryClient();
   const mode=modes.find(value=>value===search.get('mode'))??'manage';
   const key=mode==='conditions'?'activity-conditions':mode==='attendance'?'activity-attendance':'activity-registration';
   const base='/activities/'+encodeURIComponent(eventId);
   const legacy=base+(mode==='manage'?'/registration':mode==='signup'?'/signup':mode==='conditions'?'/conditions':'/attendance')+(mode==='conditions'&&search.get('person')?'?'+new URLSearchParams({person:search.get('person')!}):'');
+  const manager=caps?.isOwner||caps?.myScopes.includes('roster');
+  const attendance=caps?.attendance.canAdd||caps?.attendance.canObserve||caps?.isOwner||caps?.myScopes.includes('attendance');
+  const party=mode==='signup'&&search.get('preset')==='party'&&viewer.authenticated;
+  const options=modes.filter(value=>value!=='attendance'||attendance||mode==='attendance');
+  const labels={manage:manager?uiText('管理報名'):uiText('修改報名'),signup:uiText('新增報名'),attendance:uiText('現場出席'),conditions:uiText('安排確認')};
   return <section className="beta-activity-roster" aria-label="名冊管理">
-    <div className="beta-playlist-header"><h2>名冊管理</h2><div className="beta-workspace-actions">
-      {viewer.authenticated&&<BetaButton variant="icon" aria-label="更新名冊" title="更新名冊" onClick={()=>void client.invalidateQueries({queryKey:['private',viewer.scope,key,eventId]})}><RefreshCw className="icon"/></BetaButton>}
-      <Link className="quiet" to={legacy}>{mode==='conditions'?'舊版安排確認':'舊版名冊操作'}</Link>
-    </div></div>
-    <BetaSegments label="名冊操作" options={[uiText('管理報名'),uiText('新增本人／同行'),uiText('現場出席'),uiText('安排確認')]} index={modes.indexOf(mode)} onSelect={index=>{
-      const next=new URLSearchParams(search);next.delete('person');next.delete('preset');next.delete('page');
-      if(modes[index]==='manage')next.delete('mode');else next.set('mode',modes[index]!);
-      setSearch(next,{state:betaChildState(location.state),preventScrollReset:true});
-    }}/>
+    {!party&&<div className="row beta-roster-tools">
+      {viewer.authenticated?<BetaSegments label="名冊操作" options={options.map(item=>labels[item])} index={options.indexOf(mode)} onSelect={index=>{
+        const next=new URLSearchParams(search);next.delete('person');next.delete('preset');next.delete('page');
+        if(options[index]==='manage')next.delete('mode');else next.set('mode',options[index]!);
+        setSearch(next,{state:betaChildState(location.state),preventScrollReset:true});
+      }}/>:<h2>{labels[mode]}</h2>}
+      <BetaActions label="其他名冊操作">
+        {viewer.authenticated&&<BetaButton variant="quiet" onClick={()=>void client.invalidateQueries({queryKey:['private',viewer.scope,key,eventId]})}><RefreshCw className="icon"/>更新名冊</BetaButton>}
+        <Link className="quiet" to={legacy}>{mode==='conditions'?'舊版安排確認':'舊版名冊操作'}</Link>
+        {viewer.authenticated&&<>
+          {manager&&<Link className="quiet" to={base+'/invitations'}>補報名邀請（舊版）</Link>}
+          <Link className="quiet" to={base+'/claims'}>代報認領（舊版）</Link>
+          {(caps?.isOwner||!!caps?.myScopes.length)&&<Link className="quiet" to={base+'/delegation'}>管理分工（舊版）</Link>}
+        </>}
+      </BetaActions>
+    </div>}
     {mode==='conditions'?<LegacyLocalGuard><ActivityConditionsContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} beta/></LegacyLocalGuard>:viewer.authenticated?<ActivityActionContext.Provider value={true}><LegacyLocalGuard>
       {mode==='attendance'?<ActivityAttendanceContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} beta/>:
-        <ActivityRegistrationContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} manage={mode==='manage'} stayOnComplete/>}
+        <ActivityRegistrationContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} manage={mode==='manage'} personal={!manager} stayOnComplete/>}
     </LegacyLocalGuard></ActivityActionContext.Provider>:<Link className="quiet" to={betaLoginLink(location.pathname+location.search+location.hash)}>登入管理本人或有權操作的報名</Link>}
-    {viewer.authenticated&&<div className="beta-roster-other-actions"><Link className="quiet" to={base+'/invitations'}>補報名邀請（舊版）</Link><Link className="quiet" to={base+'/claims'}>代報認領（舊版）</Link><Link className="quiet" to={base+'/delegation'}>管理分工（舊版）</Link></div>}
   </section>;
 }

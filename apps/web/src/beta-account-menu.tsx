@@ -2,7 +2,8 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { Link, useLocation } from './router';
 import { useQueryClient } from '@tanstack/react-query';
-import { LogOut, Music2, UserRound } from 'lucide-react';
+import { LogOut, Music2, UserRound, ArrowLeftRight } from 'lucide-react';
+import { uiVersionSwitch } from './ui-version-preference';
 import { useSession } from './shared';
 import { authHttp, useAccountChange } from './auth-session';
 import { announceAccountChange, clearDeviceDrafts } from './account-session';
@@ -14,7 +15,7 @@ import { betaLoginLink } from './beta-navigation';
 import { betaMe, betaMyMusic } from './beta-personal-navigation';
 import './beta-personal.css';
 
-export function BetaAccountMenu({ disabled = false }: { disabled?: boolean }) {
+export function BetaAccountMenu({ disabled = false, legacy }: { disabled?: boolean; legacy?: string }) {
   const session = useSession(), location = useLocation(), client = useQueryClient(), changed = useAccountChange();
   const container = useContext(BetaSurface), trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false), [confirm, setConfirm] = useState(false);
@@ -53,6 +54,9 @@ export function BetaAccountMenu({ disabled = false }: { disabled?: boolean }) {
           <div className="beta-account-name">{viewer.nickname}</div>
           <Menu.Item render={<Link to={betaMe} state={{ betaFrom: from === betaMe ? '/beta/activities' : from }}/> }><UserRound className="icon"/>我的</Menu.Item>
           <Menu.Item render={<Link to={betaMyMusic} state={{ betaFrom: from === betaMyMusic ? betaMe : from }}/> }><Music2 className="icon"/>我的成分</Menu.Item>
+          {legacy&&<Menu.Item render={<Link to={legacy} onClick={uiVersionSwitch('legacy')} onAuxClick={uiVersionSwitch('legacy')}/>}>
+            <ArrowLeftRight className="icon"/>切換至舊版
+          </Menu.Item>}
           <Menu.Separator className="beta-account-separator"/>
           <Menu.Item onClick={() => { setError(''); setConfirm(true); }}><LogOut className="icon"/>登出</Menu.Item>
         </Menu.Popup>

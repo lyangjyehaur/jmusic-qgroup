@@ -40,10 +40,12 @@ function DraftList({viewer}:{viewer:Member}){
 }
 
 export default function BetaDrafts(){
-  const {id}=useParams(),fromCreate=useLocation().state?.betaFrom===betaActivities+'/new';
+  const {id}=useParams(),from=useLocation().state?.betaFrom,fromCreate=from===betaActivities+'/new';
   return <BetaShell focusPage={!!id} legacy={id?'/activities/'+encodeURIComponent(id)+'/edit':'/me/activities/drafts'} actions={!id&&<Link className="btn" to={betaActivities+'/new'} state={{betaFrom:betaDrafts}}><Plus className="icon"/>發起活動</Link>}>
     {id?<div className="compose"><BetaBack to={betaDrafts} label="活動草稿">活動草稿</BetaBack><LegacyLocalGuard><BetaDraftEditor id={id}/></LegacyLocalGuard></div>:<>
-      <BetaBack to={fromCreate?betaActivities+'/new':betaActivities} label="活動草稿">{fromCreate?'返回發起活動':'活動列表'}</BetaBack><h1>活動草稿</h1>
+      <BetaBack to={fromCreate||from==='/beta/me'?from:betaActivities} label={null}>
+        {fromCreate?'返回發起活動':from==='/beta/me'?'我的':'活動列表'}
+      </BetaBack><h1>活動草稿</h1>
       <MemberAccess>{viewer=><DraftList key={viewer.scope} viewer={viewer}/>}</MemberAccess>
     </>}
   </BetaShell>;
