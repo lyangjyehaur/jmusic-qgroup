@@ -32,8 +32,8 @@
  .beta-app .beta-finance .beta-playlist-header{align-items:flex-start;flex-wrap:wrap}
  .beta-app .beta-finance :is(.detail,.plain-section){padding:var(--beta-space-px-16)}
  .beta-app .beta-dialog.beta-finance-editor-dialog{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:0 var(--beta-space-px-16);scroll-padding-block:72px 100px}
- .beta-app .beta-finance-editor-dialog>.row{position:sticky;top:0;z-index:var(--beta-layer-2);background:var(--surface);padding-block:calc(10px + var(--safe-area-top,0px)) 10px;border-bottom:1px solid var(--line)}
- .beta-app .beta-finance-editor-dialog .form-actions{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+ .beta-app .beta-finance-editor-dialog>.row{position:sticky;top:0;z-index:var(--beta-layer-2);background:var(--surface);padding-block:calc(var(--beta-space-px-10) + var(--safe-area-top,0)) var(--beta-space-px-10);border-bottom:1px solid var(--line)}
+ .beta-app .beta-finance-editor-dialog .form-actions{bottom:0;padding-bottom:calc(var(--beta-space-px-10) + env(safe-area-inset-bottom))}
  .beta-app :is(.beta-finance,.beta-finance-editor-dialog) .form-fields-paired,.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .activity-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--beta-space-px-12)}
 }
 .beta-app .beta-fee-header .segments button{min-height:38px;width:auto;flex:1}

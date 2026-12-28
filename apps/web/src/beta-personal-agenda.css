@@ -1,29 +1,29 @@
-.beta-app .beta-home>.top{margin-bottom:10px}
-.beta-app .beta-home .beta-personal-groups{gap:16px}
-.beta-app .beta-identity-name{min-width:0;flex:1;display:grid;gap:2px}
-.beta-app .beta-identity-name strong{font-size:20px}
-.beta-app .beta-identity-name .quiet{justify-self:start;margin:-4px -5px;min-height:34px;font-size:12px}
+.beta-app .beta-home>.top{margin-bottom:var(--beta-space-px-10)}
+.beta-app .beta-home .beta-personal-groups{gap:var(--beta-space-px-16)}
+.beta-app .beta-identity-name{min-width:0;flex:1;display:grid;gap:var(--beta-space-px-2)}
+.beta-app .beta-identity-name strong{font-size:var(--beta-font-px-20)}
+.beta-app .beta-identity-name .quiet{justify-self:start;margin:var(--beta-space-px-negative-4) var(--beta-space-px-negative-5);min-height:34px;font-size:var(--beta-font-px-12)}
 .beta-app .beta-identity-name .icon{width:13px}
-.beta-app .beta-personal-identity .beta-personal-inbox{padding-inline:10px;min-height:40px;background:var(--soft)}
-.beta-app .beta-personal-inbox b{border-radius:12px;background:var(--ink);color:var(--surface);padding:2px 6px;font-size:11px}
-.beta-app .beta-personal-groups .beta-agenda{padding-inline:16px;overflow-wrap:anywhere}
-.beta-app .beta-agenda a{display:flex;align-items:center;gap:8px;min-height:44px}
+.beta-app .beta-personal-identity .beta-personal-inbox{padding-inline:var(--beta-space-px-10);min-height:40px;background:var(--soft)}
+.beta-app .beta-personal-inbox b{border-radius:12px;background:var(--ink);color:var(--surface);padding:var(--beta-space-px-2) var(--beta-space-px-6);font-size:var(--beta-font-px-11)}
+.beta-app .beta-personal-groups .beta-agenda{padding-inline:var(--beta-space-px-16);overflow-wrap:anywhere}
+.beta-app .beta-agenda a{display:flex;align-items:center;gap:var(--beta-space-px-8);min-height:44px}
 .beta-app .beta-agenda a:hover{color:var(--active)}
 .beta-app .beta-agenda a>.icon:last-child{width:15px;color:var(--muted);margin-left:auto}
-.beta-app .beta-next-event{padding-block:15px}
-.beta-app .beta-next-copy{min-width:0;display:grid;gap:5px;font-size:13px}
-.beta-app .beta-next-copy small{display:flex;align-items:center;gap:9px;color:var(--active);font-size:13px;font-weight:600}
-.beta-app .beta-next-copy small span{font-weight:450;color:var(--muted);border-left:1px solid var(--edge);padding-left:9px}
-.beta-app .beta-next-copy strong{font-size:18px;line-height:1.35;letter-spacing:-.02em}
+.beta-app .beta-next-event{padding-block:var(--beta-space-px-15)}
+.beta-app .beta-next-copy{min-width:0;display:grid;gap:var(--beta-space-px-5);font-size:var(--beta-font-px-13)}
+.beta-app .beta-next-copy small{display:flex;align-items:center;gap:var(--beta-space-px-9);color:var(--active);font-size:var(--beta-font-px-13);font-weight:600}
+.beta-app .beta-next-copy small span{font-weight:450;color:var(--muted);border-left:1px solid var(--edge);padding-left:var(--beta-space-px-9)}
+.beta-app .beta-next-copy strong{font-size:var(--beta-font-px-18);line-height:1.35;letter-spacing:-.02em}
 .beta-app .beta-next-copy>span,.beta-app .beta-agenda p,.beta-app .beta-task-row small{color:var(--muted);line-height:1.45}
-.beta-app .beta-agenda p{font-size:13px;margin-block:12px}
+.beta-app .beta-agenda p{font-size:var(--beta-font-px-13);margin-block:var(--beta-space-px-12)}
 .beta-app .beta-my-tasks:not(:first-child){border-top:1px solid var(--line)}
-.beta-app .beta-task-heading{font-size:14px;font-weight:600}
+.beta-app .beta-task-heading{font-size:var(--beta-font-px-14);font-weight:600}
 .beta-app .beta-task-heading>.icon:first-child{color:var(--active)}
-.beta-app .beta-task-row{padding:6px 0 11px;font-size:14px}
-.beta-app .beta-task-row>span{min-width:0;flex:1;display:grid;gap:3px}
-.beta-app .beta-task-row small{font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.beta-app .beta-task-row{padding:var(--beta-space-px-6) 0 var(--beta-space-px-11);font-size:var(--beta-font-px-14)}
+.beta-app .beta-task-row>span{min-width:0;flex:1;display:grid;gap:var(--beta-space-px-3)}
+.beta-app .beta-task-row small{font-size:var(--beta-font-px-12);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .beta-app .beta-task-row strong{font-weight:550}
-.beta-app .beta-home .beta-my-activities{padding-block:4px}
-.beta-app .beta-home .beta-my-activities a{min-height:60px;gap:5px}
+.beta-app .beta-home .beta-my-activities{padding-block:var(--beta-space-px-4)}
+.beta-app .beta-home .beta-my-activities a{min-height:60px;gap:var(--beta-space-px-5)}
 .beta-app .beta-home .beta-my-activities .icon{width:19px;height:19px}

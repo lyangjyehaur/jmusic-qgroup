@@ -11,4 +11,4 @@
 .beta-app .beta-entry-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--beta-space-px-12)}
 .beta-app .beta-entry-form .beta-consent{display:flex}
 .beta-app .beta-entry-form .beta-select{width:100%}
-@media(max-width:368px){.beta-app .beta-entry-fields{grid-template-columns:minmax(0,1fr)}}
+@media(--app-beta-narrow){.beta-app .beta-entry-fields{grid-template-columns:minmax(0,1fr)}}

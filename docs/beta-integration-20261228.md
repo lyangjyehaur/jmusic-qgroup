@@ -26,7 +26,7 @@
 | 分支 | 核對結果與處理 |
 | --- | --- |
 | `codex/android-qq-header-draft` | 舊頁面草稿，落後 main 957 個提交；保持原稿，現行 QQ 修正已有後續發布 |
-| `codex/beta-live-monitor-20261220` | 舊直播分支，落後 main 354 個提交；其中介面整理須按现行直播實作另核對 |
+| `codex/beta-live-monitor-20261220` | 舊直播分支，落後 main 354 個提交；其中介面整理須按現行直播實作另核對 |
 | `codex/group-membership-access` | 舊群資格／觀測草稿，落後 main 429 個提交；現行正式觀測與授權維持 |
 | `codex/multi-group-isolation` | 歷史驗證、維護與容量紀錄，含部分已以等價 patch 整合的提交；當前工作樹另有未提交工作，保持原狀 |
 | `codex/multi-group-original-build` | 歷史固定版本驗證紀錄，保持原證據時間與版本 |

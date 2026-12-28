@@ -226,6 +226,6 @@
 .beta-app .beta-activity-more:hover,.beta-app .beta-action-list [aria-current=page]{color:var(--ink)}
 @media(--app-beta-mobile){
  .beta-app .beta-activity-nav{justify-content:space-between;gap:var(--beta-space-px-8)}
- .beta-app .beta-activity-nav .beta-workspace-tabs{gap:clamp(8px,4vw,20px)}
+ .beta-app .beta-activity-nav .beta-workspace-tabs{gap:clamp(var(--beta-space-px-8),4vw,var(--beta-space-px-20))}
  .beta-app .beta-activity-nav .beta-workspace-tabs button{min-width:44px;justify-content:center}
 }
