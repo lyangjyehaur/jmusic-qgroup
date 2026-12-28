@@ -33,17 +33,19 @@ function PastCompany({roster,all,toggle}:{roster:ReturnType<typeof useConnection
   </div>;
 }
 
-export function PersonalHistory({viewer,events,ready}:{viewer:Member;events:Entry[];ready:boolean}){
+export function PersonalHistory({viewer,events,ready,requested,total,retry}:{
+  viewer:Member;events:Entry[];ready:boolean;requested:number;total?:number;retry?:()=>void;
+}){
   const [params,setParams]=useSearchParams(),location=useLocation();
   const past=events.filter(event=>event.myRegistration==='confirmed'&&event.phase!=='cancelled'&&event.phase!=='draft'&&
     (event.estimatedOver||event.phase==='ended')&&activityListStatus(event)!=='unformed')
     .sort((a,b)=>Date.parse(b.startsAt)-Date.parse(a.startsAt));
-  const limit=Math.max(3,Math.min(past.length,Number(params.get('past'))||3));
+  const count=total??past.length,limit=Math.min(count,requested);
   const visible=past.slice(0,limit);
   const expanded=visible.find(e=>e.visibility==='public'&&e.id===params.get('company'));
   const roster=useConnectionRoster(viewer,expanded?.id??'');
   // The focused peer is absent until the fresh, authorized roster arrives.
-  useBetaListPosition(ready&&(!expanded||roster.isFetchedAfterMount||roster.isError),viewer.scope);
+  useBetaListPosition(ready&&(!expanded||roster.isFetchedAfterMount||roster.isError),viewer.scope,true);
   const all=params.get('peers')==='all';
   function change(key:string,value:string){
     const next=new URLSearchParams(params);
@@ -54,7 +56,7 @@ export function PersonalHistory({viewer,events,ready}:{viewer:Member;events:Entr
   }
   if(!past.length)return null;
   return <section className="sheet personal-history" aria-label="活動足跡">
-    <div className="row"><h2>活動足跡</h2><small>過往報名 · {past.length} 場</small></div>
+    <div className="row"><h2>活動足跡</h2><small>過往報名 · {count} 場</small></div>
     {visible.map(event=>{
       const open=params.get('company')===event.id;
       const date=activityDisplayTimeParts(event,'compact').date;
@@ -69,8 +71,9 @@ export function PersonalHistory({viewer,events,ready}:{viewer:Member;events:Entr
         {open&&event.visibility==='public'&&<PastCompany roster={roster} all={all} toggle={()=>change('peers',all?'':'all')}/>}
       </div>;
     })}
-    {past.length>3&&<BetaButton className="past-more" variant="quiet" onClick={()=>change('past',limit<past.length?String(limit+10):'')}>
-      {limit<past.length?'查看更多活動':'收起活動'}
+    {retry?<BetaButton className="past-more" variant="quiet" onClick={retry}>重新讀取過往報名</BetaButton>:
+      !ready?<p role="status">正在讀取過往報名…</p>:count>3&&<BetaButton className="past-more" variant="quiet" onClick={()=>change('past',limit<count?String(limit+10):'')}>
+      {limit<count?'查看更多活動':'收起活動'}
     </BetaButton>}
   </section>;
 }

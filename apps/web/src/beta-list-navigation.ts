@@ -8,7 +8,7 @@ export function hasBetaListPosition(scope:string,locationKey:string){
   return positions.has(scope+':'+locationKey);
 }
 
-export function useBetaListPosition(ready:boolean,scope:string){
+export function useBetaListPosition(ready:boolean,scope:string,waitForLink=false){
   const location=useLocation(),navigation=useNavigationType(),key=scope+':'+location.key;
   const returning=navigation==='POP'&&hasBetaListPosition(scope,location.key);
   useLayoutEffect(()=>{
@@ -21,6 +21,28 @@ export function useBetaListPosition(ready:boolean,scope:string){
       window.scrollTo(0,saved.y);
       (link??(saved.returnId?document.getElementById(saved.returnId):null))?.focus({preventScroll:true});
     }};
+    // On the personal page the roster must authorize shortcuts afresh.
+    // Stop waiting as soon as the user interacts or the saved link returns.
+    const root=waitForLink&&saved?.href&&document.querySelector('.beta-app main');
+    if(root&&saved?.href&&!matchingLinks(saved.href)[saved.index]){
+      const events=['pointerdown','keydown','wheel','touchstart'];
+      const stop=()=>{
+        observer.disconnect();
+        window.clearTimeout(timer);
+        for(const event of events)window.removeEventListener(event,stop,true);
+      };
+      const observer=new MutationObserver(()=>{
+        if(!matchingLinks(saved.href!)[saved.index])return;
+        stop();
+        const active=document.activeElement;
+        if(!active||active===document.body||active===root)restore();
+      });
+      const timer=window.setTimeout(stop,8000);
+      for(const event of events)window.addEventListener(event,stop,{capture:true,passive:true});
+      observer.observe(root,{childList:true,subtree:true});
+      window.scrollTo(0,saved.y);
+      return stop;
+    }
     restore();
     // A leave dialog may finish its focus cleanup after the destination mounts.
     let frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{
@@ -28,7 +50,7 @@ export function useBetaListPosition(ready:boolean,scope:string){
       if(active===document.body||active?.id==='main'||!active?.isConnected)restore();
     });});
     return ()=>cancelAnimationFrame(frame);
-  },[ready,key]);
+  },[ready,key,waitForLink]);
 
   // Cards can already be clicked while another section is loading. Capture
   // the departing link immediately, then wait for the list to restore it.

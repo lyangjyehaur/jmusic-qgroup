@@ -66,17 +66,36 @@ export function useAnimeConnections(viewer:Viewer,enabled=true){
   queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/anime/matches',{signal,query:{excludeRemoved:'1'}})});
 }
 
-export function MyEventSongs({viewer,id,title}:{viewer:Viewer;id:string;title:string}){
+// Both personal sections share the authorized roster and song query. Never
+// substitute a managed guest's answers for the member's own replies.
+export function usePersonalPlaylist(viewer:Viewer,id:string){
  const roster=useConnectionRoster(viewer,id);
- const self=roster.isSuccess&&roster.data.participants.find(p=>p.isMe&&p.status==='confirmed'&&!p.participationNeedsReview);
- const query=useEventSongs(viewer,id,!!self&&!!roster.data?.hasPlaylist);
- if(!roster.data?.hasPlaylist||!self||!query.isSuccess||!query.data.enabled)return null;
- const mine=query.data.songs.filter(s=>s.status==='selected'&&s.replies.some(r=>r.attendeeId===self.id&&r.wants));
- const selected=query.data.songs.filter(s=>s.status==='selected');
+ const person=roster.isSuccess?roster.data.participants.find(p=>p.isMe&&p.status==='confirmed'&&!p.participationNeedsReview&&!p.accessState):undefined;
+ const enabled=!!person&&!!roster.data?.hasPlaylist;
+ const query=useEventSongs(viewer,id,enabled);
+ const data=enabled&&query.isSuccess&&query.data.enabled?query.data:null;
+ const canReply=!!data?.people.some(p=>p.id===person?.id&&p.canReply);
+ const selected=data?.songs.filter(s=>s.status==='selected')??[];
+ const replies=selected.map(s=>s.replies.find(r=>r.attendeeId===person?.id));
+ const mine=selected.filter((_,i)=>replies[i]?.wants);
+ const known=replies.filter(r=>r?.level==='yes').length;
+ const unanswered=replies.filter(r=>!r||r.level==='unknown').length;
+ const canFill=canReply&&!data?.locked&&!data?.blocker&&unanswered>0;
+ return {person,selected,mine,known,unanswered,canFill,canReply};
+}
+
+export function MyEventSongs({viewer,id,title}:{viewer:Viewer;id:string;title:string}){
+ const {selected,mine,known,unanswered,canFill,canReply}=usePersonalPlaylist(viewer,id);
  if(!selected.length)return null;
+ const state={betaFrom:'/beta/me'},to=songLink(id);
  return <div className="duet-box my-duets">
-  <Link className="row duet-head" to={songLink(id)+(mine.length?'&mix=mine':'')} state={{betaFrom:'/beta/me'}}><b>{title}</b><small>{mine.length?'想唱 '+mine.length:'歌單 '+selected.length} 首 <ChevronRight className="icon"/></small></Link>
-  {mine.slice(0,2).map(s=><Link key={s.id} className="duet-track" to={songLink(id,{track:s.id})+'&mix=mine'} state={{betaFrom:'/beta/me'}}>
+  <Link className="row duet-head" to={to} state={state}><b>{title}</b><small>{selected.length} 首 <ChevronRight className="icon"/></small></Link>
+  {canReply&&<div className="home-song-links" role="group" aria-label={title+'的歌曲回覆'}>
+    {known>0&&<Link to={to+'&mix=known'} state={state}>會唱 {known}</Link>}
+    {mine.length>0&&<Link to={to+'&mix=mine'} state={state}>想唱 {mine.length}</Link>}
+    {canFill&&<Link className="pending-songs" to={to+'&mix=unanswered'} state={state}>待填 {unanswered}</Link>}
+  </div>}
+  {canReply&&mine.slice(0,2).map(s=><Link key={s.id} className="duet-track" to={songLink(id,{track:s.id})+'&mix=mine'} state={state}>
     <span className="duet-cover"/><span><b>{s.title}</b><small>{s.artist}</small></span><ChevronRight className="icon"/>
   </Link>)}
  </div>;

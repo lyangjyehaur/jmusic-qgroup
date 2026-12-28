@@ -134,3 +134,31 @@ test('compact playlist keeps search and filter when closing a singer card',async
   await button(page,'精簡歌曲列表').click();
   await expect(level(page,'第一首','會唱')).toHaveAttribute('aria-pressed','true');
 });
+
+test('personal home opens only my known songs and restores that shortcut after roster authorization',async({page,context})=>{
+  await login(context);await songs(context);
+  await page.setViewportSize({width:320,height:700});
+  await page.goto('/beta/activities/listen?view=songs');
+  await level(page,'第一首','會唱').click();
+  await expect(level(page,'第一首','會唱')).toHaveAttribute('aria-pressed','true');
+  // The single-group fixture does not project the group roster's playlist flag.
+  let permission=Promise.resolve();
+  await page.route('**/api/v2/activities/listen/roster*',async route=>{
+    await permission;
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),hasPlaylist:true}});
+  });
+  await page.goto('/beta/me');
+  const shortcut=page.locator('.home-song-links a[href*="mix=known"]');
+  await expect(shortcut).toHaveText('會唱 1');
+  await expect(page.locator('.home-song-links a[href*="mix=unanswered"]')).toHaveText('待填 2');
+  await shortcut.click();
+  await expect(button(page,'我會唱')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.beta-song-row')).toHaveCount(1);
+  let release!:()=>void;
+  permission=new Promise<void>(resolve=>{release=resolve;});
+  await button(page,'我的').click();
+  await expect(page.locator('.beta-next-event')).toBeVisible();
+  release();
+  await expect(shortcut).toBeFocused();
+});

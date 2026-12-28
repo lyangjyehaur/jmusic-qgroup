@@ -205,3 +205,27 @@ test('personal history separates past signups, hides cancellations, and loads co
   await company.click();await expect(company).toHaveAttribute('aria-expanded','false');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('personal home uses the next registration and only loads another history page on demand',async({page,context})=>{
+  await login(context);
+  const pages:number[]=[];
+  await page.route('**/api/v2/me/activities?*',async route=>{
+    const query=new URL(route.request().url()).searchParams;
+    expect(query.get('view')).toBe('home');
+    const n=Number(query.get('page'));pages.push(n);
+    const response=await route.fetch({url:origin+'/api/v2/activities?page=1'});
+    const data=await response.json(),event=data.events.find((item:{id:string})=>item.id==='listen');
+    const next={...event,myRegistration:'confirmed',archived:false,estimatedOver:false,phase:'scheduled',title:'下一場歌會'};
+    const events=Array.from({length:n===1?13:1},(_,i)=>({...next,id:'past-'+n+'-'+i,estimatedOver:true,phase:'ended',minimumParticipants:0}));
+    await route.fulfill({response,json:{...data,agenda:[next],events,page:n,total:14,hasMore:n===1}});
+  });
+  await page.goto('/beta/me');
+  await expect(page.locator('.beta-next-event')).toContainText('下一場歌會');
+  const history=page.getByRole('region',{name:'活動足跡'});
+  const more=history.getByRole('button',{name:'查看更多活動'});
+  await expect(history.getByRole('link')).toHaveCount(3);
+  await more.click();await expect(history.getByRole('link')).toHaveCount(13);
+  expect(pages).toEqual([1]);
+  await more.click();await expect(history.getByRole('link')).toHaveCount(14);
+  expect(pages).toEqual([1,2]);
+});

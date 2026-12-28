@@ -120,3 +120,6 @@
  .beta-app .song-layout button span{display:inline}
  .beta-app .song-layout button{width:auto}
 }
+@media(max-width:500px){
+ .beta-app .beta-playlist .beta-song-filters:has(button:nth-child(6)) button{padding-inline:4px}
+}

@@ -2,7 +2,7 @@ import type { ListedActivity } from '@qgroup/contracts';
 import type { z } from 'zod';
 import { wallDate } from './activity-schedule';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Inbox, ListChecks } from 'lucide-react';
+import { DoorOpen, ListMusic, ChevronRight, Inbox, ListChecks } from 'lucide-react';
 import { activityDisplayTimeParts } from './activity-summary';
 import type { useBetaActivityFeed } from './beta-activity-feed';
 import { betaFinanceTodo } from './beta-finance-navigation';
@@ -12,6 +12,9 @@ import { betaMe } from './beta-personal-navigation';
 import { betaRosterTodo } from './beta-roster-navigation';
 import { BetaButton } from './beta-ui';
 import { scopedHttp } from './http';
+import { homeTodos } from './beta-home-todos';
+import { usePersonalPlaylist } from './beta-event-connections';
+import { songLink } from './beta-duets';
 import { describeTodo } from './inbox-todo';
 import type { Member } from './member-access';
 import { Link } from './router';
@@ -34,13 +37,36 @@ function CalendarLeaf({event}:{event:z.infer<typeof ListedActivity>}){
   return <span aria-hidden="true" className="home-calendar"><small>{Number(day.slice(5,7))} 月</small><b>{Number(day.slice(8))}</b></span>;
 }
 
-export function PersonalAgenda({viewer,feed,next}:{viewer:Member;feed:ReturnType<typeof useBetaActivityFeed>;next?:z.infer<typeof ListedActivity>}){
+function AgendaLinks({viewer,event}:{viewer:Member;event:z.infer<typeof ListedActivity>}){
+  const id=event.id,base=betaActivities+'/'+encodeURIComponent(id);
+  const {person,selected,canFill}=usePersonalPlaylist(viewer,id);
+  const rooms=useQuery({queryKey:['private',viewer.scope,'room-overview',id],enabled:!!person,
+    retry:false,staleTime:30000,refetchInterval:60000,
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms/overview',{params:{id},signal})});
+  const plan=rooms.isSuccess&&person&&rooms.data.has_self?rooms.data:null;
+  const room=plan?.rooms.find(r=>r.id===plan.my_room_id&&r.people.some(p=>p.is_me&&p.id===person?.id&&!p.missing));
+  const fill=canFill&&participationStage(event)!=='live';
+  if(!plan?.rooms.length&&!selected.length)return null;
+  return <div className="home-next-links">
+    {!!plan?.rooms.length&&<Link to={base+'?view=rooms'} state={source}>
+      <DoorOpen className="icon" aria-hidden/><span>{room?(plan.kind==='plan'?'預分 · ':'包間 · ')+room.name:'查看分房'}</span>
+    </Link>}
+    {!!selected.length&&<Link to={songLink(id)+(fill?'&mix=unanswered':'')} state={source}>
+      <ListMusic className="icon" aria-hidden/>{fill?'填寫歌單':'查看歌單'}
+    </Link>}
+  </div>;
+}
+
+export function PersonalAgenda({viewer,feed,upcoming,ready}:{
+  viewer:Member;feed:ReturnType<typeof useBetaActivityFeed>;upcoming:z.infer<typeof ListedActivity>[];ready:boolean;
+}){
+  const next=upcoming[0];
   const tasks=useQuery({queryKey:['private',viewer.scope,'inbox-todos',null],retry:false,refetchInterval:30000,
     queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/me/todos',{query:{event:undefined},signal})});
   const time=next&&activityDisplayTimeParts(next,'compact');
   const stage=next&&participationStage(next);
   const rows=tasks.isSuccess?tasks.data.todos:[];
-  const pending=feed.isPending||(!feed.isError&&feed.hasNextPage);
+  const pending=!ready&&!feed.isError;
   if(!next&&!rows.length&&!pending&&!tasks.isPending&&!feed.error&&!tasks.error)return null;
   return <section className="sheet beta-agenda" aria-label="我的日程">
     {next&&time&&<Link className="beta-next-event" to={betaActivities+'/'+encodeURIComponent(next.id)} state={source}>
@@ -54,19 +80,22 @@ export function PersonalAgenda({viewer,feed,next}:{viewer:Member;feed:ReturnType
       </span>
       <ChevronRight className="icon" aria-hidden/>
     </Link>}
+    {next?.myRegistration==='confirmed'&&<AgendaLinks viewer={viewer} event={next}/>}
     {pending&&<p role="status">正在讀取近期活動…</p>}
-    {feed.error&&<BetaButton variant="quiet" onClick={()=>void (feed.isFetchNextPageError?feed.fetchNextPage():feed.refetch())}>重新讀取近期活動</BetaButton>}
+    {feed.error&&!(ready&&feed.isFetchNextPageError)&&<BetaButton variant="quiet" onClick={()=>void (feed.isFetchNextPageError?feed.fetchNextPage():feed.refetch())}>重新讀取近期活動</BetaButton>}
     {tasks.isPending&&<p role="status">正在核對待辦…</p>}
     {tasks.error&&<BetaButton variant="quiet" onClick={()=>void tasks.refetch()}>重新讀取待辦</BetaButton>}
     {rows.length>0&&<div className="beta-my-tasks">
       <Link to="/beta/inbox?tab=todo" state={source} className="beta-task-heading">
         <ListChecks className="icon" aria-hidden/>待辦 · {rows.length}<ChevronRight className="icon" aria-hidden/>
       </Link>
-      {rows.slice(0,2).map(todo=>{
+      {homeTodos(rows,upcoming).map(({first:todo,count})=>{
         const {label,to}=describeTodo(todo),destination=betaRosterTodo(todo)??betaFinanceTodo(todo)??to;
-        return <Link className="beta-task-row" key={todo.eventId+':'+todo.kind} to={destination} state={source}>
+        const grouped=count>1;
+        const href=grouped?'/beta/inbox?'+new URLSearchParams({event:todo.eventId,tab:'todo'}):destination;
+        return <Link className="beta-task-row" key={todo.eventId} to={href} state={source}>
           <span><strong>{label}</strong><small>{todo.title}</small></span>
-          {!destination.startsWith('/beta/')&&<small>舊版</small>}<ChevronRight className="icon" aria-hidden/>
+          {grouped?<small className="task-count">共 {count} 項</small>:!destination.startsWith('/beta/')&&<small>舊版</small>}<ChevronRight className="icon" aria-hidden/>
         </Link>;
       })}
     </div>}

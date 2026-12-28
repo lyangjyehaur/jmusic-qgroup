@@ -66,3 +66,17 @@
 @media(hover:hover){
  .beta-app .beta-home :is(.home-likes,.personal-history) a:hover{color:var(--active)}
 }
+
+.beta-app .home-next-links,.beta-app .home-song-links{display:flex;gap:7px;flex-wrap:wrap}
+.beta-app .home-next-links{padding-bottom:14px}
+.beta-app .home-next-links a,.beta-app .home-song-links a{display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:11px;font-weight:550;font-size:13px}
+.beta-app .home-next-links a{padding:7px 10px;flex:1 1 0;min-width:0;min-height:42px;gap:6px}
+.beta-app .home-next-links span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beta-app .home-next-links .icon{color:var(--active);width:16px;flex:none}
+.beta-app .beta-task-row .task-count{background:var(--soft);border-radius:8px;padding:4px 8px;flex:none}
+.beta-app .home-song-links a{min-height:36px;padding:4px 11px}
+.beta-app .home-song-links .pending-songs{color:var(--active);background:var(--green)}
+.beta-app .home-song-links:empty{display:none}
+@media(hover:hover){
+ .beta-app .home-next-links a:hover,.beta-app .home-song-links a:hover{background:var(--edge);color:var(--active)}
+}

@@ -1,5 +1,5 @@
 import { useGroupPage } from './group-page-context';
-import { Link, useLocation } from './router';
+import { Link, useLocation, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, CalendarPlus, ChevronRight, Disc3, FilePenLine, KeyRound, ListMusic, MonitorPlay, Palette, Pencil, QrCode, ShieldCheck, Smartphone, UserRound, Wallpaper } from 'lucide-react';
 import { useBetaActivityFeed,attending } from './beta-activity-feed';
@@ -79,10 +79,14 @@ function SongSummary({viewer}:{viewer:Member}){
 }
 
 function Home({viewer,nicknameLabel}:{viewer:Member;nicknameLabel:string}){
-  const feed=useBetaActivityFeed(viewer,1,'','all');
-  const events=feed.isSuccess&&!feed.hasNextPage?feed.data.pages.flatMap(p=>p.events):[];
-  const upcoming=events.filter(attending).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
-  const next=upcoming[0],musicEvents=upcoming.filter(event=>event.myRegistration==='confirmed').slice(0,3);
+  const [params]=useSearchParams();
+  const limit=Math.min(10000,Math.max(3,Number.parseInt(params.get('past')??'',10)||3));
+  const feed=useBetaActivityFeed(viewer,1,'','all',limit);
+  const first=feed.data?.pages[0];
+  const ready=!!first?.agenda||!!first&&!feed.hasNextPage;
+  const events=ready?feed.data!.pages.flatMap(p=>p.events):[];
+  const upcoming=(first?.agenda??events).filter(attending).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+  const musicEvents=upcoming.filter(event=>event.myRegistration==='confirmed').slice(0,3);
   const source={betaFrom:betaMe};
   return <div className="beta-personal-groups">
       <div className="beta-personal-identity">
@@ -93,12 +97,14 @@ function Home({viewer,nicknameLabel}:{viewer:Member;nicknameLabel:string}){
       </div>
       <div className="home-column">
       <div className="home-agenda">
-      <PersonalAgenda viewer={viewer} feed={feed} next={next}/>
+      <PersonalAgenda viewer={viewer} feed={feed} upcoming={upcoming} ready={ready}/>
       <nav className="sheet beta-my-activities" aria-label="活動">
         {activities.map(([text,to,Icon])=><Link key={to} to={to} state={{betaFrom:betaMe}}><Icon className="icon"/>{text}</Link>)}
       </nav>
       </div>
-      <PersonalHistory viewer={viewer} events={events} ready={feed.isError||feed.isSuccess&&!feed.hasNextPage}/>
+      <PersonalHistory viewer={viewer} events={events} requested={limit} total={first?.agenda?first.total:undefined}
+        ready={feed.isError||ready&&(!feed.hasNextPage||events.length>=limit)}
+        retry={ready&&feed.isFetchNextPageError?()=>void feed.fetchNextPage():undefined}/>
       </div>
       <div className="home-column">
       <div className="home-likes">

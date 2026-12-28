@@ -93,7 +93,7 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
   const [arranging,setArranging]=useState(false),[removing,setRemoving]=useState<Song|null>(null);
   const location=useLocation(),[params,setParams]=useSearchParams(),self=useWorkspaceSelf();
   const pair=params.get('pair'),expanded=params.get('track'),mix=params.get('mix');
-  const filter=pair?'pair':mix&&['together','mine','unanswered','nobody'].includes(mix)?mix:initialFilter;
+  const filter=pair?'pair':mix&&['together','mine','known','unanswered','nobody'].includes(mix)?mix:initialFilter;
   const [query,setQuery]=useState(()=>params.get('songq')??''),[searching,setSearching]=useState(()=>!!params.get('songq'));
   const duet=filter==='together'||filter==='pair';
   const compact=!arranging&&mode==='mine'&&(duet||params.get('density')==='compact'||
@@ -132,9 +132,9 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
   const matched=pair?duets(data,self,pair):filter==='together'?duets(data,person?.id):selected;
   const track=expanded&&data.enabled?selected.find(s=>s.id===expanded):undefined;
   const canAnswer=person&&(!pair||person.id===self);
-  const displayed=matched.map((song,index)=>({song,index})).filter(({song:s})=>(filter==='nobody'?s.counts.yes+s.counts.partial===0:filter==='mine'?!!replied(s)?.wants:filter==='unanswered'?(!replied(s)||replied(s)?.level==='unknown'):true)
+  const displayed=matched.map((song,index)=>({song,index})).filter(({song:s})=>(filter==='nobody'?s.counts.yes+s.counts.partial===0:filter==='known'?replied(s)?.level==='yes':filter==='mine'?!!replied(s)?.wants:filter==='unanswered'?(!replied(s)||replied(s)?.level==='unknown'):true)
     &&normalize(s.title+' '+s.artist+' '+s.version).includes(normalize(query)));
-  const filters:readonly (readonly [string,string])[]=[['all','全部'],...(person?[['together','一起唱'],['unanswered','待填'],['mine','想唱']] as const:[]),['nobody','沒人會唱']];
+  const filters:readonly (readonly [string,string])[]=[['all','全部'],...(person?[['together','一起唱'],['unanswered','待填'],['mine','想唱'],['known','會唱']] as const:[]),['nobody','沒人會唱']];
   useEffect(()=>{if(removing&&!data.songs.some(s=>s.id===removing.id)){removeTrigger.current=heading.current;setRemoving(null);}},[data.songs,removing]);
   function changeMode(value:string){
     if(value==='proposals'||activeMode==='proposals')setFilter('all');
@@ -187,7 +187,7 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
               {pair?<BetaButton variant="quiet" className="duet-chip" onClick={()=>setFilter('all')} aria-label="取消兩人篩選">
                 {partner&&<WorkspaceAvatar person={partner} size={24}/>}{partner?'和'+partner.name+'都會唱':'兩人都會唱'} · {matched.length} 首<X className="icon"/>
               </BetaButton>:<div className="beta-song-filters"  role="group" aria-label="篩選歌曲">
-                {filters.map(([value,text])=><BetaButton key={value} variant="plain" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{text}</BetaButton>)}
+                {filters.map(([value,text])=><BetaButton key={value} variant="plain" aria-label={value==='known'?'我會唱':undefined} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{text}</BetaButton>)}
               </div>}
               <div className="song-layout">
               {person&&!duet&&activeMode==='mine'&&<BetaButton variant="quiet" className="beta-song-stats-toggle" aria-label="精簡歌曲列表" aria-pressed={compact} title={compact?'逐首填寫':'精簡歌曲列表'} onClick={toggleLayout}>
