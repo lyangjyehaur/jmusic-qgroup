@@ -17,6 +17,7 @@ import { participationStage } from './beta-participation';
 import { useCompanionReturn } from './beta-companion-return';
 import { ArrowLeft } from 'lucide-react';
 import { FeeShortcut } from './beta-activity-fees';
+import { RepeatActivity } from './beta-repeat';
 import { ActivityNavigation } from './beta-activity-navigation';
 import { BetaWorkspaceLoader } from './beta-workspace-loader';
 import './beta-activity-workspace.css';
@@ -230,7 +231,7 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
   </div>;
   return <><Back label={activityCategoryLabel(event.category)}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
-    <ActivityNavigation view={view} manager={rosterManager}>
+    <ActivityNavigation view={view} manager={rosterManager} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
     {view==='overview'&&<div className="beta-detail">
       <div className="beta-info-column">
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
@@ -325,12 +326,27 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     window.addEventListener('keydown',shortcut);return ()=>window.removeEventListener('keydown',shortcut);
   });
   if(!viewer)return session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:null;
-  return <BetaShell legacyInMenu={list&&viewer.authenticated} focusPage={!list} legacy={id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):location.pathname.slice(5)} actions={list&&
+  const copyId=create?params.get('copyFrom'):null;
+  const from=betaPersonalReturn(location.state?.betaFrom,base);
+  const fromForm=from.split(/[?#]/)[0]===base+'/new';
+  const fromEvent=copyId&&from.split(/[?#]/)[0]===base+'/'+encodeURIComponent(copyId);
+  const drafts=from===betaDrafts;
+  const legacyCreate=copyId?'/activities/new?'+new URLSearchParams({copyFrom:copyId}):location.pathname.slice(5);
+  return <BetaShell legacyInMenu={list&&viewer.authenticated} focusPage={!list} legacy={id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):legacyCreate} actions={list&&
     <div className="flex beta-list-actions">
       {!group&&viewer.liveEnabled&&<ListLiveLink viewer={viewer}/>}
       <Link className="btn beta-create-link" aria-label="發起活動" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/><span>發起活動</span></Link>
     </div>}>
-      {create?<div className="compose"><BetaBack to={location.state?.betaFrom===betaDrafts?betaDrafts:base} label={location.state?.betaFrom===betaDrafts?'發起活動':<Link className="quiet" to={betaDrafts} state={{betaFrom:base+'/new'}}>活動草稿</Link>}>{location.state?.betaFrom===betaDrafts?'活動草稿':'活動列表'}</BetaBack><LegacyLocalGuard><PlanningCreate key={viewer.scope} viewer={viewer}>{bridge=><BetaCreate bridge={bridge}/>}</PlanningCreate></LegacyLocalGuard></div>:
+      {create?<div className="compose">
+        {copyId?<BetaBack to={fromEvent||fromForm?from:base} label={null}>{fromEvent?'返回活動':fromForm?'發起活動':'活動列表'}</BetaBack>:
+          <BetaBack to={drafts?betaDrafts:base} label={<div className="repeat-actions">
+            {viewer.authenticated&&!params.has('plan')&&<RepeatActivity viewer={viewer}/>}
+            {!drafts&&<Link className="quiet" to={betaDrafts} state={{betaFrom:base+'/new'}}>活動草稿</Link>}
+          </div>}>{drafts?'活動草稿':'活動列表'}</BetaBack>}
+        <LegacyLocalGuard><PlanningCreate key={viewer.scope+':'+(copyId??'')} viewer={viewer}>
+          {bridge=><BetaCreate bridge={bridge} copyId={copyId}/>}
+        </PlanningCreate></LegacyLocalGuard>
+      </div>:
         id?/^plan-[a-f0-9]{16}$/.test(id)?<PlanningDetail key={viewer.scope+id} viewer={viewer} id={id} formal={history=><Detail id={id} viewer={viewer} history={history}/>}/>:<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
           {location.state?.betaFrom==='/beta/me'&&<BetaBack to="/beta/me" label={null}>我的</BetaBack>}
           <div className="row heading activity-heading">

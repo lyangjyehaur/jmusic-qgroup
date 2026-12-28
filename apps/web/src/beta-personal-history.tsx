@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useBetaListPosition} from './beta-list-navigation';
 import {ChevronDown,ChevronRight,UsersRound} from 'lucide-react';
 import type {z} from 'zod';
 import {activityListStatus,type ListedActivity} from '@qgroup/contracts';
@@ -13,9 +13,7 @@ import {Link,useLocation,useSearchParams} from './router';
 type Entry=z.infer<typeof ListedActivity>;
 const source={betaFrom:betaMe};
 
-function PastCompany({viewer,id}:{viewer:Member;id:string}){
-  const roster=useConnectionRoster(viewer,id);
-  const [all,setAll]=useState(false);
+function PastCompany({roster,all,toggle}:{roster:ReturnType<typeof useConnectionRoster>;all:boolean;toggle:()=>void}){
   const location=useLocation();
   if(roster.isError)return <BetaButton variant="quiet" onClick={()=>void roster.refetch()}>重新讀取同場名單</BetaButton>;
   if(!roster.isSuccess||!roster.isFetchedAfterMount)return <p role="status">正在讀取同場名單…</p>;
@@ -29,28 +27,35 @@ function PastCompany({viewer,id}:{viewer:Member;id:string}){
       <Avatar name={p.name} url={p.avatarUrl} size={31}/><span><b>{p.name}</b><small>{p.connection!.shared.join(' · ')}</small></span>
       <ChevronRight className="icon" aria-hidden/>
     </Link>)}
-    {peers.length>4&&<BetaButton variant="quiet" aria-expanded={all} onClick={()=>setAll(!all)}>
+    {peers.length>4&&<BetaButton variant="quiet" aria-expanded={all} onClick={toggle}>
       {all?'收起同好':'全部 '+peers.length+' 位同好'}
     </BetaButton>}
   </div>;
 }
 
-export function PersonalHistory({viewer,events}:{viewer:Member;events:Entry[]}){
+export function PersonalHistory({viewer,events,ready}:{viewer:Member;events:Entry[];ready:boolean}){
   const [params,setParams]=useSearchParams(),location=useLocation();
   const past=events.filter(event=>event.myRegistration==='confirmed'&&event.phase!=='cancelled'&&event.phase!=='draft'&&
     (event.estimatedOver||event.phase==='ended')&&activityListStatus(event)!=='unformed')
     .sort((a,b)=>Date.parse(b.startsAt)-Date.parse(a.startsAt));
   const limit=Math.max(3,Math.min(past.length,Number(params.get('past'))||3));
+  const visible=past.slice(0,limit);
+  const expanded=visible.find(e=>e.visibility==='public'&&e.id===params.get('company'));
+  const roster=useConnectionRoster(viewer,expanded?.id??'');
+  // The focused peer is absent until the fresh, authorized roster arrives.
+  useBetaListPosition(ready&&(!expanded||roster.isFetchedAfterMount||roster.isError),viewer.scope);
+  const all=params.get('peers')==='all';
   function change(key:string,value:string){
     const next=new URLSearchParams(params);
     if(value)next.set(key,value);else next.delete(key);
     if(key==='past'&&!value)next.delete('company');
+    if(key==='company'||!next.has('company'))next.delete('peers');
     setParams(next,{replace:true,state:location.state,preventScrollReset:true});
   }
   if(!past.length)return null;
   return <section className="sheet personal-history" aria-label="活動足跡">
     <div className="row"><h2>活動足跡</h2><small>過往報名 · {past.length} 場</small></div>
-    {past.slice(0,limit).map(event=>{
+    {visible.map(event=>{
       const open=params.get('company')===event.id;
       const date=activityDisplayTimeParts(event,'compact').date;
       return <div key={event.id} className="past-entry">
@@ -61,7 +66,7 @@ export function PersonalHistory({viewer,events}:{viewer:Member;events:Entry[]}){
           {event.visibility==='public'&&<BetaButton variant="quiet" aria-expanded={open} aria-label={event.title+'的同場同好'}
             onClick={()=>change('company',open?'':event.id)}><UsersRound className="icon"/>同好<ChevronDown className="icon"/></BetaButton>}
         </div>
-        {open&&event.visibility==='public'&&<PastCompany key={event.id} viewer={viewer} id={event.id}/>}
+        {open&&event.visibility==='public'&&<PastCompany roster={roster} all={all} toggle={()=>change('peers',all?'':'all')}/>}
       </div>;
     })}
     {past.length>3&&<BetaButton className="past-more" variant="quiet" onClick={()=>change('past',limit<past.length?String(limit+10):'')}>

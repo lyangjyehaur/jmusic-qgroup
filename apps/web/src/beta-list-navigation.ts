@@ -27,15 +27,21 @@ export function useBetaListPosition(ready:boolean,scope:string){
       const active=document.activeElement;
       if(active===document.body||active?.id==='main'||!active?.isConnected)restore();
     });});
+    return ()=>cancelAnimationFrame(frame);
+  },[ready,key]);
+
+  // Cards can already be clicked while another section is loading. Capture
+  // the departing link immediately, then wait for the list to restore it.
+  useLayoutEffect(()=>{
     let target:{href:string;index:number;returnId?:string}|undefined;
     const capture=(event:Event)=>{const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a'):null;if(link?.closest('.beta-app'))target={returnId:link.dataset.returnFocus,href:link.href,index:matchingLinks(link.href).indexOf(link)};};
     document.addEventListener('click',capture,true);
     return ()=>{
-      cancelAnimationFrame(frame);document.removeEventListener('click',capture,true);
+      document.removeEventListener('click',capture,true);
       if(positions.size>40)positions.clear();
       const active=document.activeElement;
       positions.set(key,{returnId:target?.returnId,y:window.scrollY,href:target?.href??(active instanceof HTMLAnchorElement?active.href:undefined),index:target?.index??(active instanceof HTMLAnchorElement?matchingLinks(active.href).indexOf(active):0)});
     };
-  },[ready,key]);
+  },[key]);
   return returning;
 }

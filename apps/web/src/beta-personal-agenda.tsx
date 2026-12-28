@@ -63,10 +63,10 @@ export function PersonalAgenda({viewer,feed,next}:{viewer:Member;feed:ReturnType
         <ListChecks className="icon" aria-hidden/>待辦 · {rows.length}<ChevronRight className="icon" aria-hidden/>
       </Link>
       {rows.slice(0,2).map(todo=>{
-        const {label,to}=describeTodo(todo),destination=betaRosterTodo(todo)??betaFinanceTodo(todo);
-        return <Link className="beta-task-row" key={todo.eventId+':'+todo.kind} to={destination??to} state={source}>
+        const {label,to}=describeTodo(todo),destination=betaRosterTodo(todo)??betaFinanceTodo(todo)??to;
+        return <Link className="beta-task-row" key={todo.eventId+':'+todo.kind} to={destination} state={source}>
           <span><strong>{label}</strong><small>{todo.title}</small></span>
-          {!destination&&<small>舊版</small>}<ChevronRight className="icon" aria-hidden/>
+          {!destination.startsWith('/beta/')&&<small>舊版</small>}<ChevronRight className="icon" aria-hidden/>
         </Link>;
       })}
     </div>}

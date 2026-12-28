@@ -20,7 +20,6 @@ import { PersonalAgenda, PersonalInbox } from './beta-personal-agenda';
 import './beta-personal.css';
 import './beta-personal-agenda.css';
 import './beta-home.css';
-import { useBetaListPosition } from './beta-list-navigation';
 
 const activities = [
   ['已報名', betaActivities + '?tab=mine', CalendarCheck],
@@ -52,7 +51,6 @@ function Favorites({viewer}:{viewer:Extract<Viewer,{authenticated:true}>}) {
 export default function BetaPersonal() {
   const nicknameLabel=useGroupPage()?'本群稱呼':'站內稱呼';
   const session = useSession(), location = useLocation(), viewer = session.data;
-  useBetaListPosition(session.isSuccess, viewer?.scope ?? 'guest');
   const from = betaPersonalReturn(location.state?.betaFrom, betaActivities);
   return <BetaShell legacy="/me"><div className="beta-personal beta-home">
     <BetaBack to={from === betaMe ? betaActivities : from} label={<h1>我的</h1>}>返回</BetaBack>
@@ -100,7 +98,7 @@ function Home({viewer,nicknameLabel}:{viewer:Member;nicknameLabel:string}){
         {activities.map(([text,to,Icon])=><Link key={to} to={to} state={{betaFrom:betaMe}}><Icon className="icon"/>{text}</Link>)}
       </nav>
       </div>
-      <PersonalHistory viewer={viewer} events={events}/>
+      <PersonalHistory viewer={viewer} events={events} ready={feed.isError||feed.isSuccess&&!feed.hasNextPage}/>
       </div>
       <div className="home-column">
       <div className="home-likes">

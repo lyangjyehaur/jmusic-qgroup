@@ -392,3 +392,12 @@
 .beta-app .beta-registration-heading .success:not([data-status=confirmed]){color:var(--ink)}
 .beta-app .beta-registration-heading .success:not([data-status=confirmed]) .icon{color:var(--muted);background:var(--soft)}
 .beta-app .beta-registration-name{color:var(--muted);font-size:var(--beta-font-px-14);overflow-wrap:anywhere}
+
+.beta-app .top .repeat-actions{display:flex;align-items:center;gap:var(--beta-gap-6)}
+.beta-app .top .repeat-actions .quiet{margin:0;padding-inline:6px;font-size:var(--beta-font-13);min-height:44px;gap:4px}
+.beta-app .repeat-sources .row{padding-block:12px;gap:12px}
+.beta-app .repeat-sources .row+.row{border-top:1px solid var(--edge)}
+.beta-app .repeat-sources .row span{min-width:0;overflow-wrap:anywhere}
+.beta-app .repeat-sources .row small{display:block;color:var(--muted);margin-top:4px}
+.beta-app .repeat-sources .row:hover strong{color:var(--active)}
+.beta-app .repeat-sources .icon{flex:none;color:var(--muted)}

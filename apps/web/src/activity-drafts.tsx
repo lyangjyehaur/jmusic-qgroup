@@ -72,14 +72,14 @@ export function ActivityDraftPage(){
   const {id}=useParams(),[search]=useSearchParams(),copyId=search.get('copyFrom');
   return <div className="kimi page form-page"><PageHeader inlineActions title={id?'活動草稿':copyId?'再辦一次':'發起活動'} back={<Link to="/activities" className="back-link"><ArrowLeft size={18}/><span>所有活動</span></Link>} actions={<ActionLink to="/me/activities/drafts">活動草稿</ActionLink>}/><MemberAccess>{viewer=>id?<Loader key={viewer.scope+':'+id} viewer={viewer} id={id}/>:copyId?<CopyLoader key={viewer.scope+':copy:'+copyId} viewer={viewer} id={copyId}/>:<Editor key={viewer.scope+':new'} viewer={viewer} initial={null}/>}</MemberAccess></div>;
 }
-function CopyLoader({viewer,id}:{viewer:Member;id:string}){
+function CopyLoader({viewer,id,beta=false}:{viewer:Member;id:string;beta?:boolean}){
   const probe=useQuery({queryKey:['private',viewer.scope,'activity-copy-local',id],queryFn:async()=>{const saved=await openDraft(pageDraftKey(viewer,'qgroup:rebuild:activity-draft:v1:'+viewer.scope+':copy:'+id),viewer.scope);return saved.raw!==null;},refetchOnWindowFocus:false});
   const restorable=probe.data===true;
   const query=useQuery({queryKey:['private',viewer.scope,'activity-copy',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/copy-source', { params: { id } }),enabled:probe.isSuccess&&!probe.isFetching&&!restorable,refetchOnWindowFocus:false});
   if(probe.isPending||probe.isFetching)return <LoadingNotice>正在讀取本機原稿…</LoadingNotice>;
   if(probe.error)return <Failure error={probe.error} retry={()=>void probe.refetch()}/>;
-  if(restorable)return <Editor viewer={viewer} initial={null} copyId={id}/>;
-  return query.isPending?<LoadingNotice>正在讀取原活動安排…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<><WarningNotice announce>已帶入原安排；請填寫新日期並核對期限、費用及成團條件。</WarningNotice><Editor viewer={viewer} initial={null} copy={query.data}/></>;
+  if(restorable)return <Editor viewer={viewer} initial={null} copyId={id} beta={beta}/>;
+  return query.isPending?<LoadingNotice>正在讀取原活動安排…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>{!beta&&<WarningNotice announce>已帶入原安排；請填寫新日期並核對期限、費用及成團條件。</WarningNotice>}<Editor viewer={viewer} initial={null} copy={query.data} beta={beta}/></>;
 }
 export function ActivityArrangementPage(){
   const {id=''}=useParams(),[search]=useSearchParams(),field=arrangementShortcut(search.get('edit'));
@@ -114,7 +114,11 @@ function Comparison({saved,beta=false}:{saved:Saved;beta?:boolean}){
   const content=<dl className={beta?'beta-comparison':'draft-comparison'}><dt>活動名稱</dt><dd>{v.title}</dd><dt>活動類型</dt><dd>{categories.find(([key])=>key===v.category)?.[1]??v.category}</dd><dt>地點</dt><dd>{v.location}</dd><dt>開始時間</dt><dd>{localTime(v.startsAt,v.timezone)}</dd><dt>報名截止</dt><dd>{localTime(v.deadline,v.timezone)}</dd><dt>持續時間</dt><dd>{v.durationHours} 小時</dd><dt>人數上限／最低成團人數</dt><dd>{v.capacity||'不限'}／{v.minimumParticipants}</dd><dt>退出期限</dt><dd>{localTime(v.withdrawalDeadline,v.timezone)||'依報名截止時間'}</dd><dt>可見性</dt><dd>{v.visibility==='public'?'公開':'邀請可見'}</dd><dt>顯示時區</dt><dd>{v.timezone||'未指定'}</dd><dt>群同步</dt><dd>{v.botEnabled?'開啟':'關閉'}</dd><dt>費用規則</dt><dd>{v.feePolicy||'未填寫'}</dd><dt>活動說明</dt><dd>{v.description||'未填寫'}</dd></dl>;
   return beta?content:<Surface aria-label="目前已保存的活動安排"><h2>目前已保存的活動安排</h2>{content}</Surface>;
 }
-export function BetaCreate({bridge}:{bridge?:ComposeSwitch}){
+export function BetaCreate({bridge,copyId}:{bridge?:ComposeSwitch;copyId?:string|null}){
+  if(copyId){
+    if(copyId.length>80||/^\.{1,2}$|[\/\\]/.test(copyId))return <p role="alert">原活動連結無效。</p>;
+    return <MemberAccess>{viewer=><CopyLoader key={viewer.scope+':copy:'+copyId} viewer={viewer} id={copyId} beta/>}</MemberAccess>;
+  }
   return <MemberAccess>{viewer=><Editor key={viewer.scope} viewer={viewer} initial={null} beta bridge={bridge}/>}</MemberAccess>;
 }
 export function BetaDraftEditor({id}:{id:string}){
@@ -134,12 +138,14 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick,bri
   const formRef=useRef<HTMLFormElement>(null),focused=useRef<string|null>(null),comparisonTrigger=useRef<HTMLElement>(null);
   const storageKey='qgroup:rebuild:activity-draft:'+(published?'arrangements:v1:':'v1:')+viewer.scope+':'+(initial?.id??(copyId||copy?'copy:'+(copyId??copy!.id):'new'));
   const seed=():DraftValue=>{if(!copy)return original(initial);const form={...empty(),...copy.values,durationHours:String(copy.values.durationHours),capacity:String(copy.values.capacity),minimumParticipants:String(copy.values.minimumParticipants),timezone:copy.values.timezone??'',botEnabled:copy.values.visibility==='public',startsAt:'',eventDate:'',startTime:'',startDayOffset:'',deadline:''};return {...original(null),form};};
+  // A prefilled Beta form is not an edit until the member changes it.
+  const [repeatBaseline]=useState(()=>beta&&copy?JSON.stringify(seed().form):null);
   const [saved,setSaved]=useState(initial),[message,setMessage]=useOperationMessage(),[comparison,setComparison]=useState(false),[confirmRemove,setConfirmRemove]=useState(false),[confirmPublish,setConfirmPublish]=useState(false),[destination,setDestination]=useState(''),[completedId,setCompletedId]=useState('');
   const [quickCompleted,setQuickCompleted]=useState(false),quickFinishing=useRef(false);
   const [quickConflict,setQuickConflict]=useState(false);
   const transfer=useComposeTransfer('formal',bridge);
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed,parse:raw=>Draft.refine(value=>(!published||!value.pending||value.pending.kind==='save')&&value.id===(initial?.id??null)).parse(JSON.parse(raw)),
-    dirty:value=>!!value.reason||JSON.stringify(value.form)!==JSON.stringify(original(saved).form),pending:value=>!!value.pending,blocking:destination?false:transfer.blocks});
+    dirty:value=>!!value.reason||JSON.stringify(value.form)!==(repeatBaseline??JSON.stringify(original(saved).form)),pending:value=>!!value.pending,blocking:destination?false:transfer.blocks});
   const {value:draft,replace:setDraft,active,busy,setBusy,readError,persist,dirty}=record;
   const [lookedUp,setLookedUp]=useState<{scope:string;intent:string;id:string;epoch:number}|null>(null);
   const resolvedId=draft.legacySource?.resolvedId??(lookedUp&&lookedUp.scope===viewer.scope&&lookedUp.epoch===record.epoch&&lookedUp.intent===draft.clientIntent?lookedUp.id:undefined);
@@ -272,7 +278,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick,bri
     comparison={comparison} showRebase={comparison||quickConflict||draft.revision!==saved.revision||!!draft.legacySource?.reviewRequired||!saved.canEdit} preview={preview?.text??''} latestTime={(()=>{try{const v=saved.values;return schedulePreview(new Date(v.startsAt),new Date(Date.parse(v.startsAt)+v.durationHours*3600000),v.timezone).text;}catch{return saved.values.startsAt;}})()} message={message}/>;
   if(beta)return <>
     {bridge&&<ModePicker change={switchForm}/>}
-    <BetaComposer record={record} locked={locked} alreadyCreated={alreadyCreated} edit={edit}
+    <BetaComposer repeat={!!(copy||copyId)} record={record} locked={locked} alreadyCreated={alreadyCreated} edit={edit}
       saved={!!saved} published={published} dirty={dirty} owner={owner} onReasonChange={reason=>{record.change({...draft,reason});setMessage('');}}
       notes={saved?f.description:creationNotes(f)} limit={limitText} eventDate={eventDate} startTime={startTime}
       preview={preview} countdown={countdown}

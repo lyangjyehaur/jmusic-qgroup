@@ -32,6 +32,7 @@ type ComposerProps = {
   toggleAdvanced: ()=>void;
   followEnd: ()=>void;
   submit: (kind:'save'|'publish')=>Promise<void>;
+  repeat?: boolean;
   saved?: boolean;
   published?: boolean;
   dirty?: boolean;
@@ -99,7 +100,7 @@ export function BetaComposer(props:ComposerProps){
           {legacySource.notes.map((note,i)=><p key={i}>{note.field}：{note.original||'未填'}。{note.message}。請在對應欄位補齊。</p>)}
         </div>}
         <div className="beta-detail compose-grid">
-          <ComposeFields locked={locked} heading={props.published?'編輯活動':props.saved?'編輯草稿':'發起活動'}
+          <ComposeFields locked={locked} heading={props.published?'編輯活動':props.saved?'編輯草稿':props.repeat?'再辦一次':'發起活動'}
             title={f.title} category={f.category} location={f.location} notes={props.notes} notesMax={8000}
             onCategory={category=>edit({category})} onTitle={title=>edit({title:limit(title,60)})}
             onLocation={location=>edit({location:limit(location,120)})}
@@ -109,13 +110,13 @@ export function BetaComposer(props:ComposerProps){
                   disabled={locked} onChange={eventDate=>edit({eventDate,startTime})}/>
               </div>
               <div className="schedule-row"><span><Clock3 className="icon"/>開始時間</span>
-                <BetaDateField label="開始時間" kind="time" value={startTime} zone={f.timezone}
+                <BetaDateField label="開始時間" kind="time" value={startTime} placeholder="請選擇" zone={f.timezone}
                   disabled={locked} sessionDate={eventDate} dayOffset={f.startDayOffset??'0'}
                   onChange={(startTime,startDayOffset)=>edit({startTime,eventDate,startDayOffset})}/>
               </div>
               <DurationField value={f.durationHours} locked={locked} onChange={durationHours=>edit({durationHours})}/>
               <div className="compose-summary" aria-live="polite">
-                {preview?<><p>{preview.requiresConfirmation?preview.text:preview.range}</p><p>{props.countdown}</p></>:<p>{f.startDayOffset===''?'請在開始時間選擇凌晨屬於哪一晚。':'請填寫有效的活動日期、時間與時長。'}</p>}
+                {preview?<><p>{preview.requiresConfirmation?preview.text:preview.range}</p><p>{props.countdown}</p></>:props.repeat&&(!eventDate||!startTime)?<p>請選擇新的日期和時間，並核對費用與成團條件。</p>:<p>{f.startDayOffset===''?'請在開始時間選擇凌晨屬於哪一晚。':'請填寫有效的活動日期、時間與時長。'}</p>}
               </div>
           </ComposeFields>
           <ComposeSettings>
