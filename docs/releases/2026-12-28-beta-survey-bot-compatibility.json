@@ -25,5 +25,6 @@
     "retainedBotCases": 52,
     "rollbackReadCases": 3
   },
-  "notes": "Schema 22 and every existing SQL object are preserved. Only the reviewed opt-in survey tables, index and privacy triggers are installed. The fixed retained bot produces equivalent replies before and after normal event publication; its process, settings and outbox stay unchanged. Account closure, replay, full backup/recovery and fixed API rollback were verified in isolation."
+  "notes": "Schema 22 and every existing SQL object are preserved. Only the reviewed opt-in survey tables, index and privacy triggers are installed. The fixed retained bot produces equivalent replies before and after normal event publication; its process, settings and outbox stay unchanged. Account closure, replay and full backup/recovery were verified in isolation. Three old-API read comparisons cover survey formats only. After activation the supported complete recovery baseline is the reviewed API commit; older API versions are not approved for account/privacy operations with survey data.",
+  "supportedRecoveryAPICommit": "9813503ccf572b5dbe7e690009f7a69bd6d5f44f"
 }
