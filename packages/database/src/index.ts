@@ -150,3 +150,4 @@ export {originalOutboxIdentitySQL} from './group-original-outbox-schema';
 export { migrateGroupIsolation, GroupMigrationInput } from './group-migration';
 export { GROUP_SCHEMA_VERSION } from './group-schema';
 export {openRuntimeStorage,RuntimeStorageSchemaError,type RuntimeStorage} from './runtime-storage';
+export * from './activity-plans';

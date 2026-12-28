@@ -2,7 +2,7 @@ import {afterEach,expect,it} from 'vitest';
 import Database from 'better-sqlite3';
 import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,requirePublicActivityGroup,type DB} from '@qgroup/database';
 import {fixture} from '../testsupport/fixture';
-import {listActivities,listMyActivities} from './repositories';
+import {listActivities,listMyActivities,personalHomePage} from './repositories';
 import {listGroupActivities,listMyGroupActivities} from './group-activities-repository';
 import {createApp} from './app';
 import {createGroupRehearsalApp} from '../testsupport/group-app';
@@ -51,6 +51,19 @@ it('preserves the complete original list and personal-list registration projecti
  const member=requireGroupMember(candidate,groupId,'alice');
  expect(listGroupActivities(candidate,member,1,'upcoming',time)).toEqual(expected);
  expect(listMyGroupActivities(candidate,member,1,time)).toEqual(personal);
+ const home=listMyActivities(source,'alice',1,time,{view:'home'});
+ expect(listMyGroupActivities(candidate,member,1,time,{view:'home'})).toEqual(home);
+ const own=personal.events.find(event=>event.myRegistration==='confirmed');
+ if(own?.myRegistration!=='confirmed')throw Error('Missing confirmed fixture');
+ const slot=(n:number)=>({...own,id:String(n),startsAt:new Date(time.getTime()+n*3600000).toISOString()});
+ const registrations=[slot(5),slot(3),{...slot(1),myRegistration:'waiting' as const,myWaitingPosition:2},slot(2),slot(4),
+   ...Array.from({length:14},(_,i)=>({...slot(-1-i),estimatedOver:true,phase:'ended' as const,minimumParticipants:0}))];
+ const first=personalHomePage(registrations,1),last=personalHomePage(registrations,2);
+ expect(first.agenda.map(e=>e.id)).toEqual(['1','2','3','4']);
+ expect(first.events).toHaveLength(13);
+ expect(first).toMatchObject({total:14,hasMore:true});
+ expect(last).toMatchObject({events:[{id:'-14'}],total:14,hasMore:false});
+ expect(home).toMatchObject({agenda:expect.arrayContaining([expect.objectContaining({id:'karaoke',myRegistration:'confirmed'})])});
  expect(listGroupActivities(candidate,requirePublicActivityGroup(candidate,groupId),1,'upcoming',time)).toEqual(anonymous);
  expect(listGroupActivities(candidate,member,1,'upcoming',time).events.find(e=>e.id==='karaoke'))
    .toMatchObject({myRegistration:'confirmed',myWaitingPosition:null,myConfirmationState:'accepted'});

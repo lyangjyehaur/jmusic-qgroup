@@ -78,3 +78,4 @@ export * from './onboarding';
 export * from './groups';
 export * from './group-legacy-recovery';
 export * from './live';
+export * from './activity-plans';

@@ -96,7 +96,13 @@ test('personal agenda limits previews, links all tasks and returns to the same c
   await page.goto('/beta/me');
   const all=page.locator('.beta-task-heading');
   await expect(all).toContainText('待辦 · 6');
-  await expect(page.locator('.beta-task-row')).toHaveCount(2);
+  const group=page.locator('.beta-task-row');
+  await expect(group).toHaveCount(1);
+  await expect(group).toHaveAttribute('href','/beta/inbox?event=listen&tab=todo');
+  await group.click();
+  await expect(tasks(page).getByRole('listitem')).toHaveCount(6);
+  await page.getByRole('button',{name:'返回',exact:true}).click();
+  await expect(group).toBeFocused();
   await expect(page.locator('.beta-personal-inbox b')).toHaveText('99+');
   await all.click();await expect(page).toHaveURL('/beta/inbox?tab=todo');
   await expect(tasks(page).getByRole('listitem')).toHaveCount(6);

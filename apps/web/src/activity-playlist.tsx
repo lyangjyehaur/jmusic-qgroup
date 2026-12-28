@@ -10,6 +10,7 @@ import { Dialog, PopupMenu, RadioGroup, Tabs } from './beta-compatible-workspace
 import { Button, Field, Select } from './beta-compatible-controls';
 import { useContext } from 'react';
 import { BetaSurface } from './beta-dialog';
+import { useWorkspaceSelf } from './beta-workspace-loader';
 import { BetaPlaylistView } from './beta-playlist-view';
 import { betaLoginLink } from './beta-navigation';
 import { z } from 'zod';
@@ -53,7 +54,8 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
   const [mode,setMode]=useState('mine'),[editorMode,setEditorMode]=useState('search'),[settingsOpen,setSettingsOpen]=useState(false),[copyOpen,setCopyOpen]=useState(false),[showImport,setShowImport]=useState(false),[expanded,setExpanded]=useState<string|null>(null);
   // Beta restores draft data without opening a dialog when its playlist tab mounts.
   useEffect(()=>{if(!beta&&!record.loading&&record.value.import)setShowImport(true);},[beta,record.loading,record.epoch]);
-  const own=data.people.filter(p=>p.canReply),person=own.find(p=>p.id===personId)??own[0];
+  const seat=useWorkspaceSelf();
+  const own=data.people.filter(p=>p.canReply),person=own.find(p=>p.id===(personId||seat))??own[0];
   const selected=data.songs.filter(s=>s.status==='selected'),proposed=data.songs.filter(s=>s.status==='proposed');
   const blocked=!!data.blocker||data.locked||!data.enabled;
   const search=useQuery({queryKey:['private',viewer.scope,'song-search',data.id,searched],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/playlist/search',{params:{id:data.id},query:{term:searched}}),enabled:!!searched,staleTime:3600000});

@@ -98,10 +98,10 @@ function Todos({todos,preview,from,showAll}:{todos:Inbox['todos'];preview:boolea
     {todos.isPending?<LoadingNotice>正在核對待辦…</LoadingNotice>:
       todos.error?<Failure error={todos.error} retry={()=>void todos.refetch()}/>:
       rows.length?<ul className="sheet personal-list">{(compact?rows.slice(0,3):rows).map(todo=>{
-        const {to,label}=describeTodo(todo);
+        const {to,label}=describeTodo(todo),destination=betaRosterTodo(todo)??betaFinanceTodo(todo)??to;
         return <li key={todo.eventId+':'+todo.kind}>
-          <Link className="personal-row" to={betaRosterTodo(todo)??betaFinanceTodo(todo)??to} state={{betaFrom:from}}>
-            <span className="personal-copy"><strong>{label}</strong><small>{todo.title}</small></span>
+          <Link className="personal-row" to={destination} state={{betaFrom:from}}>
+            <span className="personal-copy"><strong>{label}</strong><small>{todo.title}{!destination.startsWith('/beta/')&&' · 舊版'}</small></span>
             <ChevronRight className="icon" aria-hidden="true"/>
           </Link>
         </li>;

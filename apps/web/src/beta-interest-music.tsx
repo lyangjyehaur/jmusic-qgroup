@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Disc3 } from 'lucide-react';
 import { Link, useLocation } from './router';
+import { InterestConnections } from './beta-interest-connections';
 import { BetaShell } from './beta-shell';
 import { betaMyMusic } from './beta-personal-navigation';
 import { DiscoveryRow, InterestList } from './beta-discovery';
@@ -39,6 +40,7 @@ export default function BetaInterestMusic() {
   const catalog=useQuery(useMusicCatalogQuery(true));
   return <BetaShell legacy="/music" categoryAction={<Link className="quiet" to={betaMyMusic}
     state={{betaFrom:location.pathname+location.search+location.hash}}><Disc3 className="icon"/>我的成分</Link>}>
+    {session.data?.authenticated&&!location.search&&<InterestConnections viewer={session.data} topic="music"/>}
     {catalog.isPending?<LoadingNotice>正在讀取音樂詞條…</LoadingNotice>:
       catalog.error?<Failure error={catalog.error} retry={()=>void catalog.refetch()}/>:
       <Catalog entries={catalog.data.entries} scope={session.data?.scope??'guest'}/>}

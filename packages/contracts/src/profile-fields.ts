@@ -20,4 +20,6 @@ export const GroupMusicOperationResult = z.union([
   z.object({state:z.literal('not_found')}).strict(),
 ]);
 export const LookupMusicProfile = z.object({ query: z.string().trim().min(1).max(80) }).strict();
-export const MemberMusicProfile = z.object({ id: z.string(), name: z.string(), avatarUrl: z.string().optional(), contactQQ: z.string(), contactSource: z.enum(['legacy','self_reported','']), gender: z.string(), note: z.string(), selections: z.array(Selection.extend({ name: z.string(), kind: z.enum(['main','sub']) })) });
+export const MemberMusicProfile = z.object({
+  sharedActivities:z.array(z.object({id:z.string(),title:z.string(),timezone:z.string().nullable(),startsAt:z.string(),past:z.boolean(),attendeeId:z.string()})).optional(),
+  id: z.string(), name: z.string(), avatarUrl: z.string().optional(), contactQQ: z.string(), contactSource: z.enum(['legacy','self_reported','']), gender: z.string(), note: z.string(), selections: z.array(Selection.extend({ name: z.string(), kind: z.enum(['main','sub']) })) });

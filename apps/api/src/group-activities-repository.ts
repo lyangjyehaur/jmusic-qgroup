@@ -3,7 +3,7 @@ import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/databa
 import { activityListStatus, type ActivityView } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import type { EventRow } from './activity-arrangements';
-import { serializeEvent } from './repositories';
+import { personalHomePage, serializeEvent } from './repositories';
 import { hash } from './security';
 import { projectJournal, type JournalEntry } from './finance-projection';
 
@@ -70,7 +70,7 @@ export function getGroupActivity(db: DB, context: GroupContext, id: string, now:
   return withGroupTransaction(db, context, () => serializeEvent(requireGroupActivityAccess(db, context, id), now));
 }
 
-type ListFilters = { q?: string; status?: string };
+type ListFilters = { q?: string; status?: string; view?: 'home' };
 const historical = (event: ActivityView) => event.archived || event.estimatedOver || ['ended', 'cancelled'].includes(event.phase);
 function matches(event: ActivityView, filters: ListFilters) {
   const q = (filters.q ?? '').trim().toLocaleLowerCase();
@@ -143,6 +143,7 @@ export function listMyGroupActivities(db: DB, context: GroupContext, page: numbe
   return withGroupTransaction(db, context, () => {
     const events = myRows(db, context).map(row => ({ ...serializeEvent(row, now), isOrganizer: row.owner_id === context.actorId }))
       .filter(event => matches(event, filters)), start = (page - 1) * 20;
+    if(filters.view==='home')return personalHomePage(events.map(event=>({...event,...ownRegistration(db,context,event.id)})),page);
     return { events: events.slice(start, start + 20).map(event => ({ ...event, ...ownRegistration(db, context, event.id) })),
       page, hasMore: events.length > start + 20, total: events.length, summary: summary(db, context, now) };
   });

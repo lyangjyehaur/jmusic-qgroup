@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MonitorPlay } from 'lucide-react';
 import { Link,useLocation } from './router';
+import { InterestConnections } from './beta-interest-connections';
 import { BetaShell } from './beta-shell';
 import { DiscoveryRow, InterestList } from './beta-discovery';
 import { Failure, LoadingNotice, useSession } from './shared';
@@ -42,6 +43,7 @@ export default function BetaInterestAnime() {
   return <BetaShell legacy="/anime" categoryAction={<Link className="quiet" to={betaMyAnime}
     state={{betaFrom:location.pathname+location.search+location.hash}}>
     <MonitorPlay className="icon"/>我的番劇</Link>}>
+    {session.data?.authenticated&&!location.search&&<InterestConnections viewer={session.data} topic="anime"/>}
     {session.isPending?<LoadingNotice>正在確認帳號…</LoadingNotice>:
       session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:<Catalog viewer={session.data}/>}
   </BetaShell>;

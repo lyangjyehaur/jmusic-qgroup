@@ -32,4 +32,6 @@ export const ListedActivity = Activity.extend({
   myWaitingPosition: z.number().int().positive().nullable().optional(),
   myConfirmationState: z.string().nullable().optional(),
 });
-export const ActivityList = z.object({ events: z.array(ListedActivity), page: z.number().int(), hasMore: z.boolean(), total: z.number().int().nonnegative().optional(), summary: z.object({ upcoming: z.number().int().nonnegative(), mine: z.number().int().nonnegative().nullable() }).optional() });
+// Only the opt-in personal home view includes an agenda. Its events and
+// total count past registrations, paged independently of upcoming activities.
+export const ActivityList = z.object({ agenda:z.array(ListedActivity).max(4).optional(), events: z.array(ListedActivity), page: z.number().int(), hasMore: z.boolean(), total: z.number().int().nonnegative().optional(), summary: z.object({ upcoming: z.number().int().nonnegative(), mine: z.number().int().nonnegative().nullable() }).optional() });

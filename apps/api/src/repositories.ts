@@ -31,7 +31,7 @@ export function serializeEvent(row: EventRow, now: Date): ActivityView {
     confirmed: row.confirmed, waiting: row.waiting, tentative: row.tentative,
     feePolicy:row.fee_policy,withdrawalDeadline:row.withdrawal_deadline,conditionsVersion:row.conditions_version,changeSummary:row.change_summary,visibility:row.visibility };
 }
-type ListFilters = { q?: string; status?: string };
+type ListFilters = { q?: string; status?: string; view?: 'home' };
 function matchesListFilters(event: ActivityView, filters: ListFilters) {
   const q = (filters.q ?? '').trim().toLocaleLowerCase();
   return (!q || (event.title + ' ' + event.location + ' ' + event.category).toLocaleLowerCase().includes(q)) &&
@@ -64,8 +64,26 @@ export function listActivities(db: DB, page: number, period: 'upcoming' | 'histo
   const events=rows.map(row=>serializeEvent(row,now)).filter(event=>isHistoricalActivity(event)===(period==='history')&&matchesListFilters(event,filters)),start=(page-1)*20;
   return { events:events.slice(start,start+20).map(event=>({...event,...ownRegistration(db,event.id,userId)})), page, hasMore:events.length>start+20,total:events.length,summary:listSummary(db,userId,now) };
 }
+/** Callers have already applied visibility, membership and the viewer's
+ * own registration in the same read transaction. Never count a managed guest. */
+export function personalHomePage<T extends ActivityView & ReturnType<typeof ownRegistration>>(events:T[],page:number){
+  const current:T[]=[],history:T[]=[];
+  for(const event of events){
+    if(!event.myRegistration||event.phase==='draft'||event.phase==='cancelled')continue;
+    if(!isHistoricalActivity(event))current.push(event);
+    else if(event.myRegistration==='confirmed'&&(event.estimatedOver||event.phase==='ended')&&activityListStatus(event)!=='unformed')history.push(event);
+  }
+  current.sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+  history.sort((a,b)=>Date.parse(b.startsAt)-Date.parse(a.startsAt));
+  // A nearer waitlist entry must not displace any of the three song lists.
+  const agenda=current.filter(e=>e.myRegistration==='confirmed').slice(0,3);
+  if(current[0]&&current[0]!==agenda[0])agenda.unshift(current[0]);
+  const start=(page-1)*13;
+  return {agenda,events:history.slice(start,start+13),total:history.length,page,hasMore:start+13<history.length};
+}
 export function listMyActivities(db:DB,userId:string,page:number,now:Date,filters:ListFilters={}){
   const events=myActivityRows(db,userId).map(row=>({...serializeEvent(row,now),isOrganizer:row.owner_id===userId})).filter(event=>matchesListFilters(event,filters)),start=(page-1)*20;
+  if(filters.view==='home')return personalHomePage(events.map(event=>({...event,...ownRegistration(db,event.id,userId)})),page);
   return {events:events.slice(start,start+20).map(event=>({...event,...ownRegistration(db,event.id,userId)})),page,hasMore:events.length>start+20,total:events.length,summary:listSummary(db,userId,now)};
 }
 export function getActivity(db: DB, id: string, now: Date, viewerId: string | null = null) {

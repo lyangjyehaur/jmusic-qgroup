@@ -91,3 +91,74 @@ test('a long room name switches to a selector without losing a direct assignment
   await name.fill('一房');await expect(row.getByRole('button',{name:'待分配'})).toHaveAttribute('aria-pressed','true');
   expect(await page.getByRole('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
 });
+
+test('a song reply stays open after leaving the filter, and returns from an attendee',async({page,context})=>{
+  await login(context);await songs(context);await page.setViewportSize({width:320,height:740});
+  await page.goto('/beta/activities/listen?view=songs');
+  await button(page,'想唱 第一首').click();
+  await expect(button(page,'想唱 第一首')).toHaveAttribute('aria-pressed','true');
+  await button(page,'想唱').click();
+  await button(page,'第一首').click();
+  const dialog=page.getByRole('dialog',{name:'第一首',exact:true});
+  await dialog.getByRole('button',{name:'會唱',exact:true}).click();
+  await expect(dialog.getByRole('button',{name:'會唱',exact:true})).toHaveAttribute('aria-pressed','true');
+  await dialog.getByRole('button',{name:'已標記想唱'}).click();
+  await expect(dialog.getByRole('button',{name:'想唱',exact:true})).toHaveAttribute('aria-pressed','false');
+  await dialog.getByRole('link',{name:'小青',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'音樂成分'})).toBeVisible();
+  await page.goBack();await expect(dialog).toBeVisible();
+  await button(page,'完成').click();
+  await expect(page.locator('.beta-song-row')).toHaveCount(0);
+  await expect(button(page,'想唱')).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('tab',{name:'活動',exact:true}).click();
+  await expect(page).toHaveURL(origin+'/beta/activities/listen');
+});
+
+test('compact playlist keeps search and filter when closing a singer card',async({page,context})=>{
+  await login(context);await songs(context);await page.setViewportSize({width:320,height:740});
+  await page.goto('/beta/activities/listen?view=songs');
+  await level(page,'第一首','會唱').click();
+  await expect(level(page,'第一首','會唱')).toHaveAttribute('aria-pressed','true');
+  await button(page,'精簡歌曲列表').click();
+  await expect(page.locator('.beta-song-row[data-compact]')).toHaveCount(3);
+  await button(page,'搜尋歌單').click();
+  const input=page.getByRole('textbox',{name:'在歌單中搜尋'});
+  await input.fill('第一');
+  await button(page,'第一首').click();
+  await page.getByRole('dialog').getByRole('link',{name:'小青',exact:true}).click();
+  await button(page,'關閉成分').click();
+  await expect(page.getByRole('dialog',{name:'第一首'})).toBeVisible();
+  await button(page,'完成').click();
+  await expect(input).toHaveValue('第一');
+  await expect(page.locator('.beta-song-row[data-compact]')).toHaveCount(1);
+  await button(page,'精簡歌曲列表').click();
+  await expect(level(page,'第一首','會唱')).toHaveAttribute('aria-pressed','true');
+});
+
+test('personal home opens only my known songs and restores that shortcut after roster authorization',async({page,context})=>{
+  await login(context);await songs(context);
+  await page.setViewportSize({width:320,height:700});
+  await page.goto('/beta/activities/listen?view=songs');
+  await level(page,'第一首','會唱').click();
+  await expect(level(page,'第一首','會唱')).toHaveAttribute('aria-pressed','true');
+  // The single-group fixture does not project the group roster's playlist flag.
+  let permission=Promise.resolve();
+  await page.route('**/api/v2/activities/listen/roster*',async route=>{
+    await permission;
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),hasPlaylist:true}});
+  });
+  await page.goto('/beta/me');
+  const shortcut=page.locator('.home-song-links a[href*="mix=known"]');
+  await expect(shortcut).toHaveText('會唱 1');
+  await expect(page.locator('.home-song-links a[href*="mix=unanswered"]')).toHaveText('待填 2');
+  await shortcut.click();
+  await expect(button(page,'我會唱')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.beta-song-row')).toHaveCount(1);
+  let release!:()=>void;
+  permission=new Promise<void>(resolve=>{release=resolve;});
+  await button(page,'我的').click();
+  await expect(page.locator('.beta-next-event')).toBeVisible();
+  release();
+  await expect(shortcut).toBeFocused();
+});

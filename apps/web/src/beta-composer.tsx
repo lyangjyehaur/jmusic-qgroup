@@ -1,14 +1,14 @@
 import { BetaDateField } from './beta-date-field';
-import { BetaCount, BetaSelect, BetaSwitch } from './beta-fields';
+import { BetaSelect, BetaSwitch } from './beta-fields';
 import { BetaButton, BetaInput, BetaTextarea } from './beta-ui';
 import { useState, type ReactNode } from 'react';
-import { CalendarDays, Check, ChevronDown, Clock3, Download, FilePenLine, History, MapPin,
-  Music2, NotebookText, SlidersHorizontal, Timer, UsersRound } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, Clock3, Download, History,
+  SlidersHorizontal } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityEditorDraft } from './activity-draft-record';
 import type { useDurableRecord } from './durable-record';
 import type { schedulePreview } from './activity-schedule';
-import { activityCategories, activityCategoryLabel } from './activity-categories';
+import { ComposeFields, ComposeSettings, DurationField, CapacityFields, ResumeActivity } from './beta-compose-fields';
 import { BetaDialog } from './beta-dialog';
 import { DraftLeaveConfirmation } from './draft-navigation';
 import { displayLocale, uiText } from './language';
@@ -32,6 +32,7 @@ type ComposerProps = {
   toggleAdvanced: ()=>void;
   followEnd: ()=>void;
   submit: (kind:'save'|'publish')=>Promise<void>;
+  repeat?: boolean;
   saved?: boolean;
   published?: boolean;
   dirty?: boolean;
@@ -44,12 +45,7 @@ type ComposerProps = {
 function LocalDraft({record,preview}:Pick<ComposerProps,'record'|'preview'>){
   const [confirm,setConfirm]=useState(false);
   const {form}=record.value;
-  return <section className="sheet resume-event" aria-label="本機草稿">
-    <div className="flex draft-origin"><FilePenLine className="icon"/>這台裝置有未完成的活動</div>
-    <h1>{form.title.trim()||uiText('未命名活動')}</h1>
-    <div className="flex"><Music2 className="icon"/>{activityCategoryLabel(form.category)}</div>
-    <div className="flex"><CalendarDays className="icon"/><p>{preview?.text||uiText('時間待確認')}</p></div>
-    {form.location&&<div className="flex"><MapPin className="icon"/>{form.location}</div>}
+  return <ResumeActivity title={form.title} category={form.category} location={form.location} when={preview?.text||uiText('時間待確認')}>
     <div className="resume-actions">
       <BetaButton onClick={record.restore} disabled={record.busy||record.loading}>繼續編輯</BetaButton>
       <BetaButton variant="quiet" onClick={()=>setConfirm(true)} disabled={!record.canDiscard}>捨棄草稿</BetaButton>
@@ -59,7 +55,7 @@ function LocalDraft({record,preview}:Pick<ComposerProps,'record'|'preview'>){
         <BetaButton variant="quiet" className="discard" disabled={!record.canDiscard} onClick={()=>void record.discard().then(()=>setConfirm(false))}>確認捨棄</BetaButton></>}>
       <p>這台裝置上未提交的內容會消失，已建立的活動草稿不受影響。</p>
     </BetaDialog>}
-  </section>;
+  </ResumeActivity>;
 }
 
 function DraftHistory({record}:{record:LocalRecord}){
@@ -104,50 +100,29 @@ export function BetaComposer(props:ComposerProps){
           {legacySource.notes.map((note,i)=><p key={i}>{note.field}：{note.original||'未填'}。{note.message}。請在對應欄位補齊。</p>)}
         </div>}
         <div className="beta-detail compose-grid">
-          <fieldset className="compose-main sheet" disabled={locked} aria-label="活動安排">
-            <div className="row compose-heading">
-              <h1>{props.published?'編輯活動':props.saved?'編輯草稿':'發起活動'}</h1>
-              <BetaSelect label="活動類型" value={f.category} options={activityCategories} icon={<Music2 className="icon"/>}
-                disabled={locked} onChange={category=>edit({category})}/>
-            </div>
-            <BetaInput className="compose-title" aria-label="活動名稱" required placeholder="活動名稱" maxLength={120}
-              value={f.title} onChange={e=>edit({title:limit(e.target.value,60)})}/>
-            <div className="schedule-block">
+          <ComposeFields locked={locked} heading={props.published?'編輯活動':props.saved?'編輯草稿':props.repeat?'再辦一次':'發起活動'}
+            title={f.title} category={f.category} location={f.location} notes={props.notes} notesMax={8000}
+            onCategory={category=>edit({category})} onTitle={title=>edit({title:limit(title,60)})}
+            onLocation={location=>edit({location:limit(location,120)})}
+            onNotes={description=>edit(props.saved?{description:limit(description,3000)}:{description,feePolicy:''})}>
               <div className="schedule-row"><span><CalendarDays className="icon"/>活動日期</span>
                 <BetaDateField id="activity-date" label="活動日期" kind="date" value={eventDate} zone={f.timezone}
                   disabled={locked} onChange={eventDate=>edit({eventDate,startTime})}/>
               </div>
               <div className="schedule-row"><span><Clock3 className="icon"/>開始時間</span>
-                <BetaDateField label="開始時間" kind="time" value={startTime} zone={f.timezone}
+                <BetaDateField label="開始時間" kind="time" value={startTime} placeholder="請選擇" zone={f.timezone}
                   disabled={locked} sessionDate={eventDate} dayOffset={f.startDayOffset??'0'}
                   onChange={(startTime,startDayOffset)=>edit({startTime,eventDate,startDayOffset})}/>
               </div>
-              <div className="schedule-row"><span><Timer className="icon"/>持續時間</span>
-                <BetaSelect label="持續時間" value={f.durationHours} disabled={locked} onChange={durationHours=>edit({durationHours})}
-                  options={Array.from({length:24},(_,i)=>[String(i+1),String(i+1)+uiText(' 小時')] as const)}/>
-              </div>
+              <DurationField value={f.durationHours} locked={locked} onChange={durationHours=>edit({durationHours})}/>
               <div className="compose-summary" aria-live="polite">
-                {preview?<><p>{preview.requiresConfirmation?preview.text:preview.range}</p><p>{props.countdown}</p></>:<p>{f.startDayOffset===''?'請在開始時間選擇凌晨屬於哪一晚。':'請填寫有效的活動日期、時間與時長。'}</p>}
+                {preview?<><p>{preview.requiresConfirmation?preview.text:preview.range}</p><p>{props.countdown}</p></>:props.repeat&&(!eventDate||!startTime)?<p>請選擇新的日期和時間，並核對費用與成團條件。</p>:<p>{f.startDayOffset===''?'請在開始時間選擇凌晨屬於哪一晚。':'請填寫有效的活動日期、時間與時長。'}</p>}
               </div>
-            </div>
-            <label className="compose-line"><MapPin className="icon"/>
-              <BetaInput id="activity-location" aria-label="地點" placeholder="新增地點（必填）" required maxLength={240}
-                value={f.location} onChange={e=>edit({location:limit(e.target.value,120)})}/>
-            </label>
-            <label className="compose-line"><NotebookText className="icon"/>
-              <BetaTextarea aria-label="注意事項" placeholder="注意事項、費用或集合方式" rows={2} maxLength={8000}
-                value={props.notes} onChange={e=>edit(props.saved?{description:limit(e.target.value,3000)}:{description:e.target.value,feePolicy:''})}/>
-            </label>
-          </fieldset>
-          <section className="sheet compose-signup">
-            <h2 className="flex"><UsersRound className="icon"/>報名設定</h2>
+          </ComposeFields>
+          <ComposeSettings>
             <fieldset disabled={locked}>
-              <div className="row count-line"><span>人數上限<small>{f.capacity==='0'?'0 表示不限人數':'滿額後須確認加入候補'}</small></span>
-                <BetaCount label="人數上限" max={500} value={f.capacity} disabled={locked} onChange={capacity=>edit({capacity})}/>
-              </div>
-              <div className="row count-line"><span>最低成團人數<small>{f.minimumParticipants==='0'?'0 表示不設門檻':'開始時未達人數會自動取消'}</small></span>
-                <BetaCount label="最低成團人數" max={500} value={f.minimumParticipants} disabled={locked} onChange={minimumParticipants=>edit({minimumParticipants})}/>
-              </div>
+              <CapacityFields capacity={f.capacity} minimum={f.minimumParticipants} locked={locked}
+                onCapacity={capacity=>edit({capacity})} onMinimum={minimumParticipants=>edit({minimumParticipants})}/>
               <BetaButton variant="plain" className="row more-settings" aria-expanded={advanced} onClick={props.toggleAdvanced}>
                 <span className="flex"><SlidersHorizontal className="icon"/>進階設定</span><ChevronDown className="icon"/>
               </BetaButton>
@@ -182,7 +157,7 @@ export function BetaComposer(props:ComposerProps){
             </BetaButton>
             {!pending&&!props.saved&&<BetaButton variant="quiet" disabled={locked||!!legacySource?.reviewRequired} onClick={()=>void submit('save')}>建立活動草稿</BetaButton>}
             {props.actions}
-          </section>
+          </ComposeSettings>
         </div>
       </form>)}
     <div className="compose-links"><DraftHistory record={record}/>{props.children}</div>

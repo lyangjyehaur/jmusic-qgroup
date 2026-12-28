@@ -141,3 +141,47 @@ test('drafts opened from the composer name the correct return destination',async
   await page.getByRole('link',{name:'活動草稿',exact:true}).click();
   await button(page,'返回發起活動').click();await expect(page).toHaveURL('/beta/activities/new');
 });
+
+test('repeat from activity keeps the original arrangement but requires a fresh schedule',async({page,context})=>{
+  await login(context);
+  await page.setViewportSize({width:320,height:720});
+  await page.goto('/beta/activities/listen');
+  const more=button(page,'更多活動內容');
+  await more.click();
+  await page.getByRole('link',{name:'再辦一次'}).click();
+  await expect(page).toHaveURL('/beta/activities/new?copyFrom=listen');
+  const title=page.getByLabel('活動名稱',{exact:true});
+  await expect(title).toHaveValue('週末一起聽日系音樂');
+  await expect(button(page,'活動日期')).toHaveText('請選擇');
+  await expect(button(page,'開始時間')).toHaveText('請選擇');
+  await expect(page.getByRole('link',{name:'舊版',exact:true})).toHaveAttribute('href','/activities/new?copyFrom=listen');
+  await button(page,'返回活動').click();
+  await expect(more).toBeFocused();
+  await page.goto('/beta/activities/new');
+  await button(page,'再辦一次').click();
+  const source=page.getByRole('dialog').getByRole('link',{name:/週末一起聽日系音樂/});
+  await expect(source).toBeVisible();
+  await source.click();
+  await expect(title).toHaveValue('週末一起聽日系音樂');
+  await title.fill('只沿用安排');
+  await expect.poll(async()=>JSON.stringify(await durableRows(page))).toContain('只沿用安排');
+  page.on('dialog',dialog=>void dialog.accept());
+  await page.reload();
+  await button(page,'繼續編輯').click();
+  await expect(title).toHaveValue('只沿用安排');
+  await button(page,'活動日期').click();await page.getByLabel('輸入日期').fill('2099-12-12');await button(page,'完成').click();
+  await button(page,'開始時間').click();await button(page,'下午').click();await button(page,'完成').click();
+  await button(page,'進階設定').click();await page.getByRole('switch',{name:'發布後同步到 QQ 群'}).click();
+  await button(page,'建立活動草稿').click();
+  await expect(page).toHaveURL(/\/beta\/activities\/drafts\/[a-f0-9]{16}\/edit$/);
+  await expect(title).toHaveValue('只沿用安排');
+  await page.goto('/beta/activities/new');
+  await expect(title).toHaveValue('');
+});
+
+test('repeat never substitutes an unrelated draft for an inaccessible activity',async({page,context})=>{
+  await login(context);
+  await page.goto('/beta/activities/new?copyFrom=missing');
+  await expect(button(page,'重新讀取')).toBeVisible();
+  await expect(page.getByLabel('活動名稱',{exact:true})).toHaveCount(0);
+});

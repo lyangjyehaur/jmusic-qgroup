@@ -86,6 +86,7 @@ function validate(key: string, scope: string) {
     key === prefix + 'music:v1:' + scope ||
     key === prefix + 'music:claim:v1:' + scope ||
     new RegExp('^qgroup:rebuild:music:(?:fields|contact):v1:' + scope + ':[0-9]+:[^:]{1,80}$').test(key) ||
+    new RegExp('^qgroup:rebuild:activity-planning:v1:'+scope+':(?:new|plan-[a-f0-9]{16})$').test(key) ||
     key.startsWith(prefix + 'activity-draft:v1:' + scope + ':') ||
     scopedRoute ||
     ['poll-create', 'poll-vote', 'poll-manage', 'settlement', 'rooms', 'arrangements', 'finance', 'lifecycle', 'consent', 'attendance', 'registration', 'playlist'].some(kind =>

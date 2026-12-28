@@ -1,4 +1,7 @@
 import { BetaButton, BetaInput, BetaSegments } from './beta-ui';
+import { PlanningCreate, PlanningDetail } from './beta-plans';
+import { PlanCards } from './beta-plan-results';
+import { usePlans } from './beta-planning';
 import { ListLiveLink } from './beta-list-tools';
 import { BetaSelect } from './beta-fields';
 import { useGroupPage } from './group-page-context';
@@ -14,6 +17,7 @@ import { participationStage } from './beta-participation';
 import { useCompanionReturn } from './beta-companion-return';
 import { ArrowLeft } from 'lucide-react';
 import { FeeShortcut } from './beta-activity-fees';
+import { RepeatActivity } from './beta-repeat';
 import { ActivityNavigation } from './beta-activity-navigation';
 import { BetaWorkspaceLoader } from './beta-workspace-loader';
 import './beta-activity-workspace.css';
@@ -147,19 +151,27 @@ function groupEvents(pages:readonly {events:Event[]}[],mine:boolean,hosted:boole
   return groups;
 }
 
-function Timeline({viewer,tab,q,status,onClear}:{viewer:Viewer;tab:number;q:string;status:Status;onClear:()=>void}) {
+function Timeline({viewer,tab,q,status,onClear,plans}:{viewer:Viewer;tab:number;q:string;status:Status;onClear:()=>void;plans:ReturnType<typeof usePlans>}) {
   const mine=tab===1,hosted=tab===2,personal=mine||hosted,location=useLocation();
   const list=useBetaActivityFeed(viewer,tab,q,status);
+  const filter=new URLSearchParams(location.search).get('status');
+  const only=viewer.authenticated&&!mine&&(filter==='answered'&&tab===0||filter==='survey'||filter==='interest'||filter==='poll')?filter:undefined;
+  const rounds=mine||status!=='all'||filter==='formal'?[]:plans.data?.pages.flatMap(page=>page.plans)??[];
+  const planningOnly=!!only&&plans.data?.pages[0]?.enabled!==false;
   // Reuse the same wall time in the day heading and the card. Refresh today
   // on the minute refetch, even when React Query shares the previous data.
   const groups=useMemo(()=>groupEvents(list.data?.pages??[],mine,hosted),[list.data,list.dataUpdatedAt,mine,hosted]);
-  const ready=!!list.data;
+  const ready=!!list.data&&(mine||!viewer.authenticated||!plans.isPending);
   const returning=useBetaListPosition(ready,viewer.scope);
   if(personal&&!viewer.authenticated)return <Link className="quiet" to={betaLoginLink(base+location.search+location.hash)}>{hosted?'登入查看我發起的活動':'登入查看已報名活動'}</Link>;
   if(list.isPending)return <div className="timeline-loading"><LoadingNotice>正在讀取活動…</LoadingNotice></div>;
   if(hosted&&list.data?.pages.some(page=>page.events.some(event=>event.isOrganizer===undefined)))return <div className="blank">目前版本尚未提供發起者資訊。<Link className="quiet" to="/me/activities">查看舊版我的活動</Link></div>;
   return <>
-    {Array.from(groups,([date,items])=>{
+    {!mine&&plans.error&&(plans.data||only)&&<Failure error={plans.error} retry={()=>void plans.refetch()}/>}
+    <PlanCards plans={rounds} more={plans.hasNextPage} loading={plans.isFetching} load={()=>void plans.fetchNextPage()}/>
+    {planningOnly&&plans.isPending&&<LoadingNotice>正在讀取調查…</LoadingNotice>}
+    {planningOnly&&plans.isSuccess&&!rounds.length&&<div className="blank">沒有符合的調查<BetaButton variant="quiet" onClick={onClear}>清除篩選</BetaButton></div>}
+    {!planningOnly&&Array.from(groups,([date,items])=>{
       const {day:d,index}=items[0]!;
       const delay=returning?undefined:entranceDelay(index);
       return <section key={tab+date} className="slot">
@@ -168,9 +180,9 @@ function Timeline({viewer,tab,q,status,onClear}:{viewer:Viewer;tab:number;q:stri
           <Card key={event.id} event={event} range={day.range} viewer={viewer} delay={returning?undefined:entranceDelay(index)}/>)}</div>
       </section>;
     })}
-    {list.error?<Failure error={list.error} retry={()=>void (list.isFetchNextPageError?list.fetchNextPage():list.refetch())}/>:
+    {planningOnly?null:list.error?<Failure error={list.error} retry={()=>void (list.isFetchNextPageError?list.fetchNextPage():list.refetch())}/>:
       list.hasNextPage?<BetaButton variant="quiet" className="more-events" disabled={list.isFetching} onClick={()=>void list.fetchNextPage()}>{list.isFetching?'正在讀取…':'更多活動'}</BetaButton>:
-      !groups.size&&<div className="blank">{q||status!=='all'?<><p>找不到符合的活動</p><BetaButton variant="quiet" onClick={onClear}>清除篩選</BetaButton></>:hosted?'你還沒有發起活動':mine?'你還沒有報名近期活動':'目前沒有活動'}</div>}
+      !groups.size&&!rounds.length&&<div className="blank">{q||status!=='all'?<><p>找不到符合的活動</p><BetaButton variant="quiet" onClick={onClear}>清除篩選</BetaButton></>:hosted?'你還沒有發起活動':mine?'你還沒有報名近期活動':'目前沒有活動'}</div>}
   </>;
 }
 
@@ -185,11 +197,12 @@ function Description({title,text,action}:{title:string;text:string;action?:React
 }
 function Back({label}:{label:React.ReactNode}) {
   const from=betaPersonalReturn(useLocation().state?.betaFrom,base);
+  if(/^\/beta\/(?:people|activities)\//.test(from))return <BetaBack to={from} label={label}>返回</BetaBack>;
   if(from==='/beta/me')return <BetaBack to={from} label={label}>我的</BetaBack>;
   if(/^\/beta\/inbox(?:[?#]|$)/.test(from))return <BetaBack to={from} label={label}>收件匣</BetaBack>;
   return <BetaBack to={base} label={label}>活動列表</BetaBack>;
 }
-function Detail({id,viewer}:{id:string;viewer:Viewer}) {
+function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.ReactNode}) {
   const {detail,roster}=useEvent(viewer,id,true,true);
   const [params]=useSearchParams(),location=useLocation();
   const requestedView=params.get('view'),view=requestedView==='rooms'||requestedView==='songs'||requestedView==='settlement'||requestedView==='finance'||requestedView==='history'||requestedView==='roster'?requestedView:'overview';
@@ -218,7 +231,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   </div>;
   return <><Back label={activityCategoryLabel(event.category)}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
-    <ActivityNavigation view={view} manager={rosterManager}>
+    <ActivityNavigation view={view} manager={rosterManager} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
     {view==='overview'&&<div className="beta-detail">
       <div className="beta-info-column">
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
@@ -231,7 +244,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
           {viewer.authenticated&&<BetaActivityManagement event={event} viewer={viewer} heading={heading}/>}
         </div>
         {event.feePolicy&&<><div className="divider"/><Description title="費用" text={event.feePolicy}/></>}
-        <div className="row beta-info-links"><Link className="quiet" to={base+'/'+encodeURIComponent(id)+'/share'} state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享活動</Link>
+        {history}<div className="row beta-info-links"><Link className="quiet" to={base+'/'+encodeURIComponent(id)+'/share'} state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享活動</Link>
         <Link className="quiet" to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions')} state={betaChildState(location.state)}>安排版本與確認</Link></div>
       </section>
       {(event.description||event.capabilities?.canEditArrangements)&&<div className="sheet beta-description">
@@ -264,7 +277,14 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     navigate({search:next.toString()?'?'+next.toString():'',hash:location.hash},{...options,state:location.state}),[navigate,location.hash,location.state]);
   const tab=params.get('tab')==='mine'?1:params.get('tab')==='hosted'?2:params.get('tab')==='past'?3:0;
   const list=!id&&!create,q=params.get('q')?.slice(0,100)??'';
-  const options=statusOptions(tab),status=options.find(([value])=>value===params.get('status'))?.[0]??'all';
+  const status=statusOptions(tab).find(([value])=>value===params.get('status'))?.[0]??'all';
+  const selected=params.get('status');
+  const plans=usePlans(viewer,tab===2?'hosted':tab===3?'past':tab===0&&selected==='answered'?'answered':'active',q.trim(),
+    selected==='interest'||selected==='poll'?selected:undefined,list&&tab!==1);
+  const available=plans.data?.pages[0]?.enabled;
+  const options:readonly (readonly [string,string])[]=available&&tab!==1?
+    [...statusOptions(tab),['survey','意向調查'],...(tab===0?[['answered','我回覆的'] as const]:[]),['formal','正式報名']]:statusOptions(tab);
+  const filter=options.find(([value])=>value===(selected==='interest'||selected==='poll'?'survey':selected))?.[0]??'all';
   const [input,setInput]=useState(q);
   const [expanded,setSearchOpen]=useState(!!q);
   // Returning via Share can remount the detail without the original query.
@@ -306,28 +326,43 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     window.addEventListener('keydown',shortcut);return ()=>window.removeEventListener('keydown',shortcut);
   });
   if(!viewer)return session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:null;
-  return <BetaShell legacyInMenu={list&&viewer.authenticated} focusPage={!list} legacy={id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):location.pathname.slice(5)} actions={list&&
+  const copyId=create?params.get('copyFrom'):null;
+  const from=betaPersonalReturn(location.state?.betaFrom,base);
+  const fromForm=from.split(/[?#]/)[0]===base+'/new';
+  const fromEvent=copyId&&from.split(/[?#]/)[0]===base+'/'+encodeURIComponent(copyId);
+  const drafts=from===betaDrafts;
+  const legacyCreate=copyId?'/activities/new?'+new URLSearchParams({copyFrom:copyId}):location.pathname.slice(5);
+  return <BetaShell legacyInMenu={list&&viewer.authenticated} focusPage={!list} legacy={id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):legacyCreate} actions={list&&
     <div className="flex beta-list-actions">
       {!group&&viewer.liveEnabled&&<ListLiveLink viewer={viewer}/>}
       <Link className="btn beta-create-link" aria-label="發起活動" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/><span>發起活動</span></Link>
     </div>}>
-      {create?<div className="compose"><BetaBack to={location.state?.betaFrom===betaDrafts?betaDrafts:base} label={location.state?.betaFrom===betaDrafts?'發起活動':<Link className="quiet" to={betaDrafts} state={{betaFrom:base+'/new'}}>活動草稿</Link>}>{location.state?.betaFrom===betaDrafts?'活動草稿':'活動列表'}</BetaBack><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
-        id?<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
+      {create?<div className="compose">
+        {copyId?<BetaBack to={fromEvent||fromForm?from:base} label={null}>{fromEvent?'返回活動':fromForm?'發起活動':'活動列表'}</BetaBack>:
+          <BetaBack to={drafts?betaDrafts:base} label={<div className="repeat-actions">
+            {viewer.authenticated&&!params.has('plan')&&<RepeatActivity viewer={viewer}/>}
+            {!drafts&&<Link className="quiet" to={betaDrafts} state={{betaFrom:base+'/new'}}>活動草稿</Link>}
+          </div>}>{drafts?'活動草稿':'活動列表'}</BetaBack>}
+        <LegacyLocalGuard><PlanningCreate key={viewer.scope+':'+(copyId??'')} viewer={viewer}>
+          {bridge=><BetaCreate bridge={bridge} copyId={copyId}/>}
+        </PlanningCreate></LegacyLocalGuard>
+      </div>:
+        id?/^plan-[a-f0-9]{16}$/.test(id)?<PlanningDetail key={viewer.scope+id} viewer={viewer} id={id} formal={history=><Detail id={id} viewer={viewer} history={history}/>}/>:<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
           {location.state?.betaFrom==='/beta/me'&&<BetaBack to="/beta/me" label={null}>我的</BetaBack>}
           <div className="row heading activity-heading">
             <h1>活動</h1>
             <BetaSegments label="活動範圍" options={[uiText('近期'),uiText('已報名'),uiText('我發起的'),uiText('往期')]} index={tab} onSelect={i=>{
               const next=new URLSearchParams(params);
               if(i)next.set('tab',['','mine','hosted','past'][i]!);else next.delete('tab');
-              if(!statusOptions(i).some(([value])=>value===status))next.delete('status');
+              if(filter==='answered'&&i!==0||i===1&&filter!==status||!statusOptions(i).some(([value])=>value===status))next.delete('status');
               setParams(next,{replace:true});
             }}/>
-            <div className="activity-filters" data-filtered={status!=='all'||undefined}>
+            <div className="activity-filters" data-filtered={filter!=='all'||undefined}>
               <BetaButton ref={trigger} variant="icon" aria-label="搜尋活動" title={searchOpen?"關閉搜尋":"搜尋活動"} aria-expanded={searchOpen}
                 aria-controls={searchOpen?'beta-list-search':undefined} onClick={()=>searchOpen?closeSearch():openSearch()}>
                 <Search className="icon" aria-hidden/>
               </BetaButton>
-              <BetaSelect label="篩選活動狀態" value={status} options={options} disabled={false} icon={<SlidersHorizontal className="icon" aria-hidden/>} onChange={value=>{
+              <BetaSelect label="篩選活動狀態" value={filter} options={options} disabled={false} icon={<SlidersHorizontal className="icon" aria-hidden/>} onChange={value=>{
                 const next=new URLSearchParams(params);if(value==='all')next.delete('status');else next.set('status',value);
                 setParams(next,{replace:true,preventScrollReset:true});
               }}/>
@@ -342,13 +377,13 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
               setInput('');field.current?.focus();
             }}><X className="icon"/></BetaButton>
           </div>}
-          {status!=='all'&&<BetaButton className="beta-clear-status" variant="quiet" aria-label={uiText('清除狀態篩選')+' · '+options.find(([value])=>value===status)?.[1]} onClick={()=>{
+          {filter!=='all'&&<BetaButton className="beta-clear-status" variant="quiet" aria-label={uiText('清除狀態篩選')+' · '+options.find(([value])=>value===filter)?.[1]} onClick={()=>{
             const next=new URLSearchParams(params);next.delete('status');
             trigger.current?.parentElement?.querySelector<HTMLElement>('[role=combobox]')?.focus({preventScroll:true});
             setParams(next,{replace:true,preventScrollReset:true});
-          }}>{options.find(([value])=>value===status)?.[1]}<X className="icon" aria-hidden/></BetaButton>}
+          }}>{options.find(([value])=>value===filter)?.[1]}<X className="icon" aria-hidden/></BetaButton>}
           {tab===2&&<div className="hosted-actions"><Link className="quiet" to={betaDrafts} state={{betaFrom:base}}>活動草稿<ChevronRight className="icon"/></Link></div>}
-          <Timeline viewer={viewer} tab={tab} q={q.trim()} status={status} onClear={clearFilters}/>
+          <Timeline viewer={viewer} plans={plans} tab={tab} q={q.trim()} status={status} onClear={clearFilters}/>
         </>}
   </BetaShell>;
 }

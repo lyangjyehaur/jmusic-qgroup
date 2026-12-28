@@ -1,7 +1,8 @@
 import { useContext, useState, type ReactNode } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { Tabs } from '@base-ui/react/tabs';
-import { Check, ChevronDown, History, ReceiptText, UsersRound } from 'lucide-react';
+import { repeatActivityPath } from './beta-repeat';
+import { CalendarPlus, Check, ChevronDown, History, ReceiptText, UsersRound } from 'lucide-react';
 import { BetaSurface } from './beta-dialog';
 import { betaChildState } from './beta-navigation';
 import { Link, useLocation, useSearchParams } from './router';
@@ -15,13 +16,13 @@ type View = Primary | 'finance' | 'settlement' | 'roster' | 'history';
 
 export function activityViewQuery(params:URLSearchParams,view:View){
   const next=new URLSearchParams(params);
-  for(const key of ['version','assets','edit','preset','person','mode','page'])next.delete(key);
+  for(const key of ['version','assets','edit','preset','person','mode','page','track','pair','mix','songq','density'])next.delete(key);
   if(view==='overview')next.delete('view');
   else next.set('view',view);
   return next;
 }
 
-export function ActivityNavigation({view,manager,children}:{view:View;manager:boolean;children:ReactNode}){
+export function ActivityNavigation({view,manager,repeatId,children}:{view:View;manager:boolean;repeatId?:string;children:ReactNode}){
   const [params,setParams]=useSearchParams(),location=useLocation();
   const [open,setOpen]=useState(false),surface=useContext(BetaSurface);
   const more=[
@@ -40,7 +41,7 @@ export function ActivityNavigation({view,manager,children}:{view:View;manager:bo
         {primary.map(([key,label])=><Tabs.Tab value={key} key={key}>{label}</Tabs.Tab>)}
       </Tabs.List>
       <Popover.Root open={open} onOpenChange={setOpen}>
-        <Popover.Trigger className="beta-activity-more" aria-label="更多活動內容" data-current={current?'true':undefined}>
+        <Popover.Trigger id="activity-more" className="beta-activity-more" aria-label="更多活動內容" data-current={current?'true':undefined}>
           {current?current[1]:'更多'}<ChevronDown className="icon" aria-hidden/>
         </Popover.Trigger>
         <Popover.Portal container={surface}>
@@ -50,6 +51,10 @@ export function ActivityNavigation({view,manager,children}:{view:View;manager:bo
                 to={location.pathname+'?'+activityViewQuery(params,key)} state={state} onClick={()=>setOpen(false)}>
                 <Icon className="icon" aria-hidden/>{label}{key===current?.[0]&&<Check className="icon" aria-hidden/>}
               </Link>)}
+              {repeatId&&<Link className="quiet" to={repeatActivityPath(repeatId)} data-return-focus="activity-more"
+                state={{betaFrom:location.pathname+location.search+location.hash}} onClick={()=>setOpen(false)}>
+                <CalendarPlus className="icon" aria-hidden/>再辦一次
+              </Link>}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
