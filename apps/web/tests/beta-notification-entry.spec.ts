@@ -1,6 +1,5 @@
 import { test, expect } from './fixtures';
 import type { BrowserContext, Page } from '@playwright/test';
-import { expectControlValue } from './kimi-controls';
 const origin = 'http://127.0.0.1:' + (process.env.REBUILD_TEST_PORT ?? 5082), key = 'qgroup:ui-version:v1';
 async function login(context: BrowserContext, id = 'alice') {
   await context.addCookies([{name:'kanban_session',value:'fixture-' + id,url:origin,httpOnly:true,sameSite:'Lax'}]);
@@ -20,7 +19,7 @@ for (const [action, suffix, region] of [
   await page.goto('/guide'); await page.goto('/?event=listen&action=' + action);
   await expect(page).toHaveURL('/beta/activities/listen' + suffix);
   await expect(page.getByRole('region',{name:region,exact:true})).toBeVisible();
-  if (action === 'report') await expectControlValue(page.locator('#finance-command'),'report');
+  if (action === 'report') await expect(page.getByLabel('金額（人民幣）',{exact:true})).toBeVisible();
   await page.goBack(); await expect(page).toHaveURL('/guide'); expect(writes).toEqual([]);
 });
 
@@ -46,7 +45,7 @@ test('remembered Beta preserves the existing party draft and all unreviewed entr
   await expect(page.getByLabel('稱呼',{exact:true})).toHaveValue('原同行草稿');
   // The existing draft remains guarded when leaving the form.
   page.on('dialog',dialog=>void dialog.accept());
-  for(const path of ['/?event=listen&action=manage','/?event=listen&action=claim','/activities/listen?view=rooms&view=songs']) {
+  for(const path of ['/?event=listen&action=management','/?event=listen&claim=bad','/activities/listen?view=rooms&view=songs']) {
     await page.goto(path); await expect(page.locator('.beta-header')).toHaveCount(0);
   }
   await page.goto('/?event=listen&action=join&action=finance');

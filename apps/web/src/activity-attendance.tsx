@@ -1,3 +1,8 @@
+import { BetaButton, BetaInput, BetaTextarea } from './beta-ui';
+import { BetaCheckbox } from './beta-fields';
+import { BetaDateField } from './beta-date-field';
+import { CompanionFields } from './beta-companion-fields';
+import { WorkspaceAvatar } from './beta-workspace-loader';
 import { reportOperationFailure } from './operation-failure';
 import { invalidateActivityLists } from './activity-list-cache';
 import './kimi/generated/activity.css';
@@ -29,7 +34,7 @@ const Draft=z.object({revision:z.number().int().min(0),mode:z.enum(['observe','o
 type DraftValue=z.infer<typeof Draft>;
 const empty=(revision=0):DraftValue=>({revision,mode:'observe',personId:'',attendance:'unknown',note:'',arrivedAt:'',leftAt:'',people:[guest()],reason:''});
 function localTime(value:string|null){return value?new Date(Date.parse(value)+8*3600000).toISOString().slice(0,19):'';}
-function useDraft(viewer:Member,data:z.infer<typeof ActivityAttendance>){
+function useDraft(viewer:Member,data:z.infer<typeof ActivityAttendance>,beta:boolean){
   const [search]=useSearchParams(),{id,revision}=data;
   const storageKey='qgroup:rebuild:activity-draft:attendance:v1:'+viewer.scope+':'+id;
   const seed=():DraftValue=>{
@@ -38,17 +43,26 @@ function useDraft(viewer:Member,data:z.infer<typeof ActivityAttendance>){
     if(person)Object.assign(next,{mode:'observe',personId:person.id,attendance:person.attendance,note:person.note,arrivedAt:localTime(person.arrivedAt),leftAt:localTime(person.leftAt)});
     return next;
   };
+  const pristine=(value:DraftValue)=>{
+    const normalized=JSON.stringify({...value,revision});
+    if(normalized===JSON.stringify(empty(revision)))return true;
+    if(!beta||value.pending)return false;
+    if(value.mode==='onsite')return normalized===JSON.stringify({...empty(revision),mode:'onsite'});
+    const target=data.people.find(p=>p.id===value.personId);
+    return !!target&&normalized===JSON.stringify({...empty(revision),personId:target.id,attendance:target.attendance,
+      note:target.note,arrivedAt:localTime(target.arrivedAt),leftAt:localTime(target.leftAt)});
+  };
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed,parse:raw=>{
     const value=Draft.parse(JSON.parse(raw));if(value.pending&&((value.mode==='onsite')!==(value.pending.kind==='onsite')))throw Error('operation target');
-    return JSON.stringify({...value,revision})===JSON.stringify(empty(revision))?seed():value;
-  },needsRestore:raw=>JSON.stringify({...Draft.parse(JSON.parse(raw)),revision})!==JSON.stringify(empty(revision)),dirty:value=>JSON.stringify({...value,revision})!==JSON.stringify(empty(revision)),pending:value=>!!value.pending});
+    return pristine(value)?seed():value;
+  },needsRestore:raw=>!pristine(Draft.parse(JSON.parse(raw))),dirty:value=>!pristine(value),pending:value=>!!value.pending});
   const {value:draft,replace:setDraft,active,busy,setBusy,locked,readError,persist,begin,unavailable}=record;
   const [message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[conditions,setConditions]=useState(false),[excess,setExcess]=useState(false),[queue,setQueue]=useState(false);
   function reset(){setConfirm(false);setConditions(false);setExcess(false);setQueue(false);}
   useEffect(reset,[record.epoch]);
   function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});reset();setMessage('');}
   const guard=<><DraftFeedback form={{...record,message:message||record.message}}/></>;
-  return {active,draft,setDraft,busy,setBusy,setMessage,confirm,setConfirm,conditions,setConditions,excess,setExcess,queue,setQueue,locked,readError,persist,begin,unavailable,edit,reset,guard};
+  return {dirty:record.dirty,active,draft,setDraft,busy,setBusy,setMessage,confirm,setConfirm,conditions,setConditions,excess,setExcess,queue,setQueue,locked,readError,persist,begin,unavailable,edit,reset,guard};
 }
 export function ActivityAttendancePage(){
   const {id=''}=useParams();return <><PageIntro title="現場出席"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/delegation'}>管理分工</Link></div><MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id}/>}</MemberAccess></>;
@@ -61,10 +75,11 @@ export function ActivityAttendanceContent({viewer,id,beta=false}:{viewer:Member;
   return query.isPending?<LoadingNotice>正在讀取出席名單…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} beta={beta}/>;
 }
 function Editor({viewer,initial,beta=false}:{viewer:Member;initial:z.infer<typeof ActivityAttendance>;beta?:boolean}){
-  const [data,setData]=useState(initial),s=useDraft(viewer,data),client=useQueryClient(),stale=s.draft.revision!==data.revision;
+  const [data,setData]=useState(initial),s=useDraft(viewer,data,beta),client=useQueryClient(),stale=s.draft.revision!==data.revision;
   useEffect(()=>{if(beta){setData(initial);s.reset();}},[beta,initial]);
+  const [filter,setFilter]=useState('');
   const person=data.people.find(person=>person.id===s.draft.personId),onsite=s.draft.mode==='onsite',excess=!!data.capacity&&data.confirmed+s.draft.people.length>data.capacity;
-  const blocked=onsite?!data.canAdd:!data.canObserve||!person,ready=s.confirm&&(!onsite||(s.conditions&&(!excess||s.excess)&&(!data.waiting||s.queue)));
+  const blocked=onsite?!data.canAdd:!data.canObserve||!person,ready=(s.confirm||beta&&!onsite)&&(!onsite||(s.conditions&&(!excess||s.excess)&&(!data.waiting||s.queue)));
   const latest=()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/attendance', { params: { id: data.id } });
   function choose(personId:string){const current=data.people.find(person=>person.id===personId);s.edit({mode:'observe',personId,attendance:current?.attendance??'unknown',note:current?.note??'',arrivedAt:localTime(current?.arrivedAt??null),leftAt:localTime(current?.leftAt??null),reason:''});}
   function update(fresh:typeof data){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-attendance',data.id],fresh);}
@@ -79,6 +94,87 @@ function Editor({viewer,initial,beta=false}:{viewer:Member;initial:z.infer<typeo
     try{if(operation.kind==='onsite')await authHttp(viewer).requestContract('POST /api/v2/activities/:id/onsite', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });
       else await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendance/:personId', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;const fresh=await latest();if(!s.active.current)return;const next=empty(fresh.revision);if(!await s.persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');s.setDraft(next);update(fresh);s.reset();s.setMessage(operation.kind==='onsite'?uiText("現場補錄已保存。"):uiText("出席紀錄已保存。"), 'success');invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-registration','activity-claims','activity-delegation','activity-lifecycle','activity-history'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});}
     catch(error){if(!s.active.current)return;if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await s.persist(next))s.setDraft(next);s.reset();s.setMessage(errorText(error), 'error');}else reportOperationFailure(s.setMessage, error, accepted, uiText('重試保存出席'));}finally{if(s.active.current)s.setBusy(false);}
+  }
+  if(beta){
+    const d=s.draft;
+    const visible=data.people.filter(p=>p.name.toLowerCase().includes(filter.trim().toLowerCase()));
+    const extra=(field:'arrivedAt'|'leftAt',label:string)=><div className="task-time">
+      <span>{label}</span><BetaDateField kind="datetime" label={label} zone="Asia/Taipei" clearable placeholder="選填"
+        value={d[field]} fallback={localTime(data.serverTime)} disabled={s.locked}
+        onChange={value=>s.edit({[field]:value?value+':00':''})}/>
+    </div>;
+    const a=data.arrangement;
+    return <section className="sheet task-stack">
+      <div className="row">
+        <strong>正式 {data.confirmed}／{data.capacity||'不限'} · 候補 {data.waiting}</strong>
+        <BetaButton variant="quiet" disabled={s.locked||s.dirty} onClick={()=>s.edit({...empty(data.revision),mode:onsite?'observe':'onsite'})}>
+          {onsite?'返回點名':'現場補錄'}
+        </BetaButton>
+      </div>
+      {onsite?<>{data.onsiteBlocker&&<WarningNotice>{data.onsiteBlocker}</WarningNotice>}
+        <details className="task-details"><summary>核對第 {data.conditionsVersion} 版安排與費用</summary>
+          <p>{localTime(a.starts_at).replace('T',' ')}（台北） · {a.duration_hours===null?'時長未定':a.duration_hours+' 小時'} · {a.location}</p>
+          <p>退出期限：{localTime(a.withdrawal_deadline).replace('T',' ')}（台北）</p>
+          <p className="preserve-lines">費用規則：{a.fee_policy||'未填寫，請先與參加者核對'}</p>
+          {a.description&&<p className="preserve-lines">{a.description}</p>}
+        </details>
+        {d.people.map((item,index)=>{
+          const change=(patch:Partial<typeof item>)=>s.edit({people:d.people.map((p,i)=>i===index?{...p,...patch}:p)});
+          return <div className="task-stack task-guest" key={index}>
+            <div className="row"><strong>現場參加者 {index+1}</strong>
+              {d.people.length>1&&<BetaButton variant="quiet" disabled={s.locked} onClick={()=>s.edit({people:d.people.filter((_,i)=>i!==index)})}>移除現場參加者 {index+1}</BetaButton>}
+            </div>
+            {!data.selfRegistered&&(item.isSelf||!d.people.some(p=>p.isSelf))&&<BetaCheckbox label={'這位是我（'+data.nickname+'）'}
+              value={item.isSelf} disabled={s.locked} onChange={isSelf=>change({isSelf,payerKind:isSelf?'self':'manager'})}/>}
+            {item.isSelf?<label>公開備註<BetaTextarea rows={2} disabled={s.locked} value={item.note} maxLength={200} onChange={e=>change({note:e.target.value})}/></label>:
+              <CompanionFields prefix="onsite" person={item} index={index} disabled={s.locked} change={change}/>}
+          </div>;
+        })}
+        <BetaButton variant="secondary" disabled={s.locked||d.people.length>=20} onClick={()=>s.edit({people:[...d.people,guest()]})}>新增現場參加者</BetaButton>
+        <p className="task-hint">補錄會直接取得正式名額並記為已出席，原候補順序不變。實際到場時間另行核對。</p>
+      </>:<>
+        {data.observationBlocker&&<WarningNotice>{data.observationBlocker}</WarningNotice>}
+        {!d.personId?<div className="task-person-list">
+          {(data.people.length>8||filter)&&<BetaInput type="search" aria-label="搜尋出席名單" placeholder="搜尋姓名" value={filter} onChange={e=>setFilter(e.target.value)}/>}
+          {!!data.people.length&&!visible.length&&<p className="task-hint">找不到這個名字。</p>}
+          {!data.people.length&&<EmptyNotice>目前沒有可核對出席的人員。</EmptyNotice>}
+          {visible.map(p=><BetaButton variant="plain" key={p.id} aria-label={'核對出席（'+p.name+'）'} disabled={s.locked} onClick={()=>choose(p.id)}>
+            <WorkspaceAvatar person={p} size={28}/><span>{p.name} · {statuses[p.status]??p.status}</span><small>{labels[p.attendance]}</small>
+          </BetaButton>)}
+        </div>:person?<>
+          <div className="row"><strong>{person.name} · {statuses[person.status]??person.status}</strong>
+            <BetaButton variant="quiet" disabled={s.locked} onClick={()=>choose('')}>{s.dirty?'捨棄修改並返回':'換人'}</BetaButton>
+          </div>
+          <p className="task-hint">付款歸屬：{person.payerName}（{person.payerKind==='manager'?'代報管理人':'參加者本人'}）。核對出席不會更動名額或帳單。</p>
+          <div className="task-actions" role="group" aria-label="出席狀態">
+            {AttendanceState.options.map(state=><BetaButton variant="plain" key={state} aria-pressed={d.attendance===state}
+              disabled={s.locked} onClick={()=>s.edit({attendance:state})}>{labels[state]}</BetaButton>)}
+          </div>
+          <details className="task-details" open={!!d.arrivedAt||!!d.leftAt||d.attendance==='late'||d.attendance==='left'||undefined}>
+            <summary>到場與離場時間</summary>
+            {extra('arrivedAt','實際到場（台北）')}{extra('leftAt','實際離場（台北）')}
+            <p>可留空，不可填將來或先離場再到場。未核對、缺席時請清空時間。</p>
+          </details>
+          <label>出席備註<BetaTextarea aria-label="出席備註" rows={2} disabled={s.locked} maxLength={400} value={d.note} onChange={e=>s.edit({note:e.target.value})}/></label>
+        </>:<WarningNotice>原參加者目前不可核對</WarningNotice>}
+      </>}
+      {(onsite||person)&&<details className="task-details" open={onsite||data.reasonRequired||!!d.reason||undefined}>
+        <summary>操作原因{onsite||data.reasonRequired?'（必填）':'（選填）'}</summary>
+        <BetaTextarea aria-label={onsite||data.reasonRequired?'操作原因（必填）':'操作原因（選填）'} rows={2} disabled={s.locked} maxLength={400} value={d.reason} onChange={e=>s.edit({reason:e.target.value})}/>
+      </details>}
+      {stale&&!d.pending&&<WarningNotice announce>活動、出席或安排已有更新，請先核對最新資料。</WarningNotice>}
+      {onsite&&<>
+        {excess&&<BetaCheckbox value={s.excess} disabled={s.locked} onChange={v=>{s.setExcess(v);s.setConfirm(false);}} label="本次補錄超過人數上限，已協調並確認超額名額"/>}
+        {data.waiting>0&&<BetaCheckbox value={s.queue} disabled={s.locked} onChange={v=>{s.setQueue(v);s.setConfirm(false);}} label="仍有候補，已協調並確認本次補錄不按原候補排隊"/>}
+        <BetaCheckbox value={s.conditions} disabled={s.locked} onChange={v=>{s.setConditions(v);s.setConfirm(false);}} label={'已與現場參加者核對並接受第 '+data.conditionsVersion+' 版安排與費用規則'}/>
+        <BetaCheckbox value={s.confirm} disabled={s.locked||stale||blocked||!s.conditions||(excess&&!s.excess)||(!!data.waiting&&!s.queue)} onChange={s.setConfirm} label="已核對對象、狀態與原因，確認保存現場操作"/>
+      </>}
+      {stale&&!d.pending&&<BetaButton variant="secondary" disabled={s.locked} onClick={()=>void rebase()}>核對最新出席與安排，保留輸入</BetaButton>}
+      {(onsite||d.personId||d.pending)&&<BetaButton disabled={s.busy||s.unavailable||(!d.pending&&(!ready||stale||blocked))} onClick={()=>void submit()}>
+        {d.pending?'重試保存出席':onsite?'保存現場補錄':'保存出席紀錄'}
+      </BetaButton>}
+      {s.guard}
+    </section>;
   }
   return <><Surface className="detail">{!beta&&<Heading level={2}>{data.title}</Heading>}<Text>正式 {data.confirmed}／{data.capacity||'不限'} 人 · 候補 {data.waiting} 人</Text><InfoNotice>出席與正式名額、付款責任分開；更正不改寫已發布帳單。</InfoNotice>{!data.people.length?<EmptyNotice>目前沒有正式參加者或曾核對出席的人員；臨時加入請使用現場補錄。</EmptyNotice>:<ul className="invitation-list">{data.people.map(person=><li key={person.id}><Text>{person.name} · {statuses[person.status]??person.status} · {labels[person.attendance]}</Text><Text>付款歸屬：{person.payerName}（{person.payerKind==='manager'?'代報管理人':'參加者本人'}）</Text>{person.note&&<Text>出席備註：{person.note}</Text>}{person.arrivedAt&&<Text>到場：{localTime(person.arrivedAt).replace('T',' ')}（台北）</Text>}{person.leftAt&&<Text>離場：{localTime(person.leftAt).replace('T',' ')}（台北）</Text>}<Button variant="secondary" disabled={s.locked} onClick={()=>choose(person.id)}>核對出席（{person.name}）</Button></li>)}</ul>}</Surface>
     <Surface className="detail activity-editor"><form className="form-layout" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields form-fields-paired" disabled={s.locked}><legend>出席與補錄</legend><Field label="現場操作"><Select id="attendance-mode" value={s.draft.mode} onChange={event=>s.edit({mode:event.target.value as DraftValue['mode']})}><option value="observe">核對出席</option><option value="onsite">現場補錄</option></Select></Field>

@@ -1,5 +1,5 @@
 import { test,expect } from './fixtures';
-import { selectControl,expectControlValue } from './kimi-controls';
+import { expectControlValue } from './kimi-controls';
 import { damageDraft,denyDraftWrites,durableRows } from './draft-helpers';
 import type { BrowserContext,Page } from '@playwright/test';
 
@@ -34,13 +34,16 @@ async function lifecycle(context:BrowserContext,id:string,action:string){
   expect((await context.request.post('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context),data:{revision:data.revision,action,reason:'隔離現場核對',confirm:true}})).status()).toBe(200);
 }
 async function savePerson(page:Page){
-  await page.getByRole('checkbox',{name:/已核對此人的報名，確認/}).check();
-  await button(page,'提交報名操作').click();
-  await expect(page.getByText('報名操作已保存。',{exact:true})).toBeVisible();
+  const save=page.locator('.registration-form .form-actions button[type=submit]');
+  await expect(save).toBeVisible();
+  const consent=page.getByRole('checkbox',{name:/已核對此人的報名，確認/});
+  if(await consent.isVisible())await consent.check();
+  await save.click();
+  await expect(page.getByText(/^(報名操作已保存。|退出申請已提交，等待管理者處理。)$/).first()).toBeVisible();
 }
 async function observe(page:Page,note='現場已核對'){
   await button(page,'核對出席（小青）').click();
-  await selectControl(page.getByLabel('出席狀態',{exact:true}),'late');
+  await button(page,'遲到').click();
   await page.getByLabel('出席備註',{exact:true}).fill(note);
 }
 const attendanceConsent=(page:Page)=>page.getByRole('checkbox',{name:'已核對對象、狀態與原因，確認保存現場操作',exact:true});
@@ -117,25 +120,25 @@ test('withdrawal requests retain the original place until an authorized manager 
 test('unknown registration results keep the original target, request and body through reload',async({page,context})=>{
   const id=await published(context),person=(await current(context,id)).people[0],requests:{key:string;body:unknown}[]=[];
   await page.route('**/api/v2/activities/'+id+'/attendees/*/registration',async route=>{requests.push({key:route.request().headers()['idempotency-key']!,body:route.request().postDataJSON()});const response=await route.fetch();await route.fulfill({response,...(requests.length===1?{body:'{'}:{})});});
-  await page.goto(base(id)+'?view=roster&person='+person.id);await page.getByLabel('公開備註',{exact:true}).fill('未知結果原稿');await page.getByRole('checkbox',{name:/已核對此人的報名/}).check();await button(page,'提交報名操作').click();await expect(button(page,'重試報名')).toBeVisible();
+  await page.goto(base(id)+'?view=roster&person='+person.id);await page.getByLabel('公開備註',{exact:true}).fill('未知結果原稿');await button(page,'保存報名資料').click();await expect(button(page,'重試報名')).toBeVisible();
   page.on('dialog',dialog=>void dialog.accept());await page.reload();await expectControlValue(page.getByLabel('公開備註',{exact:true}),'未知結果原稿');await expect(page.getByLabel('報名者',{exact:true})).toBeDisabled();expect(requests).toHaveLength(1);const revision=(await current(context,id)).revision;
   await button(page,'重試報名').click();await expect(page.getByText('報名操作已保存。',{exact:true})).toBeVisible();expect(requests).toHaveLength(2);expect(requests[1]).toEqual(requests[0]);expect((await current(context,id)).revision).toBe(revision);
 });
 
 test('failed durable commits send nothing and damaged management drafts remain recoverable',async({page,context})=>{
-  const id=await published(context);await page.goto(base(id)+'?view=roster');await page.getByLabel('公開備註',{exact:true}).fill('尚未送出的備註');await page.getByRole('checkbox',{name:/已核對此人的報名/}).check();await denyDraftWrites(page,'registration:');let writes=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().includes('/registration'))writes++;});
-  await button(page,'提交報名操作').click();await expect(page.getByText('無法保存原稿及操作編號，尚未送出。',{exact:true})).toBeVisible();expect(writes).toBe(0);
+  const id=await published(context);await page.goto(base(id)+'?view=roster');await page.getByLabel('公開備註',{exact:true}).fill('尚未送出的備註');await denyDraftWrites(page,'registration:');let writes=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().includes('/registration'))writes++;});
+  await button(page,'保存報名資料').click();await expect(page.getByText('無法保存原稿及操作編號，尚未送出。',{exact:true})).toBeVisible();expect(writes).toBe(0);
   page.on('dialog',dialog=>void dialog.accept());await page.reload();await damageDraft(page,'registration:','DAMAGED_BETA_MANAGEMENT');await page.reload();await expect(page.getByLabel('報名者',{exact:true})).toBeDisabled();await button(page,'保全原稿後繼續').click();expect((await durableRows(page,'versions')).map(row=>row.raw)).toContain('DAMAGED_BETA_MANAGEMENT');
 });
 
 test('account-switched forms reject writes and leave the previous account draft isolated',async({page,context})=>{
-  const id=await published(context);await page.goto(base(id)+'?view=roster');await page.getByLabel('公開備註',{exact:true}).fill('原帳號管理原稿');await page.getByRole('checkbox',{name:/已核對此人的報名/}).check();await login(context,'bob');await button(page,'提交報名操作').click();await expect(page.getByText('目前帳號已變更；請重新整理並確認帳號',{exact:true})).toBeVisible();
+  const id=await published(context);await page.goto(base(id)+'?view=roster');await page.getByLabel('公開備註',{exact:true}).fill('原帳號管理原稿');await login(context,'bob');await button(page,'保存報名資料').click();await expect(page.getByText('目前帳號已變更；請重新整理並確認帳號',{exact:true})).toBeVisible();
   page.on('dialog',dialog=>void dialog.accept());await page.reload();await expect(page.getByText('目前沒有可由此帳號管理的有效報名。',{exact:true})).toBeVisible();await expect(page.getByLabel('公開備註',{exact:true})).toHaveCount(0);
 });
 
 test('attendance saves actual observations without changing places or payment responsibility',async({page,context})=>{
   const id=await published(context);await lifecycle(context,id,'start');const before=await current(context,id,'attendance');await page.goto(base(id)+'?view=roster&mode=attendance');await observe(page);
-  const time=new Date(Date.parse(before.serverTime)-1000+8*3600000).toISOString().slice(0,19);await page.getByLabel('實際到場（台北）',{exact:true}).fill(time);await attendanceConsent(page).check();await button(page,'保存出席紀錄').click();await expect(page.getByText('出席紀錄已保存。',{exact:true})).toBeVisible();
+  await button(page,'實際到場（台北）').click();await button(page,'完成').click();await button(page,'保存出席紀錄').click();await expect(page.getByText('出席紀錄已保存。',{exact:true})).toBeVisible();
   const after=await current(context,id,'attendance');expect(after.confirmed).toBe(before.confirmed);expect(after.people[0]).toMatchObject({id:before.people[0].id,attendance:'late',note:'現場已核對',payerKind:before.people[0].payerKind,payerName:before.people[0].payerName});await expect(page).toHaveURL(base(id)+'?view=roster&mode=attendance');
 });
 
@@ -148,12 +151,12 @@ test('onsite signup requires separate fee, capacity and waitlist confirmations',
 test('unknown attendance results retry the original operation without another observation',async({page,context})=>{
   const id=await published(context);await lifecycle(context,id,'start');const requests:{key:string;body:unknown}[]=[];
   await page.route('**/api/v2/activities/'+id+'/attendance/*',async route=>{requests.push({key:route.request().headers()['idempotency-key']!,body:route.request().postDataJSON()});const response=await route.fetch();await route.fulfill({response,...(requests.length===1?{body:'{'}:{})});});
-  await page.goto(base(id)+'?view=roster&mode=attendance');await observe(page,'未知出席結果');await attendanceConsent(page).check();await button(page,'保存出席紀錄').click();await expect(button(page,'重試保存出席')).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.reload();await expectControlValue(page.getByLabel('出席備註',{exact:true}),'未知出席結果');expect(requests).toHaveLength(1);const revision=(await current(context,id,'attendance')).revision;
+  await page.goto(base(id)+'?view=roster&mode=attendance');await observe(page,'未知出席結果');await button(page,'保存出席紀錄').click();await expect(button(page,'重試保存出席')).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.reload();await expectControlValue(page.getByLabel('出席備註',{exact:true}),'未知出席結果');expect(requests).toHaveLength(1);const revision=(await current(context,id,'attendance')).revision;
   await button(page,'重試保存出席').click();await expect(page.getByText('出席紀錄已保存。',{exact:true})).toBeVisible();expect(requests[1]).toEqual(requests[0]);expect((await current(context,id,'attendance')).revision).toBe(revision);
 });
 
 test('updated attendance preserves input and resets acknowledgements, while narrow views stay within the screen',async({page,context})=>{
-  const id=await published(context);await page.goto(base(id)+'?view=roster&mode=attendance');await observe(page,'保留的現場備註');await lifecycle(context,id,'start');await button(page,'其他名冊操作').click();await button(page,'更新名冊').click();await expect(page.getByText('活動、出席或安排已有更新，請先核對最新資料。',{exact:true})).toBeVisible();await expectControlValue(page.getByLabel('出席備註',{exact:true}),'保留的現場備註');await expect(attendanceConsent(page)).not.toBeChecked();await button(page,'核對最新出席與安排，保留輸入').click();await attendanceConsent(page).check();await button(page,'保存出席紀錄').click();await expect(page.getByText('出席紀錄已保存。',{exact:true})).toBeVisible();
+  const id=await published(context);await page.goto(base(id)+'?view=roster&mode=attendance');await observe(page,'保留的現場備註');await lifecycle(context,id,'start');await button(page,'其他名冊操作').click();await button(page,'更新名冊').click();await expect(page.getByText('活動、出席或安排已有更新，請先核對最新資料。',{exact:true})).toBeVisible();await expectControlValue(page.getByLabel('出席備註',{exact:true}),'保留的現場備註');await expect(button(page,'保存出席紀錄')).toBeDisabled();await button(page,'核對最新出席與安排，保留輸入').click();await button(page,'保存出席紀錄').click();await expect(page.getByText('出席紀錄已保存。',{exact:true})).toBeVisible();
   for(const width of [320,390,1440])for(const theme of ['light','dark'] as const){await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await expect(page.locator('.beta-activity-roster')).toHaveCSS('display','grid');
     const segments=page.getByRole('group',{name:'名冊操作',exact:true});const widths=await segments.getByRole('button').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width));expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(1);
     await expect.poll(async()=>segments.evaluate(node=>{const selected=node.querySelector('[aria-pressed=true]')!.getBoundingClientRect(),highlight=node.querySelector('.switch')!.getBoundingClientRect();return Math.abs(selected.x-highlight.x)+Math.abs(selected.width-highlight.width);})).toBeLessThan(2);

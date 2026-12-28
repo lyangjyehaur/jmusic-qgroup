@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ChartNoAxesColumn, Check, ChevronDown, Ellipsis, ListFilter, ListChecks, Rows3, Mic2, Plus, Search, Settings2, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChartNoAxesColumn, Check, Copy, ChevronDown, Ellipsis, ListFilter, ListChecks, Rows3, Mic2, Plus, Search, Settings2, Upload, X } from 'lucide-react';
 import { duets } from './beta-duets';
 import { useWorkspaceSelf, WorkspaceAvatar } from './beta-workspace-loader';
 import { BetaDialog } from './beta-dialog';
@@ -84,10 +84,10 @@ function PlaylistSections({mode,count,children,onChange}:{mode:string;count:numb
     items={[{value:'songs',label:'歌曲'},{value:'proposals',label:'候選投稿',count}]}>{children}</Tabs>;
 }
 
-export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,personId,setPersonId,filter:initialFilter,setFilter:resetFilter,disabled,locked,busy,dirty,feedback,cover,openEditor,openImport,openSettings,action,reply,edit}:{
+export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,personId,setPersonId,filter:initialFilter,setFilter:resetFilter,disabled,locked,busy,dirty,feedback,cover,openEditor,openImport,openSettings,openCopy,action,reply,edit}:{
   data:Data;authenticated:boolean;own:Person[];person?:Person;mode:string;setMode:(value:string)=>void;personId:string;setPersonId:(value:string)=>void;
   filter:string;setFilter:(value:string)=>void;disabled:boolean;locked:boolean;busy:boolean;dirty:boolean;feedback:ReactNode;cover:(song:Song)=>ReactNode;
-  openEditor:()=>void;openImport:()=>void;openSettings:()=>void;action:(input:z.infer<typeof PlaylistCommand>)=>void;
+  openEditor:()=>void;openImport:()=>void;openSettings:()=>void;openCopy:()=>void;action:(input:z.infer<typeof PlaylistCommand>)=>void;
   reply:(song:Song,patch:{level?:Level;wants?:boolean})=>void;edit:(song:Song)=>void;
 }){
   const [arranging,setArranging]=useState(false),[removing,setRemoving]=useState<Song|null>(null);
@@ -161,6 +161,7 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
           {(data.canManage||(data.enabled&&data.canSuggest))&&<BetaActions label="更多歌單操作">
             {data.enabled&&(data.canManage||data.canSuggest)&&<BetaButton variant="quiet" disabled={disabled} onClick={openImport}><Upload className="icon"/>匯入歌單</BetaButton>}
             {data.canManage&&data.enabled&&selected.length>0&&activeMode!=='proposals'&&<BetaButton variant="quiet" disabled={disabled} onClick={()=>{setArranging(true);setFilter('all',true);setSearching(false);setQuery('');}}><ListFilter className="icon"/>編排歌單</BetaButton>}
+            {data.canManage&&data.enabled&&<BetaButton variant="quiet" disabled={disabled} onClick={openCopy}><Copy className="icon"/>複製歌單</BetaButton>}
             {data.canManage&&<BetaButton variant="quiet" onClick={openSettings}><Settings2 className="icon"/>歌單設定</BetaButton>}
           </BetaActions>}
         </>}

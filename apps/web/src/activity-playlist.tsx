@@ -11,6 +11,7 @@ import { Button, Field, Select } from './beta-compatible-controls';
 import { useContext } from 'react';
 import { BetaSurface } from './beta-dialog';
 import { useWorkspaceSelf } from './beta-workspace-loader';
+import { PlaylistSources } from './beta-playlist-sources';
 import { BetaPlaylistView } from './beta-playlist-view';
 import { betaLoginLink } from './beta-navigation';
 import { z } from 'zod';
@@ -157,7 +158,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
     {beta?<BetaPlaylistView data={data} authenticated={viewer.authenticated} own={own} person={person} personId={personId} setPersonId={setPersonId}
       mode={activeMode} setMode={setMode} filter={filter} setFilter={setFilter} disabled={disabled} locked={record.locked} busy={record.busy} dirty={dirty}
       feedback={!showAdd&&!showImport?feedback:null} cover={song=><SongCover url={song.sourceId?covers.get(song.sourceId):null}/>}
-      openEditor={openEditor} openSettings={()=>setSettingsOpen(true)}
+      openEditor={openEditor} openSettings={()=>setSettingsOpen(true)} openCopy={()=>{setCopyFrom('');setCopyOpen(true);}}
       openImport={()=>{if(!record.value.import)record.change({...record.value,import:blankPlaylistImport(data.revision)});setShowImport(true);setMessage('');}}
       action={action} reply={reply} edit={song=>edit({title:song.title,artist:song.artist,version:song.version,sourceId:song.sourceId,durationMs:song.durationMs},song.id)}/>:<><header className="playlist-header">
       <div className="playlist-heading"><ListMusic size={23}/><Heading level={2}>歌單</Heading>{data.enabled&&<span>{selected.length} 首</span>}{data.locked&&<Badge><LockKeyhole size={12}/> 已鎖定</Badge>}</div>
@@ -235,12 +236,16 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
       submit={(songs,revision)=>action({command:'import',revision,songs})}/>
     <Dialog locked={record.busy} open={settingsOpen} title="歌單設定" closeLabel="關閉歌單設定" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={setSettingsOpen}>
       <div className="playlist-setting-row"><div><strong>投稿與回覆</strong><Text tone="muted">鎖定後保留歌單，暫停修改。</Text></div><Button variant="secondary" disabled={record.locked||!!data.blocker||!data.enabled} onClick={()=>{setSettingsOpen(false);action({command:'settings',revision:data.revision,enabled:true,locked:!data.locked});}}>{data.locked?'解鎖歌單':'鎖定歌單'}</Button></div>
-      <div className="playlist-setting-row"><div><strong>複製其他活動的歌單</strong><Text tone="muted">僅複製歌曲，不帶入回覆。</Text></div><Button variant="secondary" disabled={disabled} onClick={()=>{setSettingsOpen(false);setCopyOpen(true);}}><Copy size={15}/>複製</Button></div>
+      {!beta&&<div className="playlist-setting-row"><div><strong>複製其他活動的歌單</strong><Text tone="muted">僅複製歌曲，不帶入回覆。</Text></div><Button variant="secondary" disabled={disabled} onClick={()=>{setSettingsOpen(false);setCopyOpen(true);}}><Copy size={15}/>複製</Button></div>}
       <div className="playlist-setting-row"><div><strong>歌單功能</strong><Text tone="muted">停用後隱藏歌單，資料仍保留。</Text></div><Button variant="ghost" disabled={record.locked||!!data.blocker} onClick={()=>{setSettingsOpen(false);action({command:'settings',revision:data.revision,enabled:!data.enabled,locked:data.locked});}}>{data.enabled?'停用歌單':'啟用歌單'}</Button></div>
     </Dialog>
     <Dialog locked={record.busy} open={copyOpen} title="複製歌單" closeLabel="關閉複製歌單" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={setCopyOpen}>
       <form onSubmit={e=>{e.preventDefault();const source=copyFrom.trim().match(/\/activities\/([^/?#]+)/)?.[1]??copyFrom.trim();if(source){setCopyOpen(false);action({command:'copy',revision:data.revision,sourceEventId:source});}}}>
-        <Field label="來源活動 ID 或網址"><input value={copyFrom} disabled={disabled} onChange={e=>setCopyFrom(e.target.value)}/></Field>
+        {beta&&<p className="task-hint">僅複製正式歌曲，不帶入回覆。</p>}
+        {beta&&copyOpen&&<PlaylistSources viewer={viewer} current={data.id} value={copyFrom} choose={setCopyFrom} disabled={disabled}/>}
+        {beta?<details className="task-details"><summary>貼上其他活動連結</summary>
+          <Field label="來源活動 ID 或網址"><input value={copyFrom} disabled={disabled} onChange={e=>setCopyFrom(e.target.value)}/></Field>
+        </details>:<Field label="來源活動 ID 或網址"><input value={copyFrom} disabled={disabled} onChange={e=>setCopyFrom(e.target.value)}/></Field>}
         <div className="playlist-editor-actions"><Button type="submit" disabled={disabled||!copyFrom.trim()}>複製正式歌曲</Button></div>
       </form>
     </Dialog>

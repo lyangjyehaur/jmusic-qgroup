@@ -12,7 +12,7 @@ async function previewSettlement(page:Page){await button(page,'預覽逐人結�
 async function publish(page:Page){await page.getByRole('checkbox',{name:'已核對本版金額、圖片與群通知，確認發布。',exact:true}).check();await button(page,'發布逐人結算').click();await expect(page.getByRole('dialog')).toHaveCount(0);}
 async function prepareFinance(page:Page,kind:string,amount:string){await selectControl(page.getByLabel('款項類型',{exact:true}),kind);await page.getByLabel('金額（人民幣）',{exact:true}).fill(amount);}
 async function previewFinance(page:Page){await button(page,'預覽款項操作').click();await expect(page.getByRole('region',{name:'款項操作預覽',exact:true})).toBeVisible();}
-async function saveFinance(page:Page){await page.getByRole('checkbox',{name:/已核對金額、流向與依據/}).check();await button(page,'保存帳本操作').click();await expect(page.getByText('帳本操作已保存。',{exact:true})).toBeVisible();}
+async function saveFinance(page:Page){await page.getByRole('checkbox',{name:/已核對金額、流向與依據/}).check();await page.getByRole('button',{name:/^(保存帳本操作|送出付款申報)$/}).click();await expect(page.getByText('帳本操作已保存。',{exact:true})).toBeVisible();}
 
 test.describe('Beta settlement',()=>{
   test.use({settlementExamples:true});
@@ -66,11 +66,31 @@ test.describe('Beta settlement',()=>{
 test.describe('Beta ledger',()=>{
   test.use({financeExamples:true});
   test('reports privately, confirms, records an expense and reimbursement, closes and reopens the same ledger',async({page,context})=>{
-    await login(context,'bob');await page.goto(base+'?view=finance&preset=report');await prepareFinance(page,'collection','5');await previewFinance(page);await saveFinance(page);await expect(page.getByRole('region',{name:'款項申報',exact:true})).toContainText('1 待核對');
+    await login(context,'bob');await page.goto(base+'?view=finance&preset=report');await page.getByLabel('金額（人民幣）',{exact:true}).fill('5');await previewFinance(page);await saveFinance(page);await expect(page.getByRole('region',{name:'款項申報',exact:true})).toContainText('1 待核對');
     await login(context);await page.goto(base+'?view=finance');await page.locator('.finance-report .disclosure-trigger').click();await button(page,'核對確認申報').click();await previewFinance(page);await saveFinance(page);
     await selectControl(page.getByLabel('操作',{exact:true}),'record');await prepareFinance(page,'expense','10');await selectControl(page.getByLabel('資金來源／退回去向',{exact:true}),'payer');await selectControl(page.getByLabel('款項歸屬',{exact:true}),{label:'小青'});await page.getByLabel('店家',{exact:true}).fill('店家');await previewFinance(page);await saveFinance(page);
     await prepareFinance(page,'reimbursement','5');await selectControl(page.getByLabel('資金來源／退回去向',{exact:true}),'pool');await selectControl(page.getByLabel('款項歸屬',{exact:true}),{label:'小青'});await previewFinance(page);await saveFinance(page);
     await selectControl(page.getByLabel('操作',{exact:true}),'close');await previewFinance(page);await saveFinance(page);await expect(page.locator('.my-bill-summary')).toContainText('已結清');await selectControl(page.getByLabel('操作',{exact:true}),'reopen');await page.getByLabel('操作原因（最多 300 字）',{exact:true}).fill('新憑證');await previewFinance(page);await saveFinance(page);await expect(page.locator('.my-bill-summary')).toContainText('收付核對中');await expect(page.locator('.finance-entry')).toHaveCount(5);
+  });
+  test('direct report retries an unreadable response in place without a second payment',async({page,context})=>{
+    await login(context,'bob');await page.goto('/?event=listen&action=report');
+    await page.getByLabel('金額（人民幣）',{exact:true}).fill('5');
+    await previewFinance(page);
+    const sent:{key:string;body:string}[]=[];
+    await page.route('**/api/v2/activities/listen/finance',async route=>{
+      if(route.request().method()!=='POST')return route.continue();
+      sent.push({key:route.request().headers()['idempotency-key']!,body:route.request().postData()!});
+      const response=await route.fetch();
+      await route.fulfill(sent.length===1?{response,body:'{'}:{response});
+    });
+    await page.getByRole('checkbox',{name:/已核對金額、流向與依據/}).check();
+    await button(page,'送出付款申報').click();
+    await expect(button(page,'重試帳款操作')).toBeEnabled();
+    await expect(button(page,'送出付款申報')).toHaveCount(0);
+    expect(sent).toHaveLength(1);
+    await button(page,'重試帳款操作').click();
+    await expect(page.getByRole('region',{name:'款項申報',exact:true})).toContainText('1 待核對');
+    expect(sent).toHaveLength(2);expect(sent[1]).toEqual(sent[0]);
   });
   test('keeps unknown ledger commands through tab navigation and explicit inbox retry',async({page,context})=>{
     await login(context);await page.goto(base+'?view=finance');await button(page,'登記款項').click();await prepareFinance(page,'collection','5');await previewFinance(page);

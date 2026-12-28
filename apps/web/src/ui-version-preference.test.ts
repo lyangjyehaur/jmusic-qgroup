@@ -107,8 +107,8 @@ test.each([
   ['/', '?event=listen&claim=' + 'a'.repeat(32), ''],
   ['/', '?event=listen&qq=return', ''], ['/', '?event=listen&action=join&action=finance', ''],
   ['/', '?event=listen&event=other', ''], ['/', '?event=listen&action=join&unknown=kept', ''],
-  ['/', '?event=listen&action=join', '#unknown'], ['/', '?event=listen&action=manage', ''],
-  ['/', '?event=listen&action=copy', ''], ['/', '?event=listen&action=claim', ''],
+  ['/', '?event=listen&action=join', '#unknown'], ['/', '?event=listen&action=management', ''],
+  ['/', '?event=listen&action=copy&token=a', ''], ['/', '?event=listen&action=claim&claim=bad', ''],
   ['/', '?event=a%2Fb&action=join', ''], ['/', '?event=new&action=join', ''], ['/', '?event=participation&action=join', ''],
   ['/activities/listen', '?action=join&token=original', ''],
   ['/activities/listen/conditions', '?decision=accepted', ''],
@@ -133,4 +133,12 @@ test('join works with restricted storage and never changes the default version o
   expect(getItem).not.toHaveBeenCalled();
   expect(preferredBetaEntry('/activities/listen/signup','','')).toBe('/beta/activities/listen?view=roster&mode=signup');
   expect(preferredBetaEntry('/beta/activities/listen','?view=join','')).toBeNull();
+});
+
+test.each([
+  ['manage','activities/listen/edit'],['copy','activities/new?copyFrom=listen'],
+  ['invite','activities/listen/invitations'],['claim','activities/listen/claims'],['todos','inbox?tab=todo&event=listen'],
+])('task %s preserves explicit group and event', (action,target)=>{
+  for(const group of ['', '/g/g_'+'2'.repeat(32)])
+    expect(preferredBetaEntry(group+'/', '?event=listen&action='+action, '')).toBe(group+'/beta/'+target);
 });

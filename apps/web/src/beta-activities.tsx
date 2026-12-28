@@ -9,8 +9,9 @@ import { betaPersonalReturn } from './beta-personal-navigation';
 import { Avatar } from './beta-avatar';
 import { BetaRoster } from './beta-roster';
 import { BetaBack, BetaShell } from './beta-shell';
-import { isJoinPage, betaActivities as base, betaDrafts, betaLoginLink, betaChildState } from './beta-navigation';
+import { activityTask, isJoinPage, betaActivities as base, betaDrafts, betaLoginLink, betaChildState } from './beta-navigation';
 import './beta-activities.css';
+import './beta-tasks.css';
 import './beta-access.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { participationStage } from './beta-participation';
@@ -214,7 +215,8 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
   const href=useHref(base+'/'+encodeURIComponent(id)),moving=useViewTransitionState(href);
   const returnFromParty=useCompanionReturn(id);
   const party=viewer.authenticated&&view==='roster'&&params.get('mode')==='signup'&&params.get('preset')==='party';
-  useEffect(()=>{if(party)window.scrollTo(0,0);},[party]);
+  const focused=viewer.authenticated&&params.has('preset')&&(view==='roster'||view==='finance')?activityTask(location):'';
+  useEffect(()=>{if(focused)window.scrollTo(0,0);},[focused]);
   const event=detail.data;
   if(!event)return <><Back label="活動詳情"/>{detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:<LoadingNotice>正在讀取活動…</LoadingNotice>}</>;
   const d=calendar(event),owner=event.capabilities?.ownerName;
@@ -247,11 +249,12 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
       <Link className="quiet join-detail" to={base+'/'+encodeURIComponent(id)}>查看活動詳情<ChevronRight className="icon"/></Link>
     </div>;
   }
-  if(party)return <div className="beta-party-page">
-    <BetaButton variant="quiet" onClick={returnFromParty}><ArrowLeft className="icon"/>返回活動</BetaButton>
-    <h1>新增同行</h1>
+  if(focused)return <div className="beta-party-page beta-focused-task">
+    {party?<BetaButton variant="quiet" onClick={returnFromParty}><ArrowLeft className="icon"/>返回活動</BetaButton>:
+      <BetaBack to={betaPersonalReturn(location.state?.betaFrom,base+'/'+encodeURIComponent(id))} label={null}>{location.state?.betaFrom?'返回':'查看活動'}</BetaBack>}
+    <h1>{focused}</h1>
     <div className="beta-party-event"><strong>{event.title}</strong><span>{d.label} · {d.range}{event.location&&' · '+event.location}</span></div>
-    <BetaWorkspaceLoader key={viewer.scope+id+'party'} kind="roster" capabilities={caps} eventId={id} viewer={viewer}/>
+    <BetaWorkspaceLoader key={viewer.scope+id+focused} kind={view==='finance'?'finance':'roster'} people={roster.data?.participants} capabilities={caps} eventId={id} viewer={viewer}/>
   </div>;
   return <><Back label={activityCategoryLabel(event.category)}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
@@ -356,7 +359,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
   const fromEvent=copyId&&from.split(/[?#]/)[0]===base+'/'+encodeURIComponent(copyId);
   const drafts=from===betaDrafts;
   const legacyCreate=copyId?'/activities/new?'+new URLSearchParams({copyFrom:copyId}):location.pathname.slice(5);
-  return <BetaShell legacyInMenu={(list||isJoinPage(location))&&viewer.authenticated} focusPage={!list} legacy={id&&isJoinPage(location)?'/activities/'+encodeURIComponent(id)+'/signup':id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):legacyCreate} actions={list&&
+  return <BetaShell legacyInMenu={(list||isJoinPage(location)||(new URLSearchParams(location.search).has('preset')&&!!activityTask(location)))&&viewer.authenticated} focusPage={!list} legacy={id&&isJoinPage(location)?'/activities/'+encodeURIComponent(id)+'/signup':id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):legacyCreate} actions={list&&
     <div className="flex beta-list-actions">
       {!group&&viewer.liveEnabled&&<ListLiveLink viewer={viewer}/>}
       <Link className="btn beta-create-link" aria-label="發起活動" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/><span>發起活動</span></Link>

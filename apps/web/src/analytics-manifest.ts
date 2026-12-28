@@ -765,6 +765,7 @@ export const analyticsManifest = {
     "repeat-source",
     "reply",
     "report",
+    "report-amount",
     "rights",
     "rooms",
     "section-1",

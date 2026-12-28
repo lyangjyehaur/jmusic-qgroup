@@ -4,14 +4,20 @@ import { betaRosterDestination } from './beta-roster-navigation';
 
 export const UI_VERSION_KEY = 'qgroup:ui-version:v1';
 
-const reviewedActions = new Set(['detail','join','party','tentative','withdraw','conditions','finance','settlement','attendance','report','onsite']);
+// Direct tasks have their own focused entry even in a new QQ webview.
+// Reading links and ordinary /activities pages still honor the browser choice.
+const botTasks = new Set(['join','party','tentative','withdraw','conditions','attendance','report','onsite','invite','claim','copy','manage','todos']);
+const reviewedActions = new Set(['detail','finance','settlement',...botTasks]);
 const positiveInteger = (value: string) => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 const singleQuery = (query: URLSearchParams, allowed: readonly string[]) => [...query.keys()].every(key => allowed.includes(key) && query.getAll(key).length === 1);
 function preferredAction(group: string, event: string, action: string) {
-  if (!reviewedActions.has(action) || (action === 'join' && event === 'participation')) return null;
+  if (!reviewedActions.has(action) || ['new','drafts','participation'].includes(event)) return null;
   const entry = legacyNavigation('/', '?' + new URLSearchParams({event, action}), '');
   if (entry?.kind !== 'redirect') return null;
   const url = new URL(entry.to, 'https://navigation.invalid');
+  if (action === 'copy' || action === 'invite' || action === 'claim') return group + '/beta' + entry.to;
+  if (action === 'manage') return group + '/beta/activities/' + event + '/edit';
+  if (action === 'todos') return group + '/beta/inbox?tab=todo&event=' + event;
   const target = preferredBetaEntry(group + url.pathname, url.search, url.hash);
   // Only the bot's explicit join action opens the focused sheet. Keep /signup
   // available for full forms, pending operations and explicit party presets.
@@ -100,7 +106,8 @@ export function redirectPreferredUi(): boolean {
   try {
     const target = preferredBetaEntry(location.pathname, location.search, location.hash);
     if (!target) return false;
-    if (!target.endsWith('?view=join') && localStorage.getItem(UI_VERSION_KEY) !== 'beta') return false;
+    const action = new URLSearchParams(location.search).get('action');
+    if (!(action && botTasks.has(action)) && localStorage.getItem(UI_VERSION_KEY) !== 'beta') return false;
     location.replace(target);
     return true;
   } catch { return false; }

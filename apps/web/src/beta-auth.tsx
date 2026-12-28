@@ -14,7 +14,7 @@ import { BetaBack, BetaShell } from './beta-shell';
 import { BetaButton, BetaInput } from './beta-ui';
 import { BetaCheckbox } from './beta-fields';
 import {
-  isJoinPage,
+  activityTask,
   betaActivities,
   betaLogin,
   betaLoginLink,
@@ -28,16 +28,17 @@ function betaReturn(raw: string | null) {
   return raw ? localReturn(raw) : betaActivities;
 }
 
-export function BetaLogin({join=false}:{join?:boolean}) {
+export function BetaLogin({task}:{task?:string}) {
   const session = useQuery(sessionQuery);
   const [params] = useSearchParams();
   const location = useLocation();
   const [acceptedFor, setAcceptedFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const mode = params.get('mode') === 'bind' ? 'bind' : 'login';
+  const mode = !task && params.get('mode') === 'bind' ? 'bind' : 'login';
   const consentTarget = session.data ? session.data.scope + ':' + session.data.privacyVersion + ':' + mode : '';
   const accepted = !!consentTarget && acceptedFor === consentTarget;
+  const join = !!task;
   const returnTo = join ? location.pathname + location.search : betaReturn(params.get('returnTo'));
 
   async function start() {
@@ -66,7 +67,7 @@ export function BetaLogin({join=false}:{join?:boolean}) {
         <section className="sheet beta-gate" aria-labelledby="beta-login-title">
           <div className="beta-gate-head">
             <span className="beta-gate-icon" aria-hidden="true"><KeyRound className="icon"/></span>
-            <h1 id="beta-login-title">{join ? '登入後繼續報名' : mode === 'bind' ? '綁定 QQ' : '登入'}</h1>
+            <h1 id="beta-login-title">{join ? '登入後繼續'+task : mode === 'bind' ? '綁定 QQ' : '登入'}</h1>
             {session.data.qqEnabled && <p className="beta-gate-lead">
               {mode === 'bind'
                 ? `${uiText('綁定目前帳號「')}${session.data.authenticated ? session.data.nickname : ''}${uiText('」，不搬移報名或款項。')}`
@@ -126,10 +127,10 @@ export function BetaAuthConfirm() {
       const message = result.mode === 'bind' && viewer.authenticated && viewer.qq.needsReauth
         ? done.qqUnionidBound ? uiText('QQ 資料已更新；bot 個人功能仍依實際開放狀態。') : uiText('尚未取得 UnionID，可在帳號頁重新授權。')
         : undefined;
-      // Defer optional onboarding for a direct signup. The normal group and
+      // Defer optional onboarding for a direct activity task. The normal group and
       // music access boundaries still decide whether registration is allowed.
       const destination = new URL(localReturn(done.returnTo), window.location.origin);
-      const refreshing = changed(done.returnTo, false, message, result.mode === 'login' && done.newAccount && !isJoinPage(destination));
+      const refreshing = changed(done.returnTo, false, message, result.mode === 'login' && done.newAccount && !activityTask(destination));
       setMessage(completion, 'success');
       await refreshing;
     } catch (failure) {

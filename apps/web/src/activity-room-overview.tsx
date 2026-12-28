@@ -135,7 +135,7 @@ export function RoomPlanHistoryPage() {
     </>
   );
 }
-function History({ id, viewer }: { id: string; viewer: Viewer }) {
+export function useRoomHistory(id:string,viewer:Viewer) {
   const [before, setBefore] = useState<number | undefined>(),
     [selected, setSelected] = useState<number | undefined>();
   const query = useQuery({
@@ -149,6 +149,11 @@ function History({ id, viewer }: { id: string; viewer: Viewer }) {
     queryFn: () =>
       scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms/history/:version', { params: { id, version: String(selected) } }),
   });
+  return {before,setBefore,selected,setSelected,query,snapshot};
+}
+
+function History({ id, viewer }: { id: string; viewer: Viewer }) {
+  const {before,setBefore,selected,setSelected,query,snapshot}=useRoomHistory(id,viewer);
   return (
     <>
       {query.isPending ? (

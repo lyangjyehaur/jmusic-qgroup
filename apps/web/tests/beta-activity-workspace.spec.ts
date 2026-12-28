@@ -29,6 +29,12 @@ test('organizer assigns each person once and saves the existing plan from a Beta
   await page.getByRole('checkbox',{name:'已核對包間人員與付款人，確認保存。',exact:true}).check();await button(page,'保存預分包間').click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
   const saved=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:await headers(context)})).json();expect(saved.rooms[0].person_ids).toEqual([]);expect(saved.rooms[1].person_ids).toHaveLength(1);
   await button(page,'關閉包間安排').click();await expect(button(page,'分配包間')).toBeFocused();await expect(page.getByRole('heading',{name:'二房 · 1 人',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await button(page,'更多包間操作').click();await button(page,'預分歷史').click();
+  const history=page.getByRole('dialog',{name:'預分歷史'});
+  await history.getByRole('button',{name:/預分第 .* 版 · 2 間/}).first().click();
+  await expect(history.getByRole('region',{name:'歷史包間安排'})).toContainText('二房');
+  await button(page,'返回版本列表').click();await button(page,'關閉預分歷史').click();
+  await expect(page).toHaveURL(/beta\/activities\/listen\?view=rooms/);
 });
 
 test('room draft survives closing and a lost save retries exactly the original operation',async({page,context})=>{
@@ -217,4 +223,18 @@ test('a roster refresh removes a departed batch selection without assigning it',
   removed=true;await page.clock.runFor(60001);
   await expect(dialog.locator('.beta-room-person')).toHaveCount(2);await expect(button(page,'分配 1 人')).toHaveCount(0);
   const plan=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:await headers(context)})).json();expect(plan.rooms).toEqual([]);
+});
+
+test('playlist copy offers recent activities and does not write when cancelled',async({page,context})=>{
+  await login(context);await enable(context);await page.setViewportSize({width:320,height:720});
+  let writes=0;page.on('request',r=>{if(r.method()==='POST')writes++;});
+  await page.goto('/beta/activities/listen?view=songs');
+  await button(page,'更多歌單操作').click();await button(page,'複製歌單').click();
+  const source=page.getByRole('group',{name:'從我的活動複製'}).getByRole('button').first();
+  await expect(button(page,'複製正式歌曲')).toBeDisabled();
+  await source.click();await expect(source).toHaveAttribute('aria-pressed','true');
+  await expect(button(page,'複製正式歌曲')).toBeEnabled();
+  await page.getByText('貼上其他活動連結').click();
+  await expect(page.getByLabel('來源活動 ID 或網址')).not.toHaveValue('listen');
+  await button(page,'關閉複製歌單').click();expect(writes).toBe(0);
 });
