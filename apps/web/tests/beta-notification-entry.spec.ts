@@ -8,7 +8,7 @@ async function optIn(page: Page) { await page.addInitScript(key => localStorage.
 
 for (const [action, suffix, region] of [
   ['join','?view=join','活動報名'],
-  ['conditions','?view=roster&mode=conditions','名冊管理'],
+  ['conditions','?view=roster&mode=conditions','活動安排'],
   ['settlement','?view=settlement','結算'],
   ['finance','?view=finance','收付款'],
   ['report','?preset=report&view=finance#finance-operation','收付款'],

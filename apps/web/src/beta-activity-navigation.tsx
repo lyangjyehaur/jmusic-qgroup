@@ -2,7 +2,7 @@ import { useContext, useState, type ReactNode } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { Tabs } from '@base-ui/react/tabs';
 import { repeatActivityPath } from './beta-repeat';
-import { CalendarPlus, Check, ChevronDown, History, ReceiptText, UsersRound } from 'lucide-react';
+import { CalendarClock, CalendarPlus, Check, ChevronDown, History, ReceiptText, UsersRound } from 'lucide-react';
 import { BetaSurface } from './beta-dialog';
 import { betaChildState } from './beta-navigation';
 import { Link, useLocation, useSearchParams } from './router';
@@ -22,16 +22,23 @@ export function activityViewQuery(params:URLSearchParams,view:View){
   return next;
 }
 
-export function ActivityNavigation({view,manager,repeatId,children}:{view:View;manager:boolean;repeatId?:string;children:ReactNode}){
+export function ActivityNavigation({view,manager,showFees,repeatId,children}:{view:View;manager:boolean;showFees:boolean;repeatId?:string;children:ReactNode}){
   const [params,setParams]=useSearchParams(),location=useLocation();
   const [open,setOpen]=useState(false),surface=useContext(BetaSurface);
   const more=[
     ['roster',manager?uiText('名冊管理'):uiText('我的報名'),UsersRound],
-    ['finance',uiText('費用'),ReceiptText],
+    ['conditions',uiText('活動安排'),CalendarClock],
+    ['settlement',uiText('費用'),ReceiptText],
     ['history',uiText('歷史'),History],
   ] as const;
-  const current=more.find(([key])=>key===view||(key==='finance'&&view==='settlement'));
+  const section=view==='roster'&&params.get('mode')==='conditions'?'conditions':view==='finance'?'settlement':view;
+  const current=more.find(([key])=>key===section);
   const state=betaChildState(location.state);
+  function destination(key:typeof more[number][0]){
+    const next=activityViewQuery(params,key==='conditions'?'roster':key);
+    if(key==='conditions')next.set('mode','conditions');
+    return location.pathname+'?'+next;
+  }
   return <Tabs.Root value={current?null:view} onValueChange={next=>{
     const item=primary.find(([key])=>key===next);
     if(item)setParams(activityViewQuery(params,item[0]),{state,preventScrollReset:true});
@@ -47,8 +54,8 @@ export function ActivityNavigation({view,manager,repeatId,children}:{view:View;m
         <Popover.Portal container={surface}>
           <Popover.Positioner sideOffset={6} align="end" collisionPadding={12}>
             <Popover.Popup className="beta-workspace-popover beta-action-list" aria-label="更多活動內容">
-              {more.map(([key,label,Icon])=><Link key={key} className="quiet" aria-current={key===current?.[0]?'page':undefined}
-                to={location.pathname+'?'+activityViewQuery(params,key)} state={state} onClick={()=>setOpen(false)}>
+              {more.filter(([key])=>key!=='settlement'||showFees||current?.[0]===key).map(([key,label,Icon])=><Link key={key} className="quiet" aria-current={key===current?.[0]?'page':undefined}
+                to={destination(key)} state={state} onClick={()=>setOpen(false)}>
                 <Icon className="icon" aria-hidden/>{label}{key===current?.[0]&&<Check className="icon" aria-hidden/>}
               </Link>)}
               {repeatId&&<Link className="quiet" to={repeatActivityPath(repeatId)} data-return-focus="activity-more"

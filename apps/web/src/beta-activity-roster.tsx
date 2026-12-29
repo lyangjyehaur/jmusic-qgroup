@@ -23,11 +23,12 @@ export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{e
   const manager=caps?.isOwner||caps?.myScopes.includes('roster');
   const attendance=caps?.attendance.canAdd||caps?.attendance.canObserve||caps?.isOwner||caps?.myScopes.includes('attendance');
   const focused=viewer.authenticated&&search.has('preset')&&!!activityTask(location);
-  const options=modes.filter(value=>value!=='attendance'||attendance||mode==='attendance');
+  const options=modes.filter(value=>value!=='conditions'&&(value!=='attendance'||attendance||mode==='attendance'));
   const labels={manage:manager?uiText('管理報名'):uiText('修改報名'),signup:uiText('新增報名'),attendance:uiText('現場出席'),conditions:uiText('安排確認')};
-  return <section className="beta-activity-roster" aria-label="名冊管理">
+  return <section className="beta-activity-roster" aria-label={mode==='conditions'?'活動安排':'名冊管理'}>
     {!focused&&<div className="row beta-roster-tools">
-      {viewer.authenticated?<BetaSegments label="名冊操作" options={options.map(item=>labels[item])} index={options.indexOf(mode)} onSelect={index=>{
+      {mode==='conditions'?<Link className="quiet" to={'/beta'+base+'/share?kind=conditions'}
+        state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享目前安排</Link>:viewer.authenticated?<BetaSegments label="名冊操作" options={options.map(item=>labels[item])} index={options.indexOf(mode)} onSelect={index=>{
         const next=new URLSearchParams(search);next.delete('person');next.delete('preset');next.delete('page');
         if(options[index]==='manage')next.delete('mode');else next.set('mode',options[index]!);
         setSearch(next,{state:betaChildState(location.state),preventScrollReset:true});
@@ -35,7 +36,7 @@ export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{e
       <BetaActions label="其他名冊操作">
         {viewer.authenticated&&<BetaButton variant="quiet" onClick={()=>void client.invalidateQueries({queryKey:['private',viewer.scope,key,eventId]})}><RefreshCw className="icon"/>更新名冊</BetaButton>}
         <Link className="quiet" to={legacy}>{mode==='conditions'?'舊版安排確認':'舊版名冊操作'}</Link>
-        {viewer.authenticated&&<>
+        {viewer.authenticated&&mode!=='conditions'&&<>
           {manager&&<Link className="quiet" to={'/beta'+base+'/invitations'} state={{betaFrom:location.pathname+location.search}}>補報名邀請</Link>}
           <Link className="quiet" to={'/beta'+base+'/claims'} state={{betaFrom:location.pathname+location.search}}>代報認領</Link>
           {(caps?.isOwner||!!caps?.myScopes.length)&&<Link className="quiet" to={base+'/delegation'}>管理分工（舊版）</Link>}

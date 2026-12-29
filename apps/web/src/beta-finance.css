@@ -36,8 +36,6 @@
  .beta-app .beta-finance-editor-dialog .form-actions{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
  .beta-app :is(.beta-finance,.beta-finance-editor-dialog) .form-fields-paired,.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .activity-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--beta-space-px-12)}
 }
-.beta-app .beta-fee-header .segments button{min-height:38px;width:auto;flex:1}
-.beta-app .beta-fee-header .segments{width:min(220px,65%)}
 .beta-app .beta-fee-status{font-size:var(--beta-font-px-17);font-weight:650;display:flex;align-items:center;gap:var(--beta-space-px-10)}
 .beta-app .beta-finance .beta-fee-facts{margin:0;grid-template-columns:1fr auto;line-height:1.55;font-size:var(--beta-font-px-14);font-variant-numeric:tabular-nums}
 .beta-app .beta-fee-facts dd{font-weight:550}
@@ -62,3 +60,9 @@
 .beta-app .beta-finance-editor-dialog .settlement-person{margin:0;padding:0}
 .beta-app .beta-finance-editor-dialog .settlement-person .disclosure-trigger{padding-block:var(--beta-space-px-6);align-items:center}
 .beta-app .beta-finance-editor-dialog .settlement-person .disclosure-panel>div{padding:0 0 var(--beta-space-px-12)}
+.beta-app .beta-finance .beta-fee-header{justify-content:space-between}
+.beta-app .beta-finance .beta-bill-overview{display:grid;gap:12px;margin-block:16px;min-width:0}
+.beta-app .beta-bill-overview small,.beta-app .beta-bill-overview .beta-fee-personal{font-size:var(--beta-font-px-13);color:var(--muted);overflow-wrap:anywhere}
+.beta-app .beta-bill-overview .beta-fee-personal strong{font-size:var(--beta-font-px-27);font-variant-numeric:tabular-nums}
+.beta-app .beta-bill-overview .btn{min-height:44px;white-space:normal;text-align:center}
+.beta-app .beta-ledger-link{justify-self:center}

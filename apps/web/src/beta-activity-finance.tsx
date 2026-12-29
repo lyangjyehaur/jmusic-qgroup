@@ -10,7 +10,7 @@ import './beta-finance.css';
 export default function BetaActivityFinance({eventId,viewer}:{eventId:string;viewer:Viewer}) {
   const client=useQueryClient(),[params]=useSearchParams();
   return <section className="beta-finance" aria-label="收付款">
-    {params.get('preset')!=='report'&&<FeeHeader id={eventId} refresh={()=>void client.invalidateQueries({queryKey:['private',viewer.scope,'finance',eventId]})}/>}
+    {params.get('preset')!=='report'&&<FeeHeader refresh={()=>void client.invalidateQueries({queryKey:['private',viewer.scope,'finance',eventId]})}/>}
     <ActivityActionContext.Provider value={true}><LegacyLocalGuard><ActivityFinanceContent key={viewer.scope+':'+eventId} viewer={viewer} id={eventId} beta/></LegacyLocalGuard></ActivityActionContext.Provider>
   </section>;
 }

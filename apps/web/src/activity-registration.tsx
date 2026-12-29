@@ -208,7 +208,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
   async function submit(confirmPreview=false){
     if(busy||record.unavailable)return;let operation=draft.pending;
     if(!operation){
-      if((!confirm&&!(beta?.join&&confirmPreview&&preview)&&!directEdit&&!selfExit)||!available||stale)return;
+      if((!confirm&&!(!manage&&(beta?.join||stayOnComplete)&&confirmPreview&&preview)&&!directEdit&&!selfExit)||!available||stale)return;
       if(manage){
         if(!selected)return;
         const input=ChangeRegistration.safeParse({revision:draft.revision,action:draft.action,name:draft.name,note:draft.note,payerKind:draft.payerKind,reason:draft.reason,confirm:true});
@@ -257,6 +257,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
       else reportOperationFailure(setMessage, error, accepted, retryLabel(operation));
     }finally{if(active.current)setBusy(false);}
   }
+  const showQueueMode=!stayOnComplete||draft.values.people.length>1||draft.values.queueMode==='together';
   const tentativeSelf=tentative&&draft.values.intent==='tentative'&&draft.values.people.length===1&&draft.values.people[0]!.isSelf;
   const selfOnly=draft.values.people.length===1&&draft.values.people[0]!.isSelf&&draft.values.queueMode==='individual'&&draft.values.intent==='registered';
   async function directSignup(){
@@ -522,7 +523,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
           <Link to={conditionsHref()} state={conditionsState}>查看完整安排與版本</Link>
         </Disclosure>
       </section>}
-      <form className="registration-form signup-form" noValidate onSubmit={event=>{event.preventDefault();void (selfOnly||tentativeSelf?directSignup():submit());}}>
+      <form className="registration-form signup-form" noValidate onSubmit={event=>{event.preventDefault();void (selfOnly||tentativeSelf?directSignup():submit(stayOnComplete));}}>
         <fieldset className="signup-fields" disabled={locked}><legend className="sr-only">新增逐人報名</legend>
           {stayOnComplete&&draft.values.intent==='tentative'&&<p className="task-hint">待確認不占名額。確定參加時，才依當時隊序分配。</p>}
           {stayOnComplete&&draft.values.intent==='registered'&&tentative&&<WarningNotice>已載入正式報名資料，請核對參加意願。</WarningNotice>}
@@ -550,15 +551,15 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
             </div>}
           </section>)}</div>
           <Button type="button" variant="secondary" startIcon={<Plus size={16}/>} disabled={draft.values.people.length>=20} onClick={()=>edit({values:{...draft.values,people:[...draft.values.people,companion()]}})}>{party?'再新增一人':'新增同行'}</Button>
-          <Disclosure className="registration-options signup-options" open={draft.values.people.length>1||draft.values.queueMode==='together'||(!tentative&&draft.values.intent==='tentative')||undefined} title="排隊與參加意願"><div className="signup-option-fields">
-            <RegistrationChoice beta={stayOnComplete} id="signup-mode" label="排隊方式" disabled={locked} value={draft.values.queueMode}
-              options={[['individual',uiText('逐人分配名額')],['together',uiText('整組一起參加')]]} onChange={queueMode=>edit({values:{...draft.values,queueMode}})}/>
+          <Disclosure className="registration-options signup-options" open={draft.values.people.length>1||draft.values.queueMode==='together'||(!tentative&&draft.values.intent==='tentative')||undefined} title={!showQueueMode?'參加意願':'排隊與參加意願'}><div className="signup-option-fields">
+            {showQueueMode&&<RegistrationChoice beta={stayOnComplete} id="signup-mode" label="排隊方式" disabled={locked} value={draft.values.queueMode}
+              options={[['individual',uiText('逐人分配名額')],['together',uiText('整組一起參加')]]} onChange={queueMode=>edit({values:{...draft.values,queueMode}})}/>}
             <RegistrationChoice beta={stayOnComplete} id="signup-intent" label="參加意願" disabled={locked} value={draft.values.intent}
               options={[['registered',uiText('確認參加')],['tentative',uiText('待確認（不占名額）')]]} onChange={intent=>edit({values:{...draft.values,intent}})}/>
-          </div><Text>整組名額不足時全組候補，並阻擋後方候補；分開排隊可能部分正式、部分候補。待確認不占名額。</Text></Disclosure>
+          </div><Text>{showQueueMode&&'整組名額不足時全組候補，並阻擋後方候補；分開排隊可能部分正式、部分候補。'}待確認不占名額。</Text></Disclosure>
           </>}
           {!selfOnly&&preview&&<section className="signup-preview" ref={allocation} tabIndex={stayOnComplete?-1:undefined} aria-label="報名預覽"><Heading level={3}>逐人分配</Heading><ul>{preview.allocation.map((person,index)=><li key={index}><span>{person.name} · </span><Badge tone={person.status==='confirmed'?'green':person.status==='waiting'?'amber':'neutral'}>{statusLabels[person.status]}</Badge></li>)}</ul>{stayOnComplete?<>{mixed&&<BetaCheckbox disabled={locked} value={partial} onChange={value=>{setPartial(value);setConfirm(false);}} label="接受部分正式、部分候補的分配"/>}
-            <BetaCheckbox disabled={locked||!available||stale||(mixed&&!partial)} value={confirm} onChange={setConfirm} label={consent}/></>:<>{mixed&&<Checkbox className="consent" checked={partial} onChange={event=>{setPartial(event.target.checked);setConfirm(false);}} label="接受部分正式、部分候補的分配"/>}<Checkbox className="consent" disabled={!available||stale||(mixed&&!partial)} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={consent}/></>}</section>}
+            <p className="task-hint">確認後，代表以上人員接受第 {preview.conditionsVersion} 版安排與費用規則。</p></>:<>{mixed&&<Checkbox className="consent" checked={partial} onChange={event=>{setPartial(event.target.checked);setConfirm(false);}} label="接受部分正式、部分候補的分配"/>}<Checkbox className="consent" disabled={!available||stale||(mixed&&!partial)} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={consent}/></>}</section>}
         </fieldset>
         <div className="signup-submit">
           {stale&&!draft.pending&&<WarningNotice announce>活動或名單已有更新，請先核對最新資料。</WarningNotice>}
@@ -566,7 +567,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
           <div className="signup-submit-actions">
             {stayOnComplete&&preview&&!draft.pending&&<Button type="button" variant="secondary" disabled={locked} onClick={()=>{setPreview(null);setConfirm(false);setPartial(false);requestAnimationFrame(()=>document.getElementById('signup-name-0')?.focus());}}>返回修改</Button>}
             {(!stayOnComplete||!preview)&&!selfOnly&&!tentativeSelf&&!draft.pending&&<Button type="button" variant={preview?'secondary':'primary'} loading={busy} disabled={locked||!!data.signupBlocker||stale} onClick={()=>void makePreview()}>{preview?'重新預覽逐人分配':party?'預覽報名':'預覽逐人分配'}</Button>}
-            {(selfOnly||tentativeSelf||preview||draft.pending)&&<Button type="submit" loading={busy} disabled={!!readError||record.unavailable||(!draft.pending&&(!available||stale||(!selfOnly&&!tentativeSelf&&!confirm)))}>{draft.pending?'重試報名':tentativeSelf?'登記待確認':selfOnly?'本人報名':'提交報名'}</Button>}
+            {(selfOnly||tentativeSelf||preview||draft.pending)&&<Button type="submit" loading={busy} disabled={!!readError||record.unavailable||(!draft.pending&&(!available||stale||(!selfOnly&&!tentativeSelf&&(stayOnComplete?mixed&&!partial:!confirm))))}>{draft.pending?'重試報名':tentativeSelf?'登記待確認':selfOnly?'本人報名':stayOnComplete?'確認分配並報名':'提交報名'}</Button>}
           </div>
           {selfOnly&&!stayOnComplete&&<p className="signup-consent">提交即接受第 {data.conditionsVersion} 版安排與費用規則；候補會另行確認。</p>}
           {!draft.pending&&(stale||message)&&<Button type="button" variant="text" disabled={locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</Button>}

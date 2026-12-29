@@ -69,17 +69,18 @@ export function ActivityConditionsContent({viewer,id,beta=false}:{viewer:Viewer;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
   const data=query.data;
   const preferred=search.get('person')??'';
+  const history=beta?data.history.filter(value=>value.version!==data.current.version):data.history;
   function changePage(next:number){
     if(!beta){setSearch({page:String(next)});return;}
     const query=new URLSearchParams(search);if(next===1)query.delete('page');else query.set('page',String(next));
     setSearch(query,{state:betaChildState(location.state),preventScrollReset:true});
   }
   return <><Version compact={beta} value={data.current} heading={uiText("目前安排")}/>{viewer.authenticated&&<ConsentEditor key={viewer.scope+':'+id+(beta?':'+preferred:'')} viewer={viewer} initial={data} preferred={preferred} beta={beta} update={fresh=>{client.setQueryData<Conditions>(['private',viewer.scope,'activity-conditions',id,page],prior=>prior?{...prior,...(page===fresh.page?fresh:{}),current:fresh.current,revision:fresh.revision,people:fresh.people,canRespond:fresh.canRespond}:prior);}}/>}
-    {beta&&<Link className="quiet" to={'/beta/activities/'+encodeURIComponent(id)+'/share?kind=conditions'} state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享目前安排</Link>}
-    <section aria-label="安排歷史"><Heading level={2}>安排歷史</Heading>{data.history.map(value=><Disclosure key={value.version}  title={<>第 {value.version} 版 · {value.summary}</>}><Version value={value} heading={uiText("保存的安排")}/></Disclosure>)}{!data.history.length&&<EmptyNotice>尚未發布安排版本。</EmptyNotice>}<div className="pagination">{page>1&&<Button variant="secondary" onClick={()=>changePage(page-1)}>上一頁</Button>}{data.hasMore&&<Button variant="secondary" onClick={()=>changePage(page+1)}>下一頁</Button>}</div></section></>;
+    {(!beta||history.length>0||page>1||data.hasMore)&&<section aria-label="安排歷史"><Heading level={2}>安排歷史</Heading>{history.map(value=><Disclosure key={value.version}  title={<>第 {value.version} 版 · {value.summary}</>}><Version value={value} heading={uiText("保存的安排")}/></Disclosure>)}{!history.length&&!beta&&<EmptyNotice>尚未發布安排版本。</EmptyNotice>}<div className="pagination">{page>1&&<Button variant="secondary" onClick={()=>changePage(page-1)}>上一頁</Button>}{data.hasMore&&<Button variant="secondary" onClick={()=>changePage(page+1)}>下一頁</Button>}</div></section>}</>;
 }
 function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Member;initial:Conditions;preferred:string;update:(data:Conditions)=>void;beta?:boolean}){
   const reasonId=useId();
+  const [amending,setAmending]=useState(false);
   const storageKey=consentKey(viewer,initial.id);
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false);
   const defaultPerson=(current:Conditions)=>current.people.find(p=>p.id===preferred)?.id??
@@ -94,7 +95,7 @@ function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Memb
   useEffect(()=>{if(beta){setData(initial);setConfirm(false);}},[beta,initial]);
   function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});setConfirm(false);setMessage('');}
   const send=useConsentSender(viewer,data.id,record,setMessage,beta,value=>{setConfirm(false);return value;},fresh=>{
-    if(beta)setDraft({...original(fresh),personId:defaultPerson(fresh)});
+    if(beta){setDraft({...original(fresh),personId:defaultPerson(fresh)});setAmending(false);}
     setData(fresh);setConfirm(false);update(fresh);
   });
   async function rebase(){
@@ -111,6 +112,22 @@ function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Memb
       operation={key:crypto.randomUUID(),personId:draft.personId,input:parsed.data};
     }
     await send(draft,operation);
+  }
+  // Only prompt for outstanding decisions. A previous reply can still be
+  // amended explicitly, and recovery always takes precedence over this view.
+  const recovering=record.dirty||record.needsRestore||draft.pending||readError||record.storageError;
+  if(beta&&record.loading)return null;
+  if(beta&&!recovering&&!amending&&(!data.canRespond||!data.people.length||data.people.every(p=>p.confirmationState==='accepted'))){
+    if(!data.people.length)return null;
+    return <section className="sheet task-stack" aria-label="回覆狀態">
+      <div className="row">
+        <div>{data.people.map(p=><div key={p.id}>{p.name} · {p.confirmationState==='accepted'&&p.acceptedVersion?
+          '已接受第 '+p.acceptedVersion+' 版':choices[p.confirmationState as keyof typeof choices]??p.confirmationState}</div>)}</div>
+        {data.canRespond&&<BetaButton variant="quiet" onClick={()=>setAmending(true)}>修改回覆</BetaButton>}
+      </div>
+      {!data.canRespond&&<p className="task-hint">活動已結束、取消或歸檔，不能回覆新安排。</p>}
+      <DraftFeedback form={{...record,message:message||record.message}} placement="inline"/>
+    </section>;
   }
   return <Surface className="detail activity-editor"><Heading level={2}>我的安排確認</Heading>
     {beta&&data.people.length>1?<details className="task-details" open={data.people.length<=3||undefined}><summary>回覆狀態 · {data.people.filter(p=>p.confirmationState==='pending').length} 人待確認</summary>

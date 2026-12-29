@@ -36,7 +36,7 @@ test.describe('Beta settlement',()=>{
     await expect(page.getByRole('heading',{name:'第 1 版 · 逐人結算',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'結算',exact:true})).toBeFocused();
     await button(page,'核對並發布結算').click();await page.getByLabel('費用金額',{exact:true}).fill('0.08');await page.getByLabel('發布／修改原因（最多 300 字）',{exact:true}).fill('核對憑證');await page.getByRole('checkbox',{name:/已逐人核對名單/}).check();await previewSettlement(page);await publish(page);
     await button(page,'第 1 版 · 0.05 元').click();await expect(page.getByRole('heading',{name:'第 1 版 · 逐人結算',exact:true})).toBeVisible();
-    await page.getByRole('link',{name:'查看本版收款碼與消費憑證',exact:true}).click();await expect(page).toHaveURL(/\/beta\/activities\/listen\?.*assets=1/);await expect(page.getByRole('img',{name:'消費憑證 · 消費',exact:true})).toBeVisible();
+    await page.getByRole('link',{name:'查看消費憑證',exact:true}).click();await expect(page).toHaveURL(/\/beta\/activities\/listen\?.*assets=1/);await expect(page.getByRole('img',{name:'消費憑證 · 消費',exact:true})).toBeVisible();
     for(const width of [320,390,1440]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
     await button(page,'回到第 1 版結算').click();await button(page,'最新版本').click();await expect(page.getByRole('heading',{name:'第 2 版 · 逐人結算',exact:true})).toBeVisible();
     await page.goto(base+'?view=settlement&version=1&assets=1&marker=kept');await button(page,'核對並發布結算').click();await page.getByLabel('費用金額',{exact:true}).fill('0.09');await page.getByLabel('發布／修改原因（最多 300 字）',{exact:true}).fill('再次核對');await page.getByRole('checkbox',{name:/已逐人核對名單/}).check();await previewSettlement(page);await publish(page);

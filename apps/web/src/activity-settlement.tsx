@@ -1,8 +1,8 @@
 import './kimi/generated/activity.css';
 import { useActivityAction } from './activity-action-context';
-import { errorText, uiText } from './language';
+import { displayLocale, errorText, uiText } from './language';
 import { DraftFeedback } from './draft-feedback';
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
@@ -35,19 +35,19 @@ const modeLabels = {
     duration: uiText("參與時長"),
   },
   kindLabels = { expense: uiText("消費"), refund: uiText("店家退款"), discount: uiText("減免") };
-export function SettlementSnapshotView({ snapshot: s, eventId, financeHref }: { snapshot: Invoice; eventId?: string; financeHref?:string }) {
+export function SettlementSnapshotView({ snapshot: s, eventId, compact=false }: { snapshot: Invoice; eventId?: string; compact?:boolean }) {
   const { id: routeId = '' } = useParams();
   const id = eventId ?? routeId;
   return (
     <>
-      <Text>
+      {!compact&&<Text>
         消費淨額 {money(s.total_cents)} · {s.people.length} 人{s.collector ? ' · 收款人 ' + s.collector.name : ''}
-      </Text>
-      <WarningNotice>
-        以下金額凍結於本版發布時，後續收退款請到<Link to={financeHref??base(id) + '/finance'}>收付款帳本</Link>核對。
+      </Text>}
+      {compact?<p className="task-hint">以下為發布時的明細。</p>:<WarningNotice>
+        以下金額凍結於本版發布時，後續收退款請到<Link to={base(id) + '/finance'}>收付款帳本</Link>核對。
         {s.rooms?.length ? '各包間分開核對，不能互相抵款。' : ''}
-      </WarningNotice>
-      <Disclosure open  title={<>逐人費用與付款歸屬</>}>
+      </WarningNotice>}
+      <Disclosure open={compact?undefined:true} title={<>逐人費用與付款歸屬</>}>
 
         {s.people.map((p) => (
           <Disclosure key={p.id}  title={<>
@@ -135,7 +135,7 @@ export function SettlementSnapshotView({ snapshot: s, eventId, financeHref }: { 
           <WarningNotice>本版未保存收付款快照，待補與退款請到收付款帳本核對。</WarningNotice>
         </Disclosure>
       )}
-      {s.note && <Text className="preserve-lines">備註：{s.note}</Text>}
+      {!compact&&s.note && <Text className="preserve-lines">備註：{s.note}</Text>}
       <Disclosure   title={<>本版變更</>}>
 
         <ul>
@@ -149,18 +149,40 @@ export function SettlementSnapshotView({ snapshot: s, eventId, financeHref }: { 
     </>
   );
 }
-export function SettlementBillView({ bill, id, assetsHref, financeHref }: { bill: z.infer<typeof SettlementBill>; id: string; assetsHref?:string; financeHref?:string }) {
+function billTime(stamp:string){
+  const time=new Date(stamp);
+  return Number.isNaN(time.getTime())?stamp:new Intl.DateTimeFormat(displayLocale(),{
+    dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Taipei',
+  }).format(time);
+}
+
+function assetLabel(detail:Invoice|null){
+  // Old per-head bills lack attachment metadata. Keep the original link for them.
+  if(!detail)return '查看結算原圖';
+  const codes=detail.payment_codes.length>0||!!detail.qr_digest;
+  const receipts=detail.items.some(item=>item.has_receipt);
+  return codes&&receipts?'查看本版收款碼與消費憑證':codes?'查看收款碼':receipts?'查看消費憑證':null;
+}
+
+export function SettlementBillView({ bill, id, assetsHref, overview }: { bill: z.infer<typeof SettlementBill>; id: string; assetsHref?:string; overview?:ReactNode }) {
+  const label=assetLabel(bill.detail);
   return (
     <Surface className="detail">
       <Heading level={2}>
         第 {bill.version} 版 · {bill.mode === 'detailed' ? '逐人結算' : '舊人均帳單'}
       </Heading>
-      <Text>
-        {bill.actor_name} · {bill.updated_at}
-      </Text>
-      {bill.detail ? (
-        <SettlementSnapshotView snapshot={bill.detail} eventId={id} financeHref={financeHref}/>
-      ) : (
+      {assetsHref?<div className="beta-bill-overview">
+        {overview}
+        {bill.detail?.collector&&<span>收款人 · {bill.detail.collector.name}</span>}
+        {!!bill.detail?.rooms?.length&&<p className="task-hint">各包間分開核對，不能互相抵款。</p>}
+        {bill.detail?.note&&<p className="preserve-lines">{bill.detail.note}</p>}
+        {label&&<Link className="btn" to={assetsHref}>{label}</Link>}
+        <small>{bill.actor_name} · <time dateTime={bill.updated_at}>{billTime(bill.updated_at)}</time></small>
+      </div>:<Text>{bill.actor_name} · {bill.updated_at}</Text>}
+      {bill.detail ? assetsHref?<details className="task-details beta-bill-details">
+        <summary>分攤明細 · {bill.detail.people.length} 人 · {money(bill.detail.total_cents)}</summary>
+        <SettlementSnapshotView snapshot={bill.detail} eventId={id} compact/>
+      </details>:<SettlementSnapshotView snapshot={bill.detail} eventId={id}/> : (
         <>
           <Text>
             總額 {bill.total_amount} 元 · {bill.headcount} 人 · 人均 {bill.per_person_amount} 元
@@ -169,7 +191,7 @@ export function SettlementBillView({ bill, id, assetsHref, financeHref }: { bill
           {bill.note && <Text>{bill.note}</Text>}
         </>
       )}
-      <Link to={assetsHref??base(id) + '/settlement/images?version=' + bill.version}>查看本版收款碼與消費憑證</Link>
+      {!assetsHref&&<Link to={base(id) + '/settlement/images?version=' + bill.version}>查看本版收款碼與消費憑證</Link>}
     </Surface>
   );
 }

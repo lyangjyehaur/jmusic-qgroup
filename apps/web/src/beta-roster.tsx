@@ -173,7 +173,7 @@ export function BetaRoster({id,people:registered,viewer,count,manager}:{manager:
         {viewer.authenticated&&p.managedByMe&&p.isGuest&&<Link className="quiet participant-conditions"
           to={'/beta/activities/'+encodeURIComponent(id)+'/claims?'+new URLSearchParams({person:p.id})}
           state={{betaFrom:location.pathname+location.search+location.hash}}>邀請本人認領</Link>}
-        {viewer.authenticated&&p.managedByMe&&<Link className="quiet participant-conditions" aria-label={'核對 '+p.name+' 的安排'} to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions?'+new URLSearchParams({person:p.id}))} state={betaChildState(location.state)}>{p.confirmationState==='pending'?'確認新安排':'核對安排'}</Link>}
+        {viewer.authenticated&&p.managedByMe&&!p.isMe&&['pending','declined'].includes(p.confirmationState)&&<Link className="quiet participant-conditions" aria-label={'核對 '+p.name+' 的安排'} to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions?'+new URLSearchParams({person:p.id}))} state={betaChildState(location.state)}>{p.confirmationState==='pending'?'確認新安排':'核對安排'}</Link>}
         </li>;
     })}</ul>}
     {people.length>previewSize&&<BetaButton variant="quiet" className="roster-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>

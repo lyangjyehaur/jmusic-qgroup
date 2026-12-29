@@ -57,9 +57,10 @@ test('Beta arrangement entry and person links retain registration and old accept
   await button(page,'暫不同意新安排').click();await respond(page).click();await expect(page.getByText('暫不同意新安排時請填寫原因（最多 200 字）。',{exact:true})).toBeVisible();
   await page.getByLabel('原因（暫不同意時必填）',{exact:true}).fill('需要先核對預算');await respond(page).click();await expect(page.getByText('同行確認 · 暫不同意 · 已接受版本 1',{exact:true})).toBeVisible();
   const declined=await current(context,id,'registration');expect(declined.people).toEqual(before.people);
-  await choose(page);await respond(page).click();await expect(page.getByText('同行確認 · 接受 · 已接受版本 2',{exact:true})).toBeVisible();await expect(page).toHaveURL(/view=roster&mode=conditions$/);
+  await choose(page);await respond(page).click();await expect(page.getByText('同行確認 · 已接受第 2 版',{exact:true})).toBeVisible();await expect(page).toHaveURL(/view=roster&mode=conditions$/);
   await page.getByRole('tab',{name:'活動',exact:true}).click();await expect(roster).not.toContainText('安排待確認');await expect(roster).not.toContainText('暫不同意新安排');
-  await page.getByRole('link',{name:'安排版本與確認',exact:true}).click();await expect(page).toHaveURL(conditions(id));await button(page,'其他名冊操作').click();await expect(page.getByRole('link',{name:'舊版安排確認',exact:true})).toHaveAttribute('href','/activities/'+id+'/conditions');
+  await expect(roster.getByRole('link',{name:/核對 .* 的安排/})).toHaveCount(0);
+  await button(page,'更多活動內容').click();await page.getByRole('link',{name:'活動安排',exact:true}).click();await expect(page).toHaveURL(conditions(id));await button(page,'其他名冊操作').click();await expect(page.getByRole('link',{name:'舊版安排確認',exact:true})).toHaveAttribute('href','/activities/'+id+'/conditions');
 });
 
 async function pendingOwnerReply(context:BrowserContext,guest=false){
@@ -196,7 +197,10 @@ test('blocked or damaged Beta consent storage prevents sending and preserves dam
 });
 
 test('account switching rejects a prior decision and cannot expose another account draft',async({page,context})=>{
-  const id=await companion(context);await page.goto(conditions(id));await choose(page,'declined','私人原稿');await login(context,'bob');await respond(page).click();await expect(page.getByText('目前帳號已變更；請重新整理並確認帳號',{exact:true})).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.reload();await expect(page.getByText('目前沒有由此帳號管理的有效報名。',{exact:true})).toBeVisible();await expect(page.getByLabel('原因（暫不同意時必填）',{exact:true})).toHaveValue('');
+  const id=await companion(context);await page.goto(conditions(id));await choose(page,'declined','私人原稿');await login(context,'bob');await respond(page).click();await expect(page.getByText('目前帳號已變更；請重新整理並確認帳號',{exact:true})).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.reload();await expect(page.getByRole('heading',{name:'目前安排 · 第 2 版',exact:true})).toBeVisible();
+  await expect(page.getByLabel('原因（暫不同意時必填）',{exact:true})).toHaveCount(0);
+  await expect(page.locator('.activity-editor,[aria-label="回覆狀態"]')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('私人原稿');
 });
 
 test('Beta review preserves public access and refuses private activities without authentication',async({page,context})=>{
@@ -206,7 +210,7 @@ test('Beta review preserves public access and refuses private activities without
 
 test('finished activities retain their arrangements and disable new decisions',async({page,context})=>{
   const id=await companion(context);for(const action of ['start','finish']){const data=await current(context,id,'lifecycle');expect((await context.request.post('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context),data:{revision:data.revision,action,reason:'核對活動狀態',confirm:true}})).status()).toBe(200);}
-  await page.goto(conditions(id));await expect(page.getByRole('heading',{name:'目前安排 · 第 2 版',exact:true})).toBeVisible();await expect(page.getByText('活動已結束、取消或歸檔，不能回覆新安排。',{exact:true})).toBeVisible();await expect(button(page,'暫不同意新安排')).toBeDisabled();await expect(respond(page)).toBeDisabled();
+  await page.goto(conditions(id));await expect(page.getByRole('heading',{name:'目前安排 · 第 2 版',exact:true})).toBeVisible();await expect(page.getByText('活動已結束、取消或歸檔，不能回覆新安排。',{exact:true})).toBeVisible();await expect(button(page,'暫不同意新安排')).toHaveCount(0);await expect(respond(page)).toHaveCount(0);
 });
 
 test('history paging keeps the Beta mode, person and source; the mobile form does not overflow',async({page,context})=>{
@@ -238,4 +242,23 @@ test('detail prompt sends nothing when a durable write fails',async({page,contex
   await denyDraftWrites(page,'consent:');await accept(page).click();
   await expect(review(page).getByRole('alert')).toContainText('無法保存原稿及操作編號');
   expect(posts).toBe(0);
+});
+
+test('settled replies stay read-only until requested and an attendee sees no empty fee tools',async({page,context})=>{
+  const id=await published(context,'bob');await login(context);await add(context,id,true);
+  const writes:string[]=[];
+  page.on('request',request=>{if(request.method()==='POST')writes.push(request.url());});
+  await page.goto(base(id));
+  await expect(page.locator('.rsvp .success')).toBeVisible();
+  await expect(page.locator('.beta-fee-shortcut,.beta-roster .participant-conditions')).toHaveCount(0);
+  await button(page,'更多活動內容').click();
+  await expect(page.getByRole('link',{name:'費用',exact:true})).toHaveCount(0);
+  await page.getByRole('link',{name:'活動安排',exact:true}).click();
+  await expect(button(page,'修改回覆')).toBeVisible();
+  await expect(page.getByRole('group',{name:'名冊操作'})).toHaveCount(0);
+  await expect(page.getByRole('region',{name:'安排歷史'})).toHaveCount(0);
+  await expect(respond(page)).toHaveCount(0);
+  await button(page,'修改回覆').click();
+  await expect(button(page,'暫不同意新安排')).toBeVisible();
+  expect(writes).toEqual([]);
 });

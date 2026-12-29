@@ -96,8 +96,8 @@ test('management changes the selected same-named attendee and keeps payment iden
 
 test('companion signup previews partial allocation and saves once in the Beta workspace',async({page,context})=>{
   const id=await published(context,{capacity:2});await page.goto(base(id)+'?view=roster&mode=signup');await page.locator('#signup-name-0').fill('正式同行');await button(page,'新增同行').click();await page.locator('#signup-name-1').fill('候補同行');
-  await button(page,'預覽逐人分配').click();const preview=page.getByRole('region',{name:'報名預覽',exact:true});await expect(preview).toContainText('候補同行');await expect(button(page,'提交報名')).toBeDisabled();
-  await page.getByRole('checkbox',{name:'接受部分正式、部分候補的分配',exact:true}).check();await page.getByRole('checkbox',{name:/已核對第 .*版安排、費用與逐人分配/}).check();await button(page,'提交報名').click();await expect(page.getByText('報名已保存；部分人員為候補，請核對名單。',{exact:true})).toBeVisible();await expect(page).toHaveURL(base(id)+'?view=roster&mode=signup');
+  await button(page,'預覽逐人分配').click();const preview=page.getByRole('region',{name:'報名預覽',exact:true});await expect(preview).toContainText('候補同行');await expect(button(page,'確認分配並報名')).toBeDisabled();
+  await page.getByRole('checkbox',{name:'接受部分正式、部分候補的分配',exact:true}).check();await expect(page.getByRole('checkbox',{name:/已核對第 .*版安排、費用與逐人分配/})).toHaveCount(0);await button(page,'確認分配並報名').click();await expect(page.getByText('報名已保存；部分人員為候補，請核對名單。',{exact:true})).toBeVisible();await expect(page).toHaveURL(base(id)+'?view=roster&mode=signup');
   expect((await current(context,id)).people.map((p:{name:string;status:string;payerKind:string})=>({name:p.name,status:p.status,payerKind:p.payerKind}))).toEqual([{name:'小青',status:'confirmed',payerKind:'self'},{name:'正式同行',status:'confirmed',payerKind:'manager'},{name:'候補同行',status:'waiting',payerKind:'manager'}]);
 });
 
@@ -165,7 +165,10 @@ test('updated attendance preserves input and resets acknowledgements, while narr
 });
 
 test('leaving a dirty management form preserves it and returns to the same Beta mode',async({page,context})=>{
-  const id=await published(context);await page.goto(base(id)+'?view=roster');await page.getByLabel('公開備註',{exact:true}).fill('離開前的原稿');await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();const dialog=page.getByRole('dialog',{name:'尚未提交的修改',exact:true});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await expect(page).toHaveURL(base(id)+'?view=history');await page.goBack();await button(page,'恢復本機原稿').click();await expectControlValue(page.getByLabel('公開備註',{exact:true}),'離開前的原稿');
+  const id=await published(context);await page.goto(base(id)+'?view=roster');await page.getByLabel('公開備註',{exact:true}).fill('離開前的原稿');await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();const dialog=page.getByRole('dialog',{name:'尚未提交的修改',exact:true});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await expect(page).toHaveURL(base(id)+'?view=history');
+  await expect(page.locator('.history-entry').first()).toBeVisible();
+  await page.goBack();await expect(page).toHaveURL(base(id)+'?view=roster');
+  await button(page,'恢復本機原稿').click();await expectControlValue(page.getByLabel('公開備註',{exact:true}),'離開前的原稿');
 });
 
 test('compact navigation keeps fee and roster tasks reachable without scrolling the tab list',async({page,context})=>{
@@ -185,12 +188,11 @@ test('compact navigation keeps fee and roster tasks reachable without scrolling 
   await page.goBack();
   await button(page,'更多活動內容').click();
   await page.getByRole('link',{name:'費用',exact:true}).click();
-  await expect(page).toHaveURL(base(id)+'?q=music&view=finance');
+  await expect(page).toHaveURL(base(id)+'?q=music&view=settlement');
   await expect(page.locator('.ledger-summary')).toContainText('尚未發布逐人結算');
   expect((await page.locator('.ledger-summary').innerText()).match(/未發布/g)).toHaveLength(1);
   await expect(page.getByLabel('金額（人民幣）',{exact:true})).not.toBeVisible();
-  await button(page,'逐人結算').click();
-  await expect(page).toHaveURL(base(id)+'?q=music&view=settlement');
+  await expect(page.locator('.beta-fee-facts,.finance-operation-panel')).toHaveCount(0);
   await expect(button(page,'準備結算原稿')).toBeVisible();
   await button(page,'更多活動內容').click();
   // The chevron sits flush with the right edge. Check intermediate frames, too.
@@ -205,7 +207,7 @@ test('compact navigation keeps fee and roster tasks reachable without scrolling 
   await page.getByRole('link',{name:'歷史',exact:true}).click();
   await expect(page).toHaveURL(base(id)+'?q=music&view=history');
   expect(await nav.evaluate(n=>[n,...n.querySelectorAll('[role=tablist]')].every(el=>el.scrollWidth<=el.clientWidth))).toBe(true);
-  await page.goBack();await expect(button(page,'逐人結算')).toHaveAttribute('aria-pressed','true');
+  await page.goBack();await expect(button(page,'準備結算原稿')).toBeVisible();
 });
 
 test('focused companion flow keeps the source URL and payment choice, and returns after a single submit',async({page,context})=>{
@@ -216,11 +218,11 @@ test('focused companion flow keeps the source URL and payment choice, and return
   await expect(page.getByRole('combobox',{name:'付款方式'})).toHaveText('由我付款');
   await page.locator('#signup-name-0').fill('同行甲');
   await button(page,'預覽報名').click();
-  await expect(button(page,'提交報名')).toBeDisabled();
+  await expect(button(page,'確認分配並報名')).toBeEnabled();
   await button(page,'返回修改').click();await expect(page.locator('#signup-name-0')).toHaveValue('同行甲');
   await button(page,'預覽報名').click();
-  await page.getByRole('checkbox',{name:/已核對第 .*版安排、費用與逐人分配/}).check();
-  await button(page,'提交報名').click();await expect(page).toHaveURL(from);
+  await expect(page.getByRole('checkbox',{name:/已核對第 .*版安排、費用與逐人分配/})).toHaveCount(0);
+  await button(page,'確認分配並報名').click();await expect(page).toHaveURL(from);
   await page.getByText('我的同行 · 1 人',{exact:true}).click();
   await expect(page.locator('.beta-my-guests a')).toContainText('同行甲');
   expect((await current(context,id)).people.filter((p:{name:string})=>p.name==='同行甲')).toHaveLength(1);
