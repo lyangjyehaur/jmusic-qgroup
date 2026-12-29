@@ -44,7 +44,7 @@ function useDraft(viewer:Member,id:string,mode:string,revision=0){
   function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});reset();setMessage('');}
   const beta=useContext(BetaSurface);
   const guard=<><DraftFeedback placement={beta?'inline':'floating'} form={{...record,message:message||record.message}}/></>;
-  return {active,draft,setDraft,busy,setBusy,message,setMessage,confirm,setConfirm,locked,readError,persist,begin,unavailable,epoch:record.epoch,edit,guard};
+  return {dirty:record.dirty,active,draft,setDraft,busy,setBusy,message,setMessage,confirm,setConfirm,locked,readError,persist,begin,unavailable,epoch:record.epoch,edit,guard};
 }
 export function ActivityInvitationsPage(){
   const {id=''}=useParams();return <><PageIntro title="補報名邀請"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/registration'}>管理報名與撤銷邀請</Link></div><MemberAccess>{viewer=><InvitationLoader key={viewer.scope+':'+id} viewer={viewer} id={id}/>}</MemberAccess></>;
@@ -56,56 +56,63 @@ export function BetaInvitations(){
   </InvitationPage>;
 }
 function InvitationLoader({viewer,id,beta}:{viewer:Member;id:string;beta?:boolean}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-invitations',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/invitations', { params: { id: id } }),refetchOnWindowFocus:false});
-  return query.isPending?<LoadingNotice>正在讀取邀請…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<InvitationEditor viewer={viewer} beta={beta} initial={query.data}/>;
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-invitations',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/invitations', { params: { id: id } }),refetchOnMount:beta?'always':true,refetchOnWindowFocus:false});
+  return query.isPending||(beta&&query.isFetching&&!query.isFetchedAfterMount)?<LoadingNotice>正在讀取邀請…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<InvitationEditor viewer={viewer} beta={beta} initial={query.data}/>;
 }
 function InvitationEditor({viewer,initial,beta}:{viewer:Member;beta?:boolean;initial:z.infer<typeof ActivityInvitations>}){
   const [data,setData]=useState(initial),s=useDraft(viewer,initial.id,'issue',initial.revision),client=useQueryClient(),stale=s.draft.revision!==data.revision;
+  const [composing,setComposing]=useState(!initial.people.length);
   const latest=()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/invitations', { params: { id: data.id } });
   function update(fresh:typeof data){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-invitations',data.id],fresh);}
   async function rebase(){if(s.locked||!s.begin())return;try{const fresh=await latest();if(!s.active.current)return;const next={...s.draft,revision:fresh.revision};if(!await s.persist(next))return;update(fresh);s.setDraft(next);s.setConfirm(false);s.setMessage(uiText("已取得最新資料；原輸入保留，請重新確認。"));}catch(error){if(s.active.current)s.setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(s.active.current)s.setBusy(false);}}
   async function submit(){
     if(s.busy||s.unavailable)return;let operation=s.draft.pending;
-    if(!operation){if(!s.confirm||stale||data.blocker||!data.canIssue)return;const parsed=IssueActivityInvitations.safeParse({revision:s.draft.revision,people:s.draft.people,reason:s.draft.reason,confirm:true});
+    if(!operation){if((!beta&&!s.confirm)||stale||data.blocker||!data.canIssue)return;const parsed=IssueActivityInvitations.safeParse({revision:s.draft.revision,people:s.draft.people,reason:s.draft.reason,confirm:true});
       if(!parsed.success){s.setMessage(uiText("請填寫 1–20 位受邀者稱呼、備註及邀請原因；稱呼最多 24 字、備註 100 字、原因 200 字。"), 'error');return;}operation={kind:'issue',key:crypto.randomUUID(),input:parsed.data};
     }
     if(operation.kind!=='issue')return;const pending={...s.draft,pending:operation};if(!s.begin())return;if(!await s.persist(pending)||!s.active.current){if(s.active.current)s.setBusy(false);return;}s.setDraft(pending);s.setMessage('');let accepted=false;
-    try{await authHttp(viewer).requestContract('POST /api/v2/activities/:id/invitations', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;const fresh=await latest();if(!s.active.current)return;const next=empty(fresh.revision);if(!await s.persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');s.setDraft(next);update(fresh);s.setConfirm(false);s.setMessage(uiText("邀請已建立。"), 'success');void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-registration',data.id]});}
+    try{await authHttp(viewer).requestContract('POST /api/v2/activities/:id/invitations', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;const fresh=await latest();if(!s.active.current)return;const next=empty(fresh.revision);if(!await s.persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');s.setDraft(next);update(fresh);s.setConfirm(false);setComposing(false);s.setMessage(uiText("邀請已建立。"), 'success');void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-registration',data.id]});}
     catch(error){if(!s.active.current)return;if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await s.persist(next))s.setDraft(next);s.setConfirm(false);s.setMessage(errorText(error), 'error');}else reportOperationFailure(s.setMessage, error, accepted, uiText('重試邀請'));}finally{if(s.active.current)s.setBusy(false);}
   }
   if(beta){
     const base='/beta/activities/'+encodeURIComponent(data.id);
     const updatePerson=(index:number,patch:{name?:string;note?:string})=>s.edit({people:s.draft.people.map((p,i)=>index===i?{...p,...patch}:p)});
+    const editing=composing||s.dirty;
+    const complete=s.draft.reason.trim()&&s.draft.people.every(p=>p.name.trim());
     return <>
-      <section className="sheet">
-        <h2>{data.title}</h2>
+      <p className="invite-event">{data.title}</p>
+      <section className="invite-fields">
         {data.blocker&&<p role="alert">{data.blocker}</p>}
         {!data.canIssue&&<p>只有名單管理者可以建立補報名邀請。</p>}
-        {(data.canIssue||s.draft.pending)&&<form onSubmit={e=>{e.preventDefault();void submit();}}>
+        {data.canIssue&&!editing&&!data.blocker&&<BetaButton variant="secondary" disabled={s.locked} onClick={()=>setComposing(true)}>新增邀請</BetaButton>}
+        {((data.canIssue&&editing)||s.draft.pending)&&<form onSubmit={e=>{e.preventDefault();void submit();}}>
           {s.draft.people.map((person,index)=><div className="invite-guest invite-fields" key={index}>
             {s.draft.people.length>1&&<div className="row"><strong>受邀者 {index+1}</strong>
               <BetaButton variant="quiet" disabled={s.locked} aria-label={'移除受邀者 '+(index+1)} onClick={()=>s.edit({people:s.draft.people.filter((_,i)=>i!==index)})}>移除</BetaButton></div>}
             <label>受邀者稱呼<BetaInput disabled={s.locked} maxLength={48} value={person.name} onChange={e=>updatePerson(index,{name:e.target.value})}/></label>
-            <label>公開備註（選填）<BetaTextarea rows={2} disabled={s.locked} maxLength={200} value={person.note} onChange={e=>updatePerson(index,{note:e.target.value})}/></label>
+            <details open={person.note?true:undefined}><summary>公開備註</summary>
+              <BetaTextarea aria-label="公開備註" rows={2} disabled={s.locked} maxLength={200} value={person.note} onChange={e=>updatePerson(index,{note:e.target.value})}/>
+            </details>
           </div>)}
-          <BetaButton variant="secondary" disabled={s.locked||s.draft.people.length>=20} onClick={()=>s.edit({people:[...s.draft.people,guest()]})}>新增受邀者</BetaButton>
+          <BetaButton variant="quiet" disabled={s.locked||s.draft.people.length>=20} onClick={()=>s.edit({people:[...s.draft.people,guest()]})}>新增受邀者</BetaButton>
           <label>邀請原因<BetaTextarea rows={2} disabled={s.locked} maxLength={400} value={s.draft.reason} onChange={e=>s.edit({reason:e.target.value})}/></label>
-          <p className="invite-note">邀請不占名額。每人一份連結，只能使用一次。對方須登入並接受目前安排。</p>
+          <p className="invite-note">每人一條一次性連結。對方登入並接受安排後才分配名額。</p>
           {stale&&<p role="alert">活動或名單已有更新，請核對最新資料。</p>}
-          <BetaCheckbox value={s.confirm} disabled={s.locked||stale||!!data.blocker||!data.canIssue} onChange={s.setConfirm} label="已核對受邀者與原因，確認建立邀請"/>
-          <BetaButton type="submit" disabled={s.busy||s.unavailable||(!s.draft.pending&&(!s.confirm||stale||!!data.blocker||!data.canIssue))}>{s.draft.pending?'重試邀請':'建立邀請'}</BetaButton>
+          <BetaButton type="submit" disabled={s.busy||s.unavailable||(!s.draft.pending&&(!complete||stale||!!data.blocker||!data.canIssue))}>{s.draft.pending?'重試邀請':'建立邀請'}</BetaButton>
+          {!!data.people.length&&!s.dirty&&<BetaButton variant="quiet" disabled={s.locked} onClick={()=>setComposing(false)}>返回邀請名單</BetaButton>}
         </form>}
         {s.guard}
-        {!s.draft.pending&&data.canIssue&&<BetaButton variant="quiet" disabled={s.locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</BetaButton>}
+        {!s.draft.pending&&data.canIssue&&(stale||s.dirty)&&<BetaButton variant="quiet" disabled={s.locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</BetaButton>}
       </section>
-      {!!data.people.length&&<section><h2>尚未接受 · {data.people.length}</h2>
-        <ul className="sheet invite-list">{data.people.map(person=><li key={person.id}>
+      {!editing&&!!data.people.length&&<section><h2>尚未接受 · {data.people.length}</h2>
+        <ul className="invite-list">{data.people.map(person=><li key={person.id}>
           <div className="row"><strong>{person.name}</strong>
-            <Link className="quiet" to={base+'?view=roster&person='+encodeURIComponent(person.id)} state={{betaFrom:base+'/invitations'}}>管理或撤銷</Link>
+            <Link className="quiet" to={base+'?view=roster&person='+encodeURIComponent(person.id)} state={{betaFrom:base+'/invitations',rosterPanel:data.id,rosterSearch:'?view=roster&person='+encodeURIComponent(person.id)}}>管理或撤銷</Link>
           </div>
           {person.note&&<p>{person.note}</p>}
           <PrivateLink key={person.token} to={base+'/invitations/'+encodeURIComponent(person.token)} label={'受邀者連結（'+person.name+'）'}/>
         </li>)}</ul>
+        <BetaButton variant="quiet" disabled={s.locked} onClick={()=>void rebase()}>重新整理</BetaButton>
       </section>}
     </>;
   }

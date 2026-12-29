@@ -257,6 +257,8 @@ test('Beta history and roster workspaces keep the captured group and original op
   if(path.endsWith('/roster'))return route.fulfill({json:{eventId:'listen',revision:1,participants:[]}});
   if(path.endsWith('/registration'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,nickname:label+' member',conditionsVersion:1,arrangement,signupBlocker:'',selfRegistered:false,people:[]}});
   if(path.endsWith('/attendance'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,conditionsVersion:1,arrangement,phase:'ended',serverTime:'2026-12-24T00:00:00Z',canObserve:false,canAdd:false,observationBlocker:'沒有出席管理權限',onsiteBlocker:'沒有現場補錄權限',reasonRequired:true,nickname:label+' member',selfRegistered:false,capacity:10,confirmed:0,waiting:0,people:[]}});
+  if(path.endsWith('/claims'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,people:[],claims:[]}});
+  if(path.endsWith('/invitations'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,blocker:'',canIssue:true,people:[{id:'p',name:label+' 同行',token:'x'.repeat(32),note:''}]}});
   if(path.endsWith('/history'))return route.fulfill({json:{id:'listen',title:event.title,entries:[{id:'1',version:1,actorName:label+' member',action:'event_updated',before:{location:'原地點'},after:{location:event.location},reason:'原群核對',createdAt:'2026-12-24T00:00:00Z'}],nextBefore:null}});
   return route.fulfill({json:event});
  });
@@ -271,8 +273,17 @@ test('Beta history and roster workspaces keep the captured group and original op
    else if(controller==='signup')await expect(page.locator('.signup-form')).toBeVisible();
    else await expect(page.getByText('沒有出席管理權限',{exact:true})).toBeVisible();
   }
+  for(const [path,name] of [['claims','代報認領'],['invitations','補報名邀請']] as const){
+   const base='/g/'+group+'/beta/activities/listen';
+   await page.evaluate(to=>(window as any).groupLifetime.router.navigate(to),base+'/'+path);
+   const sheet=page.getByRole('dialog',{name,exact:true});
+   await expect(sheet.locator('.invite-event')).toHaveText((group===a?'A':'B')+' 活動');
+   if(path==='invitations')await expect(sheet.getByRole('link',{name:/受邀者連結/})).toHaveAttribute('href',base+'/invitations/'+'x'.repeat(32));
+   await sheet.getByRole('button',{name:'關閉',exact:true}).click();
+   await expect(page.getByRole('region',{name:'報名列表'})).toBeVisible();
+  }
   const relevant=calls.filter(row=>row.path.startsWith('/api/v2/groups/'+group+'/'));
-  expect(['history','registration','attendance'].every(kind=>relevant.some(row=>row.path.endsWith('/'+kind)))).toBe(true);
+  expect(['history','registration','attendance','claims','invitations'].every(kind=>relevant.some(row=>row.path.endsWith('/'+kind)))).toBe(true);
   expect(relevant.every(row=>row.authority===authority.repeat(64)&&row.account===scope)).toBe(true);
  }
  expect(calls.every(row=>row.path.startsWith('/api/v2/groups/'))).toBe(true);expect(errors).toEqual([]);

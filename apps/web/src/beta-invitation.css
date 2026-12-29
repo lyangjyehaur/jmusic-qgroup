@@ -25,3 +25,17 @@
 .beta-app .beta-invitation dd{margin:0;white-space:pre-wrap}
 .beta-app .beta-invitation .invite-status{background:var(--green);color:var(--active);padding:4px 8px;border-radius:8px;font-size:13px}
 @media(max-width:420px){.beta-app .beta-invitation .sheet{padding:16px}.beta-app .beta-invitation .invite-list{padding-block:0}}
+
+.beta-app .beta-invite-dialog .beta-invitation {gap:16px}
+.beta-app .beta-invitation .invite-event {font-size:14px;line-height:1.45}
+.beta-app .beta-invitation .invite-summary {display:grid;gap:4px;padding:13px 15px;background:var(--soft);border-radius:14px}
+.beta-app .beta-invitation .invite-list {list-style:none;padding:0;margin:0;min-width:0}
+.beta-app .beta-invitation .invite-list .row>* {min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-invitation .private-link .row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.beta-app .beta-invitation .private-link a {white-space:normal;justify-content:start;text-align:left}
+.beta-app .beta-invitation .private-link .btn {white-space:nowrap}
+.beta-app .beta-invitation summary {cursor:pointer;font-size:14px;font-weight:550;line-height:36px}
+.beta-app .beta-invitation .invite-guest summary {color:var(--muted)}
+.beta-app .beta-invitation .invite-actions {display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:var(--soft)}
+.beta-app .beta-invitation .invite-actions button {flex:1;min-height:42px;padding:6px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}
+.beta-app .beta-invitation .invite-actions button[aria-pressed=true] {color:var(--ink);background:var(--surface);font-weight:600}

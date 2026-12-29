@@ -203,11 +203,11 @@ function Back({label}:{label:React.ReactNode}) {
   if(/^\/beta\/inbox(?:[?#]|$)/.test(from))return <BetaBack to={from} label={label}>收件匣</BetaBack>;
   return <BetaBack to={base} label={label}>活動列表</BetaBack>;
 }
-function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.ReactNode}) {
+function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;viewer:Viewer;history?:React.ReactNode}) {
   const {detail,roster}=useEvent(viewer,id,true,true);
   const [params]=useSearchParams(),location=useLocation();
-  const requestedView=params.get('view');
-  const intent=betaRosterIntent(params);
+  const requestedView=covered?null:params.get('view');
+  const intent=covered?null:betaRosterIntent(params);
   const panel=intent==='manage'||intent==='signup';
   const view=panel||intent==='participants'?'overview':requestedView==='rooms'||requestedView==='songs'||requestedView==='settlement'||requestedView==='finance'||requestedView==='history'||requestedView==='roster'?requestedView:'overview';
   const heading=useRef<HTMLHeadingElement>(null);
@@ -281,7 +281,7 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
         <section className="sheet rsvp" aria-live="polite">
           {detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:
            past(event)||event.phase==='draft'?<><h2>{event.phase==='cancelled'?'活動已取消':event.phase==='draft'?'活動草稿':stage==='elapsed'?'已過預定結束時間':'活動已結束'}</h2>{event.cancellationReason?<p>{event.cancellationReason}</p>:!viewer.authenticated||!caps?.hasSettlement?<p>報名已關閉。</p>:null}</>:
-           panel?null:viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={roster.isSuccess?roster.data.participants.find(p=>p.isMe):undefined}/>:
+           panel||covered?null:viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={roster.isSuccess?roster.data.participants.find(p=>p.isMe):undefined}/>:
            <Link className="btn big" to={betaLoginLink(base+'/'+encodeURIComponent(id))}>登入報名</Link>}
           {viewer.authenticated&&!!(caps?.hasSettlement||caps?.canManageSettlement&&['ended','cancelled'].includes(event.lifecycle))&&<FeeShortcut viewer={viewer} id={id} published={!!caps?.hasSettlement}/>}
         </section>
@@ -296,7 +296,7 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
       quick={{field:quickField,hasParticipants:event.confirmed+event.waiting+event.tentative>0,returnFocus:quickTrigger,onClose:closeQuick,onSaved:()=>void savedQuick()}}/>}</>;
 }
 
-export default function BetaActivities({create=false}:{create?:boolean}) {
+export default function BetaActivities({create=false,overlay}:{create?:boolean;overlay?:React.ReactNode}) {
   const group=useGroupPage();
   const {id}=useParams(),session=useSession(),viewer=session.data;
   const [params]=useSearchParams(),location=useLocation(),navigate=useNavigate();
@@ -374,7 +374,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
           {bridge=><BetaCreate bridge={bridge} copyId={copyId}/>}
         </PlanningCreate></LegacyLocalGuard>
       </div>:
-        id?/^plan-[a-f0-9]{16}$/.test(id)?<PlanningDetail key={viewer.scope+id} viewer={viewer} id={id} formal={history=><Detail id={id} viewer={viewer} history={history}/>}/>:<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
+        id?/^plan-[a-f0-9]{16}$/.test(id)?<PlanningDetail key={viewer.scope+id} viewer={viewer} id={id} formal={history=><Detail covered={!!overlay} id={id} viewer={viewer} history={history}/>}/>:<Detail covered={!!overlay} key={viewer.scope+id} id={id} viewer={viewer}/>:<>
           {location.state?.betaFrom==='/beta/me'&&<BetaBack to="/beta/me" label={null}>我的</BetaBack>}
           <div className="row heading activity-heading">
             <h1>活動</h1>
@@ -412,5 +412,6 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
           {tab===2&&<div className="hosted-actions"><Link className="quiet" to={betaDrafts} state={{betaFrom:base}}>活動草稿<ChevronRight className="icon"/></Link></div>}
           <Timeline viewer={viewer} plans={plans} tab={tab} q={q.trim()} status={status} onClear={clearFilters}/>
         </>}
+    {overlay}
   </BetaShell>;
 }

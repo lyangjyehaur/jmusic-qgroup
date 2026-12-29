@@ -167,8 +167,8 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
         </Link>}
         <BetaActions id="participant-tools" label="更多名單操作">
           {canAttend&&<Link className="quiet" to={base+'?view=roster&mode=attendance'} state={betaChildState(location.state)}>核對出席</Link>}
-          {canManage&&<Link className="quiet" to={base+'/invitations'} state={{betaFrom:from}}>補報名邀請</Link>}
-          <Link className="quiet" to={base+'/claims'} state={{betaFrom:from}}>代報認領</Link>
+          {canManage&&<Link className="quiet" aria-haspopup="dialog" preventScrollReset to={base+'/invitations'} state={{betaFrom:location.pathname+location.search+location.hash}}>補報名邀請</Link>}
+          <Link className="quiet" aria-haspopup="dialog" preventScrollReset to={base+'/claims'} state={{betaFrom:location.pathname+location.search+location.hash}}>代報認領</Link>
           {(canManage||delegated)&&<Link className="quiet" to={'/activities/'+encodeURIComponent(id)+'/delegation'}>管理分工（舊版）</Link>}
         </BetaActions>
       </div>}
@@ -209,7 +209,7 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
         </Link>}
         </div>
         {viewer.authenticated&&p.managedByMe&&p.isGuest&&<Link className="quiet participant-conditions"
-          to={'/beta/activities/'+encodeURIComponent(id)+'/claims?'+new URLSearchParams({person:p.id})}
+          aria-haspopup="dialog" preventScrollReset to={'/beta/activities/'+encodeURIComponent(id)+'/claims?'+new URLSearchParams({person:p.id})}
           state={{betaFrom:location.pathname+location.search+location.hash}}>邀請本人認領</Link>}
         {viewer.authenticated&&p.managedByMe&&!p.isMe&&['pending','declined'].includes(p.confirmationState)&&<Link className="quiet participant-conditions" aria-label={'核對 '+p.name+' 的安排'} to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions?'+new URLSearchParams({person:p.id}))} state={betaChildState(location.state)}>{p.confirmationState==='pending'?'確認新安排':'核對安排'}</Link>}
         </li>;
