@@ -430,3 +430,12 @@
 .beta-app .beta-join .join-guest{margin:8px 0;padding:0 14px 8px;border-radius:14px;border:1px solid var(--edge)}
 .beta-app .beta-join .join-guest label{display:grid;gap:6px;font-weight:550}
 .beta-app .beta-join .join-guest input{width:100%;padding:12px;background:var(--soft);font-size:var(--beta-font-px-16);border-radius:12px;color:var(--ink)}
+
+.beta-app .beta-roster-tools-inline{gap:2px;margin-left:auto}
+.beta-app .beta-roster-tools-inline .icon,.beta-app .participant-manage>.icon{width:16px;height:16px}
+.beta-app .participant-manage>.icon{color:var(--muted);flex:none}
+.beta-app .participant-manage:is(:hover,:focus-visible)>.icon{color:var(--ink)}
+.beta-app .beta-roster .participant-request{font-weight:650;color:var(--warm)}
+.beta-app .beta-participant-row .participant-avatar{padding:3px;min-width:44px;min-height:44px;border-radius:50%;background:none}
+.beta-app .beta-participant-row .participant-avatar:hover{background:var(--soft)}
+.beta-app .beta-roster input[type=search]{width:100%;margin-top:12px}

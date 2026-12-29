@@ -56,9 +56,9 @@ export function ActivityRegistrationPage({manage=false}:{manage?:boolean}){
 function Loader({viewer,id,manage}:{viewer:Member;id:string;manage:boolean}){
   return <ActivityRegistrationContent viewer={viewer} id={id} manage={manage}/>;
 }
-export function ActivityRegistrationContent({viewer,id,manage,personal=false,stayOnComplete=false}:{viewer:Member;id:string;manage:boolean;personal?:boolean;stayOnComplete?:boolean}){
+export function ActivityRegistrationContent({viewer,id,manage,personal=false,stayOnComplete=false,onDone}:{onDone?:(()=>void)|undefined;viewer:Member;id:string;manage:boolean;personal?:boolean;stayOnComplete?:boolean}){
   const query=useQuery({queryKey:['private',viewer.scope,'activity-registration',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/registration', { params: { id: id } }),refetchOnWindowFocus:false});
-  return query.isPending?<LoadingNotice>正在讀取報名資料…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage} personal={personal} stayOnComplete={stayOnComplete}/>;
+  return query.isPending?<LoadingNotice>正在讀取報名資料…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage} personal={personal} stayOnComplete={stayOnComplete} onDone={onDone}/>;
 }
 export function ActivitySelfRegistration({viewer,initial,waiting=false}:{viewer:Member;initial:Context;waiting?:boolean}) {
   return <Editor viewer={viewer} initial={initial} manage={false} quick waiting={waiting}/>;
@@ -119,7 +119,7 @@ function NoteInput({value,locked,onChange,autoFocus=true}:{value:string;locked:b
       value={value} onChange={e=>onChange(e.target.value)}/>
   </label>;
 }
-function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=false,stayOnComplete=false}:{beta?:BetaOptions;personal?:boolean;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean;stayOnComplete?:boolean}){
+function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=false,stayOnComplete=false,onDone}:{onDone?:(()=>void)|undefined;beta?:BetaOptions;personal?:boolean;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean;stayOnComplete?:boolean}){
   const navigate=useNavigate(),inActivity=useActivityAction(),location=useLocation();
   const conditionsHref=(suffix='')=>{const path='/activities/'+encodeURIComponent(initial.id)+'/conditions'+suffix;return beta||stayOnComplete?betaRosterDestination(path):path;};
   const conditionsState=beta||stayOnComplete?betaChildState(location.state):undefined;
@@ -181,9 +181,11 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
     }
   },[initial,data.revision,busy,draft]);
   useEffect(()=>{
-    if(party&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked')returnFromParty();
+    if((onDone||party)&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked'){
+      (onDone??returnFromParty)();
+    }
     if(inActivity&&!stayOnComplete&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked')void navigate('/activities/'+encodeURIComponent(data.id),{replace:true});
-  },[party,returnFromParty,inActivity,stayOnComplete,completionMessage,record.busy,record.saving,record.dirty,record.blocker.state,navigate,data.id]);
+  },[onDone,party,returnFromParty,inActivity,stayOnComplete,completionMessage,record.busy,record.saving,record.dirty,record.blocker.state,navigate,data.id]);
   const selected=data.people.find(person=>person.id===draft.personId),availableActions=actions(selected),available=manage?availableActions.includes(draft.action):!data.signupBlocker;
   const reasonRequired=!!selected&&(selected.requiresReason||(draft.action==='withdraw'&&selected.needsWithdrawalRequest)||['approve','reject'].includes(draft.action));
   const mixed=!!preview?.allocation.some(person=>person.status==='confirmed')&&preview.allocation.some(person=>person.status==='waiting');
@@ -204,9 +206,13 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("預覽失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   const selfExit=withdrawal&&selected?.isMe&&draft.action==='withdraw'&&selected.canWithdraw;
-  const directEdit=stayOnComplete&&manage&&draft.action==='edit';
+  // A person sheet has one explicit, action-specific submit. Standalone tasks
+  // keep their original consent and account-scoped draft recovery.
+  const directEdit=stayOnComplete&&manage&&(draft.action==='edit'||!!onDone);
+  const otherPerson=!!onDone&&manage&&!!draft.personId&&draft.personId!==search.get('person');
   async function submit(confirmPreview=false){
     if(busy||record.unavailable)return;let operation=draft.pending;
+    if(otherPerson)return;
     if(!operation){
       if((!confirm&&!(!manage&&(beta?.join||stayOnComplete)&&confirmPreview&&preview)&&!directEdit&&!selfExit)||!available||stale)return;
       if(manage){
@@ -249,7 +255,8 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
             data.people.find(person=>person.id===operation.personId)?.status==='waiting'?uiText('已離開候補。'):uiText('已退出報名。')):
         operation.kind!=='signup'?uiText('報名操作已保存。'):stayOnComplete&&operation.input.intent==='tentative'?uiText('已登記待確認，尚未占用名額。'):submitted.some(person=>person.status==='waiting')?(submitted.some(person=>person.status==='confirmed')?uiText('報名已保存；部分人員為候補，請核對名單。'):uiText('已加入候補，尚未取得正式名額。')):uiText('報名已保存。');
       setDraft(next);update(fresh);setShowNote(false);setConfirm(false);setPartial(false);setPreview(null);setWaitlistPreview(null);setMessage(resultMessage, 'success');
-      invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-lifecycle','activity-conditions','activity-attendance','activity-history'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
+      invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-lifecycle','activity-conditions','activity-attendance','activity-history','settlement-context'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
+      if(manage)void client.invalidateQueries({queryKey:['private',viewer.scope,'inbox-todos']});
       if(inActivity)setCompletionMessage(resultMessage);
     }catch(error){
       if(!active.current)return;
@@ -573,7 +580,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
           {!draft.pending&&(stale||message)&&<Button type="button" variant="text" disabled={locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</Button>}
         </div>
       </form>
-      <DraftFeedback form={{...record,message:message||record.message}}/>
+      <DraftFeedback placement={onDone?'inline':'floating'} form={{...record,message:message||record.message}}/>
       {waitlistDialog}
     </div>;
   }
@@ -582,7 +589,12 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
     <Link className="btn secondary" to={'/beta/activities/'+encodeURIComponent(data.id)}>查看活動詳情</Link>
   </section>;
   const exitOnly=withdrawal&&(!selected||draft.action==='withdraw'||!selected.canWithdraw);
-  return <>{inActivity?<>{!stayOnComplete&&<div className="registration-context"><strong>{data.title}</strong><span>第 {data.conditionsVersion} 版安排</span></div>}<Disclosure className="registration-arrangement" title={stayOnComplete?<>核對第 {data.conditionsVersion} 版安排</>:<>核對完整活動安排</>}>{arrangement}</Disclosure></>:arrangement}
+  if(onDone&&manage&&(otherPerson||!selected&&!record.loading&&!draft.pending))return <>
+    {otherPerson?<WarningNotice>有另一位參加者的未完成操作。<Link className="quiet" to={betaRosterDestination('/activities/'+encodeURIComponent(data.id)+'/registration')}>核對原稿</Link></WarningNotice>:
+      !completionMessage&&<EmptyNotice>這筆報名已不在可管理的名單內。</EmptyNotice>}
+    <DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>
+  </>;
+  return <>{onDone?null:inActivity?<>{!stayOnComplete&&<div className="registration-context"><strong>{data.title}</strong><span>第 {data.conditionsVersion} 版安排</span></div>}<Disclosure className="registration-arrangement" title={stayOnComplete?<>核對第 {data.conditionsVersion} 版安排</>:<>核對完整活動安排</>}>{arrangement}</Disclosure></>:arrangement}
     <Surface className="detail activity-editor">{!inActivity&&<Heading level={2}>報名資料</Heading>}
       {stale&&!draft.pending&&<WarningNotice announce>活動或名單已有更新，請先核對最新資料。</WarningNotice>}
       {!data.people.length&&<EmptyNotice>目前沒有可由此帳號管理的有效報名。</EmptyNotice>}
@@ -595,15 +607,19 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
               onClick={()=>choose(person.id)}><span>{index+1}. {person.name}{person.isMe&&'（本人）'}</span>
               <small>{person.withdrawalRequested?'退出申請中':withdrawal&&!person.canWithdraw?'不可退出':statusLabels[person.status]}</small></BetaButton>)}
           </div>}
+          {onDone&&selected&&<div className="beta-selected-person">
+            <strong>{data.people.indexOf(selected)+1}. {selected.name}</strong>
+            <span>{statusLabels[selected.status]}{selected.withdrawalRequested?' · 退出申請中':''}</span>
+          </div>}
           <div className="registration-command-fields">
-          {(!stayOnComplete||!!draft.personId||!!readError)&&(!(personal||withdrawal)||!selected||data.people.length!==1)&&<RegistrationChoice beta={stayOnComplete} id="registration-person" label="報名者" disabled={locked} value={draft.personId} onChange={choose}
+          {!onDone&&(!stayOnComplete||!!draft.personId||!!readError)&&(!(personal||withdrawal)||!selected||data.people.length!==1)&&<RegistrationChoice beta={stayOnComplete} id="registration-person" label="報名者" disabled={locked} value={draft.personId} onChange={choose}
             options={[['',uiText('請選擇')],...data.people.map((p,i)=>[p.id,(i+1)+'. '+p.name] as const),...(draft.personId&&!selected?[[draft.personId,uiText('原報名目前不可操作')] as const]:[])]}/>}
           {draft.personId&&!exitOnly&&(stayOnComplete&&available&&selected?<div className="beta-personal-actions" role="group" aria-label="報名操作">
             {availableActions.map(action=><BetaButton key={action} variant="quiet" aria-pressed={draft.action===action} disabled={locked} onClick={()=>edit({action})}>{labels[action]}</BetaButton>)}
           </div>:<RegistrationChoice<Action> beta={stayOnComplete} id="registration-action" label="報名操作" value={draft.action} disabled={locked} onChange={action=>edit({action})}
             options={[...availableActions.map(action=>[action,labels[action]] as const),...(!availableActions.includes(draft.action)?[[draft.action,labels[draft.action]+uiText('（目前不可操作）')] as const]:[])]}/>)}
           </div>
-          {selected&&<p className="registration-current-state">{selected.name}{selfExit&&'（本人）'} · {statusLabels[selected.status]??selected.status}{selected.withdrawalRequested?' · 退出申請中':''} · 付款：{selected.payerName}</p>}
+          {!onDone&&selected&&<p className="registration-current-state">{selected.name}{selfExit&&'（本人）'} · {statusLabels[selected.status]??selected.status}{selected.withdrawalRequested?' · 退出申請中':''} · 付款：{selected.payerName}</p>}
           {exitOnly&&selected&&!selected.canWithdraw&&<p>{selected.withdrawalRequested?'正在等待退出審核。':'目前無法退出這筆報名。'}</p>}
           {draft.personId&&(!exitOnly||draft.action==='withdraw')&&<>
           {selected?.withdrawalReason&&<Text>退出原因／處理結果：{selected.withdrawalReason}</Text>}
@@ -617,6 +633,6 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
         {draft.personId&&!selfExit&&!directEdit&&(!exitOnly||draft.action==='withdraw')&&(stayOnComplete?<BetaCheckbox disabled={locked||!available||stale} value={confirm} onChange={setConfirm} label={consent}/>:<Checkbox className="consent" disabled={!available||stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>{consent}</span></>} />)}
       </fieldset>{(draft.personId||draft.pending)&&(!exitOnly||draft.action==='withdraw'||draft.pending)&&<div className="form-actions"><Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&((!confirm&&!directEdit&&!selfExit)||!available||stale))}>{draft.pending?'重試報名':!stayOnComplete?'提交報名操作':draft.action==='edit'?'保存報名資料':draft.action==='withdraw'&&selected?.needsWithdrawalRequest?'送出退出申請':draft.action==='confirm'?'確認參加並排隊':selfExit&&selected.status==='waiting'?'確認離開候補':'確認'+labels[draft.action]}</Button></div>}</form>}
       {!draft.pending&&(!inActivity||stale||(message&&!completionMessage))&&<Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</Button>}
-      <DraftFeedback form={{...record,message:message||record.message}}/>
+      <DraftFeedback placement={onDone?'inline':'floating'} form={{...record,message:message||record.message}}/>
     </Surface></>;
 }

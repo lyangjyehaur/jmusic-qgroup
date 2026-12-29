@@ -30,7 +30,9 @@ export function FeeShortcut({viewer,id,published}:{viewer:Viewer;id:string;publi
   const ledger=useActivityLedger(viewer,id,published&&viewer.authenticated);
   const s=published&&!ledger.error?ledger.data?.summary:undefined;
   const review=s?.can_manage&&s.pending_count;
-  return <Link className="beta-fee-shortcut" to={location.pathname+'?'+activityViewQuery(params,review?'finance':'settlement')} state={betaChildState(location.state)}>
+  const destination=activityViewQuery(params,review?'finance':'settlement');
+  if(!published)destination.set('edit','1');
+  return <Link className="beta-fee-shortcut" to={location.pathname+'?'+destination} state={betaChildState(location.state)}>
     <ReceiptText className="icon" aria-hidden/>
     <span>{review?review+' 筆款項待核對':published?'查看結算':'準備結算'}</span>
     <ChevronRight className="icon" aria-hidden/>

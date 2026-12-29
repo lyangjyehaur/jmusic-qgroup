@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Disclosure, Checkbox, Select } from './kimi-ui';
 import { Button } from './beta-compatible-button';
+import { commonSplit } from './beta-settlement-split';
 import { BetaButton } from './beta-ui';
 import { BetaCheckbox } from './beta-fields';
 import { RefreshCw } from 'lucide-react';
@@ -35,7 +36,7 @@ const modeLabels = {
     duration: uiText("參與時長"),
   },
   kindLabels = { expense: uiText("消費"), refund: uiText("店家退款"), discount: uiText("減免") };
-export function SettlementSnapshotView({ snapshot: s, eventId, compact=false }: { snapshot: Invoice; eventId?: string; compact?:boolean }) {
+export function SettlementSnapshotView({ snapshot: s, eventId, compact=false, reviewing=false }: { snapshot: Invoice; eventId?: string; compact?:boolean;reviewing?:boolean }) {
   const { id: routeId = '' } = useParams();
   const id = eventId ?? routeId;
   return (
@@ -43,7 +44,7 @@ export function SettlementSnapshotView({ snapshot: s, eventId, compact=false }: 
       {!compact&&<Text>
         消費淨額 {money(s.total_cents)} · {s.people.length} 人{s.collector ? ' · 收款人 ' + s.collector.name : ''}
       </Text>}
-      {compact?<p className="task-hint">以下為發布時的明細。</p>:<WarningNotice>
+      {compact?!reviewing&&<p className="task-hint">以下為發布時的明細。</p>:<WarningNotice>
         以下金額凍結於本版發布時，後續收退款請到<Link to={base(id) + '/finance'}>收付款帳本</Link>核對。
         {s.rooms?.length ? '各包間分開核對，不能互相抵款。' : ''}
       </WarningNotice>}
@@ -420,6 +421,15 @@ export function ActivitySettlementEditorContent({ id, viewer, ...host }: { id:st
   );
 }
 const ContextLoader=ActivitySettlementEditorContent;
+function SettlementGroup({beta,title,children,attention=false}:{beta:boolean;title:string;children:ReactNode;attention?:boolean}){
+  const group=useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(()=>{if(attention&&group.current)group.current.open=true;},[attention]);
+  if(!beta)return <>{children}</>;
+  return <details ref={group} className="beta-split-group">
+    <summary>{title}</summary><div className="beta-split-fields">{children}</div>
+  </details>;
+}
+
 function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseDraft }: { initial: Context; viewer: Member } & SettlementEditorHost) {
   const beta=!!onCloseDraft;
   const review=useRef<HTMLDivElement>(null),summary=useRef<HTMLElement>(null),editor=useRef<HTMLHeadingElement>(null);
@@ -483,7 +493,8 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
     setConfirmed(false);
   }, [form.epoch]);
   const edit = (patch: Partial<EditableInput>) => {
-      form.edit({ ...value, ...patch });
+      const changedRoster=beta&&(patch.people||patch.rooms||patch.custom_payers);
+      form.edit({ ...value, ...patch, ...(changedRoster?{reviewed_roster:false}:{}) });
       setPreview(null);
       setConfirmed(false);
     },
@@ -494,6 +505,19 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
     stale = value.revision !== ctx.revision || value.base_version !== (ctx.bill?.version ?? 0)||!!value.legacySource?.reviewRequired,
     allowed = ['ended', 'cancelled'].includes(ctx.lifecycle),
     included = ctx.people.filter((p) => value.people.some((v) => v.id === p.id));
+  const first=value.items[0];
+  const simple=beta&&value.rooms===undefined&&value.items.length===1&&first?.kind==='expense'&&
+    first.scope==='common'&&first.mode==='shares'&&!first.reason&&first.name==='消費';
+  const split=beta&&!value.rooms&&!stale&&included.length===value.people.length?
+    commonSplit(included.map(p=>settlementPersonValue(value,p)),value.items):null;
+  const needsReason=(p:Context['people'][number])=>{
+    const row=value.people.find(v=>v.id===p.id);
+    return !!row&&!row.reason.trim()&&(Number(row.share)!==1||p.status!=='confirmed'||p.attendance==='absent'||
+      p.withdrawal_requested||p.confirmation_state!=='accepted'||
+      !!row.payments&&(row.payments.length!==1||row.payments[0]?.payer_id!==p.payer_id));
+  };
+  const unresolved=beta?included.filter(needsReason):[];
+  const charges=<ItemFields value={value} people={included} change={(items)=>edit({items})} image={image} amountAbove={!!simple}/>;
   useLayoutEffect(()=>{
     if(beta&&preview&&!form.draft.pending){
       summary.current?.focus({preventScroll:true});
@@ -513,6 +537,12 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
   }
   async function check() {
     if (form.locked || stale || !allowed) return;
+    if(unresolved.length){
+      const row=editor.current?.closest('.activity-editor')?.querySelector('.settlement-person')?.closest('details');
+      if(row){row.open=true;row.querySelector('summary')?.focus();row.scrollIntoView({block:'center'});}
+      form.setMessage(uiText('請先補上核對原因：')+unresolved.map(p=>p.label).join('、'),'error');
+      return;
+    }
     if(beta&&!value.reviewed_roster){
       review.current?.querySelector<HTMLElement>('[role=checkbox]')?.focus({preventScroll:true});
       review.current?.scrollIntoView({block:'center'});
@@ -580,12 +610,26 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
         }}
       >
         <fieldset className="form-fields" hidden={beta&&!!preview} disabled={form.locked}>
-          <legend>逐人核對</legend>
+          <legend className={beta?'sr-only':undefined}>逐人核對</legend>
+          {beta&&value.rooms===undefined&&<>
+            {simple&&<label className="beta-charge-total">消費總額
+              <span>¥<input aria-label="費用金額" inputMode="decimal" placeholder="0.00" value={first.amount}
+                onChange={e=>edit({items:[{...first,amount:e.target.value}]})}/></span>
+            </label>}
+            {split&&<div className="beta-split-estimate" aria-live="polite">
+              <span>{included.length} 人 · {simple?'預計每人':'合計 '+money(split.total)+' · 每人'}</span>
+              <strong>{money(split.min)}{split.min!==split.max&&' – '+money(split.max)}</strong>
+            </div>}
+            <SettlementGroup beta attention={!simple} title={(simple?'調整費用、分攤與憑證':'費用與分攤 · '+value.items.length+' 項')+(value.items.some(i=>i.receipt)?' · 已附圖':'')}>{charges}</SettlementGroup>
+          </>}
+          <SettlementGroup beta={beta} title={'名單與付款歸屬 · '+included.length+' 人'+(unresolved.length?' · '+unresolved.length+' 人需核對':'')} attention={!!unresolved.length}>
+
+
           {ctx.people.map((p) => {
             const selected=value.people.some(v=>v.id===p.id),current = settlementPersonValue(value,p);
             return (
               <Disclosure key={p.id} className="settlement-person"  title={<>
-                  {p.label} ·{' '}
+                  {p.label}{beta&&selected&&split?' · '+money(split.byId.get(p.id)!):''} ·{' '}
                   {p.status === 'confirmed'
                     ? '正式'
                     : p.status === 'withdrawn'
@@ -596,6 +640,8 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
                   {p.attendance === 'absent' ? ' · 缺席' : ''}
                   {p.withdrawal_requested ? ' · 申請退出' : ''}
                   {p.confirmation_state !== 'accepted' ? ' · 約定待核對' : ''}
+                  {beta&&selected&&current.share!=='1'&&' · '+current.share+' 份'}
+                  {beta&&needsReason(p)&&<span className="beta-reason-needed"> · 補原因</span>}
                 </>}>
 
                 <Checkbox className="consent" checked={selected} disabled={p.status === 'confirmed'&&selected} onChange={(e) =>
@@ -620,6 +666,11 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
                 {!selected&&<WarningNotice>未列入本版；以下份數與付款設定只保留於原稿，勾選後才採用。</WarningNotice>}
                 {current && (
                   <>
+                    {beta&&selected&&<div className="task-actions" role="group" aria-label={p.label+' 的共同份數'}>
+                      {([['1','一份'],['0.5','半份'],['0','免 A']] as const).map(([share,label])=>
+                        <BetaButton key={share} variant="plain" aria-pressed={current.share===share}
+                          onClick={()=>person(p.id,{share})}>{label}</BetaButton>)}
+                    </div>}
                     <Field label="共同份數（0 表示免 A）">
                       <input
                         inputMode="decimal"
@@ -735,6 +786,8 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
               新增額外付款人
             </Button>
           </Disclosure>
+          </SettlementGroup>
+          <SettlementGroup beta={beta} title={value.rooms?'依實際包間結算':'包間、店家款項與收款碼'+(value.payment_codes.length?' · '+value.payment_codes.length+' 張':'')} attention={!!value.rooms||value.merchant_payment?.mode==='paid'||value.merchant_payment?.mode===''}>
           <Field label="結算方式">
             <Select disabled={!ctx.is_owner} value={value.rooms !== undefined ? 'rooms' : 'items'} onChange={(e) =>
                 edit(
@@ -773,8 +826,8 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
             </>
           ) : (
             <>
-              <ItemFields value={value} people={included} change={(items) => edit({ items })} image={image} />
-              <Heading level={3}>店家款項</Heading>
+              {!beta&&charges}
+              {!beta&&<Heading level={3}>店家款項</Heading>}
               <Field label="店家款項狀態">
                 <Select value={value.merchant_payment?.mode ?? 'unpaid'} onChange={(e) =>
                     edit({
@@ -833,6 +886,8 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
               />
             </>
           )}
+          </SettlementGroup>
+          <SettlementGroup beta={beta} title={'備註與群通知'+(value.group_notice?' · 已啟用':'')} attention={!!ctx.bill||!!value.note||!!value.reason||value.group_notice}>
           <Field className="form-span-full" label="結算備註（最多 1000 字）">
             <textarea value={value.note} rows={3} onChange={(e) => edit({ note: e.target.value })} />
           </Field>
@@ -852,7 +907,7 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
               ；請確認群成員可查看這些資料。
             </span>
           </>} />
-          {beta&&!form.draft.pending&&<p>結算名單、付款歸屬及附圖會對有權查看活動的人公開。</p>}
+          </SettlementGroup>
           {beta?<div ref={review} className="beta-settlement-check">
             <BetaCheckbox disabled={form.locked} value={value.reviewed_roster} onChange={checked=>edit({reviewed_roster:checked})} label="已逐人核對名單、費用約定、出席與付款歸屬。"/>
           </div>:<Checkbox className="consent" checked={value.reviewed_roster} onChange={(e)=>edit({reviewed_roster:e.target.checked})} label={<span>已逐人核對名單、費用約定、出席與付款歸屬。</span>}/>}
@@ -862,7 +917,20 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseD
         {preview && (
           <section className="settlement-review" ref={summary} tabIndex={beta?-1:undefined} aria-label="逐人結算預覽">
             <Heading level={3}>第 {preview.base_version + 1} 版預覽</Heading>
-            <SettlementSnapshotView snapshot={preview.snapshot} />
+            {beta?<div className="beta-split-preview">
+              <div className="beta-split-estimate">
+                <span>{preview.snapshot.people.length} 人 · 消費淨額</span>
+                <strong>{money(preview.snapshot.total_cents)}</strong>
+              </div>
+              <ul>{preview.snapshot.people.map(p=><li key={p.id}>
+                <span>{p.label}{p.share!=='1'&&' · '+p.share+' 份'}</span>
+                <strong>{money(p.due_cents)}</strong>
+                {(p.payments.length!==1||p.payments[0]?.label!==p.label||p.payments[0]?.payer_id!==p.payer_id)&&
+                  <small>付款人　{p.payments.map(v=>v.label+' '+money(v.amount_cents)).join('、')}</small>}
+              </li>)}</ul>
+              {preview.snapshot.note&&<p className="preserve-lines">{preview.snapshot.note}</p>}
+              <SettlementGroup beta title="查看分攤依據與帳務明細"><SettlementSnapshotView snapshot={preview.snapshot} compact reviewing/></SettlementGroup>
+            </div>:<SettlementSnapshotView snapshot={preview.snapshot} />}
             <PreviewAssets viewer={viewer} id={ctx.id} value={value} />
             {preview.group_preview && (
               <Disclosure open  title={<>群通知明細預覽</>}>
@@ -905,7 +973,9 @@ function ItemFields({
   people,
   change,
   image,
+  amountAbove,
 }: {
+  amountAbove:boolean;
   value: EditableInput;
   people: Context['people'];
   change: (items: EditableInput['items']) => void;
@@ -931,13 +1001,13 @@ function ItemFields({
               ))}
             </Select>
           </Field>
-          <Field label="費用金額">
+          {!amountAbove&&<Field label="費用金額">
             <input
               inputMode="decimal"
               value={item.amount}
               onChange={(e) => edit(item.id, { amount: e.target.value })}
             />
-          </Field>
+          </Field>}
           <Field label="分攤範圍">
             <Select value={item.scope} onChange={(e) => edit(item.id, { scope: e.target.value as 'common' | 'selected' })}>
               <option value="common">所有本版人員</option>

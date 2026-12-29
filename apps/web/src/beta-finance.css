@@ -66,3 +66,27 @@
 .beta-app .beta-bill-overview .beta-fee-personal strong{font-size:var(--beta-font-px-27);font-variant-numeric:tabular-nums}
 .beta-app .beta-bill-overview .btn{min-height:44px;white-space:normal;text-align:center}
 .beta-app .beta-ledger-link{justify-self:center}
+
+.beta-app .beta-charge-total,.beta-app .beta-split-estimate,.beta-app .beta-split-group{grid-column:1/-1;min-width:0}
+.beta-app .beta-charge-total{display:grid;gap:6px;color:var(--muted);font-size:var(--beta-font-px-14)}
+.beta-app .beta-charge-total>span{display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:16px;background:var(--soft);font-size:24px}
+.beta-app .beta-charge-total>span:focus-within{outline:2px solid var(--ink)}
+.beta-app .beta-charge-total>span input{border:0;background:transparent;box-shadow:none;outline:none;width:100%;min-width:0;padding:0;color:var(--ink);font:inherit;font-weight:650;font-variant-numeric:tabular-nums}
+.beta-app .beta-split-estimate,.beta-app .beta-split-preview li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline;font-variant-numeric:tabular-nums}
+.beta-app .beta-split-estimate span,.beta-app .beta-split-preview small{font-size:var(--beta-font-px-14);color:var(--muted)}
+.beta-app .beta-split-estimate strong{font-size:var(--beta-font-px-18)}
+.beta-app .beta-split-preview ul{margin:12px 0;padding:0;list-style:none}
+.beta-app .beta-split-preview li{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
+.beta-app .beta-split-group{border-bottom:1px solid var(--line)}
+.beta-app .beta-split-group>summary{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:8px 0;font-size:var(--beta-font-px-14);cursor:pointer;font-weight:550}
+.beta-app .beta-split-group>summary::-webkit-details-marker{display:none}
+.beta-app .beta-split-group>summary:after{content:"";display:block;width:7px;height:7px;flex:none;transform:rotate(45deg);border:solid var(--muted);border-width:0 1.5px 1.5px 0;margin-inline:8px}
+.beta-app .beta-split-group[open]>summary:after{transform:rotate(225deg)}
+.beta-app .beta-split-group:not([open])+.beta-split-group{margin-top:-10px}
+.beta-app .beta-split-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:4px 0 16px}
+.beta-app .beta-split-fields .task-actions{grid-column:1/-1}
+.beta-app .beta-reason-needed{color:var(--warm)}
+.beta-app .beta-split-preview li small{flex-basis:100%}
+.beta-app .beta-split-preview li>span{min-width:0;flex:1}
+.beta-app .beta-split-preview li>strong{font-weight:600}
+.beta-app .beta-finance-editor-dialog .beta-charge-total>span input{font-size:26px;background:none;box-shadow:none;padding:0;border:0}

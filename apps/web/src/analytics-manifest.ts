@@ -748,6 +748,7 @@ export const analyticsManifest = {
     "onboarding-title",
     "palette",
     "panel-access-title",
+    "participant-tools",
     "participants",
     "participation",
     "participation-category",

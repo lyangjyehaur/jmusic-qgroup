@@ -1,5 +1,7 @@
 import { activityViewQuery } from './beta-activity-navigation';
 import { betaLifecycleMenuActions } from './beta-activity-lifecycle';
+import { BetaDialog } from './beta-dialog';
+import { useBetaReturn } from './beta-return';
 import { BetaActions } from './beta-compatible-workspace';
 import type { ActivityView, Viewer } from '@qgroup/contracts';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,6 +26,17 @@ export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{e
   const legacy=base+(mode==='manage'?'/registration':mode==='signup'?'/signup':mode==='conditions'?'/conditions':'/attendance')+(mode==='conditions'&&search.get('person')?'?'+new URLSearchParams({person:search.get('person')!}):'');
   const manager=caps?.isOwner||caps?.myScopes.includes('roster');
   const attendance=caps?.attendance.canAdd||caps?.attendance.canObserve||caps?.isOwner||caps?.myScopes.includes('attendance');
+  const panel=location.state?.rosterPanel===eventId&&location.state.rosterSearch===location.search;
+  const close=useBetaReturn(panel?location.state.betaFrom:'/beta'+base);
+  if(panel&&viewer.authenticated&&(mode==='manage'||mode==='signup'))return <BetaDialog
+    className="beta-roster-sheet" title={mode==='signup'?'新增報名':search.get('preset')==='approve'?'處理退出申請':'管理報名'}
+    closeLabel="返回參加人員" onClose={close}>
+    <div className="beta-party-page"><section className="beta-activity-roster">
+      <ActivityActionContext.Provider value={true}><LegacyLocalGuard>
+        <ActivityRegistrationContent viewer={viewer} id={eventId} manage={mode==='manage'} personal={!manager} stayOnComplete onDone={close}/>
+      </LegacyLocalGuard></ActivityActionContext.Provider>
+    </section></div>
+  </BetaDialog>;
   const focused=viewer.authenticated&&search.has('preset')&&!!activityTask(location);
   const finish=mode==='attendance'&&caps&&betaLifecycleMenuActions(caps.lifecycle).some(item=>item.action==='finish');
   const finishQuery=activityViewQuery(search,'overview');

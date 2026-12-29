@@ -16,6 +16,23 @@ async function saveFinance(page:Page){await page.getByRole('checkbox',{name:/已
 
 test.describe('Beta settlement',()=>{
   test.use({settlementExamples:true});
+  test('the host enters from detail and adjusts one share before publishing',async({page,context})=>{
+    await login(context);await page.goto(base);
+    await page.getByRole('link',{name:'準備結算',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'核對逐人結算'});
+    await dialog.getByLabel('費用金額',{exact:true}).fill('30');
+    await dialog.getByText(/^名單與付款歸屬/).click();
+    const person=dialog.locator('.settlement-person').first();
+    await person.getByRole('button').first().click();
+    await person.getByRole('button',{name:'半份',exact:true}).click();
+    await expect(person).toContainText('補原因');
+    await person.getByLabel('核對原因',{exact:true}).fill('提早離場');
+    await dialog.getByRole('checkbox',{name:/已逐人核對名單/}).check();
+    await previewSettlement(page);
+    await expect(dialog.locator('.beta-split-preview li').first()).toContainText('0.5 份');
+    await expect(button(page,'發布逐人結算')).toBeDisabled();
+  });
+
   test('mobile review separates editing from publishing and clears consent after returning',async({page,context})=>{
     await page.setViewportSize({width:320,height:710});await login(context);await openSettlement(page);
     await expect(button(page,'預覽逐人結算')).toBeInViewport();await expect(button(page,'發布逐人結算')).toHaveCount(0);
@@ -30,9 +47,11 @@ test.describe('Beta settlement',()=>{
     await login(context);await openSettlement(page);
     const dialog=page.getByRole('dialog',{name:'核對逐人結算',exact:true});for(const width of [320,390,1440]){await page.setViewportSize({width,height:844});await expect(dialog).toHaveCSS('width',width<=390?width+'px':'900px');if(width<=390)await expect(dialog).toHaveCSS('height','844px');expect(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);}
     await prepareSettlement(page,'0.05');
+    await expect(dialog.locator('.beta-split-estimate')).toContainText('¥0.01 – ¥0.02');
+    await dialog.getByText('調整費用、分攤與憑證',{exact:true}).click();
     const image=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=20;canvas.height=20;canvas.getContext('2d')!.fillRect(0,0,20,20);return canvas.toDataURL().split(',')[1]!;});
     await page.getByLabel('消費憑證（最多三項附圖）',{exact:true}).setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
-    await previewSettlement(page);await expect(page.getByRole('region',{name:'逐人結算預覽',exact:true})).toContainText('小青 · ¥0.02');await publish(page);
+    await previewSettlement(page);await expect(page.locator('.beta-split-preview li').filter({hasText:'小青'}).first()).toContainText('¥0.02');await publish(page);
     await expect(page.getByRole('heading',{name:'第 1 版 · 逐人結算',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'結算',exact:true})).toBeFocused();
     await button(page,'核對並發布結算').click();await page.getByLabel('費用金額',{exact:true}).fill('0.08');await page.getByLabel('發布／修改原因（最多 300 字）',{exact:true}).fill('核對憑證');await page.getByRole('checkbox',{name:/已逐人核對名單/}).check();await previewSettlement(page);await publish(page);
     await button(page,'第 1 版 · 0.05 元').click();await expect(page.getByRole('heading',{name:'第 1 版 · 逐人結算',exact:true})).toBeVisible();

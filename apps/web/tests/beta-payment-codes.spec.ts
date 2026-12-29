@@ -127,6 +127,7 @@ test('imports the frozen source from Beta settlement and returns to its exact ve
   await page.getByRole('button', { name: '核對並發布結算', exact: true }).click();
   await page.getByLabel('費用金額', { exact: true }).fill('1');
   await page.getByRole('checkbox', { name: '已逐人核對名單、費用約定、出席與付款歸屬。', exact: true }).check();
+  await page.getByText('包間、店家款項與收款碼',{exact:true}).click();
   await page.getByText('本版收款碼 · 0 張', { exact: true }).click();
   const image = await page.evaluate(() => {
     const canvas = document.createElement('canvas'); canvas.width = 20; canvas.height = 20;

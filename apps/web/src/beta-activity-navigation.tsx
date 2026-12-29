@@ -26,7 +26,7 @@ export function ActivityNavigation({view,manager,showFees,repeatId,children}:{vi
   const [params,setParams]=useSearchParams(),location=useLocation();
   const [open,setOpen]=useState(false),surface=useContext(BetaSurface);
   const more=[
-    ['roster',manager?uiText('名冊管理'):uiText('我的報名'),UsersRound],
+    ['roster',manager?uiText('參加人員'):uiText('我的報名'),UsersRound],
     ['conditions',uiText('活動安排'),CalendarClock],
     ['settlement',uiText('費用'),ReceiptText],
     ['history',uiText('歷史'),History],
@@ -37,6 +37,10 @@ export function ActivityNavigation({view,manager,showFees,repeatId,children}:{vi
   function destination(key:typeof more[number][0]){
     const next=activityViewQuery(params,key==='conditions'?'roster':key);
     if(key==='conditions')next.set('mode','conditions');
+    if(manager&&key==='roster'){
+      const overview=activityViewQuery(params,'overview').toString();
+      return location.pathname+(overview?'?'+overview:'')+'#participants';
+    }
     return location.pathname+'?'+next;
   }
   return <Tabs.Root value={current?null:view} onValueChange={next=>{

@@ -114,7 +114,12 @@ test('withdrawal requests retain the original place until an authorized manager 
   const data=await current(context,id),input={revision:data.revision,people:[{isSelf:true,name:'',note:'',payerKind:'self'}],queueMode:'individual',intent:'registered'},prepared=await(await context.request.post('/api/v2/activities/'+id+'/registration/preview',{headers:await headers(context),data:input})).json();
   expect((await context.request.post('/api/v2/activities/'+id+'/registration',{headers:await headers(context),data:{...input,previewToken:prepared.token,conditionsVersion:prepared.conditionsVersion,acceptConditions:true,acceptPartial:true,confirm:true}})).status()).toBe(200);
   const own=(await current(context,id)).people.find((p:{isMe:boolean})=>p.isMe);await page.goto(base(id)+'?view=roster&person='+own.id+'&preset=withdraw');await page.getByLabel('原因（必填）',{exact:true}).fill('行程衝突');await savePerson(page);expect((await current(context,id)).people[0]).toMatchObject({status:'confirmed',withdrawalRequested:true});
-  await login(context);await page.goto(base(id)+'?view=roster&person='+own.id+'&preset=approve');await page.getByLabel('原因（必填）',{exact:true}).fill('已協調退出');await savePerson(page);expect((await current(context,id)).people.some((p:{id:string})=>p.id===own.id)).toBe(false);
+  await login(context);await page.goto(base(id));
+  await page.getByRole('link',{name:/^處理 .+ 的退出申請$/}).click();
+  await expect(page.getByRole('dialog',{name:'處理退出申請'})).toContainText('行程衝突');
+  await page.getByLabel('原因（必填）',{exact:true}).fill('已協調退出');await savePerson(page);
+  await expect(page).toHaveURL(base(id));
+  expect((await current(context,id)).people.some((p:{id:string})=>p.id===own.id)).toBe(false);
 });
 
 test('unknown registration results keep the original target, request and body through reload',async({page,context})=>{
@@ -180,7 +185,8 @@ test('compact navigation keeps fee and roster tasks reachable without scrolling 
   await expect(nav.getByRole('tab')).toHaveText(['活動','分房','歌單']);
   await page.getByRole('link',{name:'管理 同名同行 的報名'}).nth(1).click();
   await expect(page).toHaveURL(new RegExp('person='+guests[1].id+'&view=roster$'));
-  await expect(page.getByRole('combobox',{name:'報名者',exact:true})).toHaveText('3. 同名同行');
+  await expect(page.getByRole('dialog',{name:'管理報名'})).toContainText('3. 同名同行');
+  await expect(page.getByRole('combobox',{name:'報名者',exact:true})).toHaveCount(0);
   await page.goBack();
   await page.getByRole('link',{name:'新增同行',exact:true}).click();
   await expect(page.locator('#signup-name-0')).toBeVisible();
@@ -279,4 +285,20 @@ test('retrying a quick attendance mark reuses the saved request after a lost rep
   await button(page,'重試保存出席').click();
   await expect(button(page,'核對出席（小青）')).toContainText('出席');
   expect(writes).toHaveLength(2);expect(writes[1]).toEqual(writes[0]);
+});
+
+test('host edits the selected person in place and returns to the filtered roster',async({page,context})=>{
+  const id=await published(context);await add(context,id,['小藍','松','竹','梅','春','夏','秋','冬']);
+  await page.goto(base(id)+'?q=keep');await button(page,'查看全部 9 人').click();
+  await page.getByLabel('搜尋參加人員').fill('小藍');
+  const person=page.getByRole('link',{name:'管理 小藍 的報名'});
+  await person.click();const sheet=page.getByRole('dialog',{name:'管理報名'});
+  await sheet.getByLabel('公開備註',{exact:true}).fill('提早到場');
+  await sheet.getByRole('button',{name:'保存報名資料'}).click();
+  await expect(page).toHaveURL(base(id)+'?q=keep');
+  await expect(person).toContainText('提早到場');
+  await expect(page.getByLabel('搜尋參加人員')).toHaveValue('小藍');
+  await page.getByRole('link',{name:'新增報名',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'新增報名'}).locator('#signup-name-0')).toBeVisible();
+  await button(page,'返回參加人員').click();await expect(page).toHaveURL(base(id)+'?q=keep');
 });

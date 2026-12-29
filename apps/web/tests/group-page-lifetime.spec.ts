@@ -239,7 +239,7 @@ test('Beta finance and settlement reads keep the captured group and its recovery
  for(const [group,authority] of [[a,'b'],[b,'c']] as const)for(const view of ['finance','settlement']){
   await page.evaluate(({group,view})=>(window as any).groupLifetime.router.navigate('/g/'+group+'/beta/activities/listen?view='+view),{group,view});
   await expect(page.getByRole('region',{name:view==='finance'?'收付款':'結算',exact:true})).toBeVisible();
-  await expect(page.getByRole('link',{name:view==='finance'?'舊版帳本':'舊版結算',exact:true})).toHaveAttribute('href','/g/'+group+'/activities/listen/'+view);
+  await expect(page.getByRole('banner').getByRole('link',{name:'舊版',exact:true})).toHaveAttribute('href','/g/'+group+'/activities/listen/'+view);
   if(view==='finance')await expect(page.getByRole('region',{name:'已確認帳本',exact:true})).toBeVisible();else await expect(page.getByText('尚未發布逐人結算',{exact:true})).toBeVisible();
   const relevant=calls.filter(row=>row.path.startsWith('/api/v2/groups/'+group+'/'));
   expect(relevant.some(row=>row.path.endsWith('/'+view))).toBe(true);expect(relevant.every(row=>row.authority===authority.repeat(64)&&row.account===scope)).toBe(true);
