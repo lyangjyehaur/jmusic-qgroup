@@ -25,18 +25,27 @@ function PersonalAmounts({summary:s}:{summary:Summary}){
   </>;
 }
 
-export function FeeShortcut({viewer,id,published}:{viewer:Viewer;id:string;published:boolean}){
+export function FeeShortcut({viewer,id,published,personId}:{viewer:Viewer;id:string;published:boolean;personId?:string}){
   const location=useLocation(),[params]=useSearchParams();
   const ledger=useActivityLedger(viewer,id,published&&viewer.authenticated);
   const s=published&&!ledger.error?ledger.data?.summary:undefined;
   const review=s?.can_manage&&s.pending_count;
+  // Payers can cover several guests. Only the attendee line is the viewer's share.
+  const settlement=useQuery({queryKey:['private',viewer.scope,'settlement',id],
+    enabled:published&&viewer.authenticated&&!!personId,staleTime:30000,retry:false,
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement',{params:{id},signal})});
+  const bill=settlement.isSuccess&&published?settlement.data.bill:null;
+  const share=bill&&(!s||bill.version===s.bill_version)?bill.detail?.people.find(p=>p.id===personId)?.due_cents:undefined;
   const destination=activityViewQuery(params,review?'finance':'settlement');
   if(!published)destination.set('edit','1');
-  return <Link className="beta-fee-shortcut" to={location.pathname+'?'+destination} state={betaChildState(location.state)}>
+  return <>
+    {share!==undefined&&<div className="beta-my-share"><span>本次費用</span><strong>{money(share)}</strong></div>}
+    <Link className="beta-fee-shortcut" to={location.pathname+'?'+destination} state={betaChildState(location.state)}>
     <ReceiptText className="icon" aria-hidden/>
-    <span>{review?review+' 筆款項待核對':published?'查看結算':'準備結算'}</span>
+    <span>{review?review+' 筆款項待核對':published?'查看費用明細':'準備結算'}</span>
     <ChevronRight className="icon" aria-hidden/>
-  </Link>;
+    </Link>
+  </>;
 }
 
 export function PersonalSettlement({summary:s}:{summary:Summary}){

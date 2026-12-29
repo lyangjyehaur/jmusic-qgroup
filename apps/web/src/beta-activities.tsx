@@ -11,12 +11,14 @@ import { BetaRoster } from './beta-roster';
 import { BetaBack, BetaShell } from './beta-shell';
 import { activityTask, isJoinPage, betaActivities as base, betaDrafts, betaLoginLink, betaChildState } from './beta-navigation';
 import './beta-activities.css';
+import './beta-activity-stages.css';
 import './beta-tasks.css';
 import './beta-access.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { participationStage } from './beta-participation';
+import { closedActivity, participationStage } from './beta-participation';
 import { betaRosterIntent } from './beta-roster-navigation';
-import { Wallet } from 'lucide-react';
+import { MyArrangements } from './beta-my-arrangements';
+import { Wallet, Navigation } from 'lucide-react';
 import { FeeShortcut } from './beta-activity-fees';
 import { RepeatActivity } from './beta-repeat';
 import { ActivityNavigation } from './beta-activity-navigation';
@@ -47,7 +49,7 @@ type Event = z.infer<typeof ListedActivity>;
 type Status = z.infer<typeof ActivitiesQuery>['status'];
 const statusLabels:readonly (readonly [Status,string])[]=[
   ['all','全部狀態'],['open','報名中'],['full','已額滿'],['paused','未開放報名'],['ongoing','進行中'],
-  ['ended','已結束'],['unformed','未成團'],['cancelled','已取消'],['archived','已歸檔'],
+  ['ended','已結束或超時'],['unformed','未成團'],['cancelled','已取消'],['archived','已歸檔'],
 ];
 const statusOptions=(tab:number)=>statusLabels.filter(([status],index)=>status==='all'||tab===2||(tab===3?index>=5:index<5));
 type Participants = z.infer<typeof ActivityRoster>['participants'];
@@ -84,12 +86,13 @@ function Faces({people}:{people:Participants}) {
   return confirmed.length?<span className="faces">{confirmed.slice(0,4).map(p=>
     <Avatar key={p.id} size={23} name={p.name} url={p.avatarUrl}/>)}</span>:null;
 }
-function Badge({event:e}:{event:Event}) {
-  if(past(e))return <span className="badge">{e.phase==='cancelled'?'已取消':'已結束'}</span>;
+function Badge({event:e,closed}:{event:Event;closed:ReturnType<typeof closedActivity>}) {
+  if(closed)return <span className="badge">{closed.badge}</span>;
+  if(e.myConfirmationState==='pending')return <span className="badge warn">確認新安排</span>;
   if(e.myRegistration==='waiting')return <span className="badge warn">{e.myWaitingPosition?'候補第 '+e.myWaitingPosition+' 位':'候補'}</span>;
+  if(e.phase==='ongoing'&&e.myRegistration!=='tentative')return <span className="badge live"><i/>進行中</span>;
   if(e.myRegistration==='confirmed')return <span className="badge yes"><Check className="icon"/>已報名</span>;
   if(e.myRegistration==='tentative')return <span className="badge warn">待確認</span>;
-  if(e.phase==='ongoing')return <span className="badge live"><i/>進行中</span>;
   if(!e.registrationOpen)return <span className="badge">報名截止</span>;
   if(full(e))return <span className="badge warn">已滿額</span>;
   if(e.capacity && e.capacity-e.confirmed<=3)return <span className="badge warn">還有 {e.capacity-e.confirmed} 個名額</span>;
@@ -118,19 +121,23 @@ function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:stri
   },[]);
   const {detail,roster}=useEvent(viewer,e.id,visible && viewer.authenticated);
   const owner=detail.data?.capabilities?.ownerName;
+  const closed=closedActivity(e);
+  const action=closed?(closed.record?uiText('活動紀錄'):uiText('查看詳情')):
+    e.myConfirmationState==='pending'?uiText('查看變更'):e.myRegistration==='confirmed'?uiText('我的安排'):
+    e.myRegistration||!e.registrationOpen?uiText('查看詳情'):full(e)?uiText('加入候補'):uiText('報名');
   const url=base+'/'+encodeURIComponent(e.id),href=useHref(url),moving=useViewTransitionState(href);
   return <Link ref={node} to={url} viewTransition={motion()} state={{betaFrom:base}}
     style={delay?{animationDelay:delay}:undefined}
     className={'card'+(past(e)?' past':'')+(moving?' moving':'')+(delay?' snap':'')}>
     <div className="row card-head">
       <div className="time"><CardCategory category={e.category}/><span>{range}</span></div>
-      <Badge event={e}/>
+      <Badge event={e} closed={closed}/>
     </div>
     <h2>{e.title}</h2>
     {viewer.authenticated && <div className="meta host">{owner && <><Avatar size={18} url={detail.data?.ownerAvatarUrl} name={owner}/><span>{owner} 發起</span></>}</div>}
     <div className="meta"><MapPin className="icon"/><span>{e.location||'地點待定'}</span></div>
     <div className="row bottom"><span className="flex"><Faces people={roster.data?.participants??[]}/><span className="count">{count(e)}</span></span>
-      <span className="action">{past(e)||e.myRegistration||!e.registrationOpen?'查看詳情':full(e)?'加入候補':'報名'}<ChevronRight className="icon"/></span>
+      <span className="action">{action}<ChevronRight className="icon"/></span>
     </div>
   </Link>;
 }
@@ -186,9 +193,16 @@ function Timeline({viewer,tab,q,status,onClear,plans}:{viewer:Viewer;tab:number;
   </>;
 }
 
-function Description({title,text,action}:{title:string;text:string;action?:React.ReactNode}) {
+function Description({title,text,action,fold=false}:{title:string;text:string;action?:React.ReactNode;fold?:boolean}) {
   const [expanded,setExpanded]=useState(false);
   if(!text&&!action)return null;
+  if(fold&&text)return <section className="desc">
+    <div className="beta-quick-heading">
+      <BetaButton variant="plain" className="beta-fold" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{title}<ChevronDown className="icon" aria-hidden/></BetaButton>
+      {action}
+    </div>
+    {expanded&&<p className="para">{text}</p>}
+  </section>;
   const long=text.length>100||text.split('\n').length>4;
   return <section className="desc">{action?<div className="beta-quick-heading"><h2>{title}</h2>{action}</div>:<h2>{title}</h2>}
     {text&&<p className={'para'+(long&&!expanded?' clamped':'')}>{text}</p>}
@@ -225,9 +239,13 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
     onClick={e=>{quickTrigger.current=e.currentTarget;setQuickField(field);}}><Pencil className="icon"/></BetaButton>:null;}
   function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
   async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
-  const stage=participationStage(event);
+  const stage=participationStage(event),closed=closedActivity(event);
+  const onsite=stage==='today'||stage==='live';
+  const record=closed?.record;
+  const fold=onsite||!!closed;
+  const self=roster.isSuccess?roster.data.participants.find(p=>p.isMe):undefined;
+  const showFee=viewer.authenticated&&(caps?.hasSettlement||caps?.canManageSettlement&&['ended','cancelled'].includes(event.lifecycle));
   if(isJoinPage(location)&&viewer.authenticated){
-    const closed=past(event)||event.phase==='draft';
     const places=event.capacity-event.confirmed;
     return <div className="beta-join">
       <section className="sheet rsvp" aria-label="活動報名">
@@ -242,8 +260,8 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
         {event.feePolicy&&<div className="join-line"><Wallet className="icon"/><span className="join-fee">{event.feePolicy}</span></div>}
         <div aria-live="polite">
           {detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:
-            closed?<p>{event.phase==='cancelled'?'活動已取消':event.phase==='draft'?'活動尚未發布':'活動已結束'}{event.cancellationReason&&' · '+event.cancellationReason}</p>:
-            <BetaRegistration join viewer={viewer} event={event} waiting={full(event)} self={roster.data?.participants.find(p=>p.isMe)}/>}
+            closed?<p>{closed.title}{event.cancellationReason&&' · '+event.cancellationReason}</p>:
+            <BetaRegistration join viewer={viewer} event={event} waiting={full(event)} self={self}/>}
         </div>
       </section>
       <Link className="quiet join-detail" to={base+'/'+encodeURIComponent(id)}>查看活動詳情<ChevronRight className="icon"/></Link>
@@ -259,32 +277,37 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
   return <><Back label={activityCategoryLabel(event.category)}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
     <ActivityNavigation view={view} showFees={!!(caps?.hasSettlement||caps?.canManageSettlement)} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
-    {view==='overview'&&<div className="beta-detail">
+    {view==='overview'&&<div className="beta-detail" data-stage={stage}>
       <div className="beta-info-column">
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
         <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div className="beta-quick-copy"><b>{d.label} · {d.week}</b><small>{d.range}</small></div>
           {['live','today','tomorrow'].includes(stage)&&<span className="beta-timing" data-live={stage==='live'}>{stage==='live'?'進行中':stage==='today'?'今天':'明天'}</span>}
           {shortcut('time')}</div>
-        <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b className="beta-quick-copy">{event.location||'地點待定'}</b>{shortcut('location')}</div>
+        <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b className="beta-quick-copy">{event.location||'地點待定'}</b>
+          {onsite&&event.location.trim()&&<a className="quiet beta-map" target="_blank" rel="noopener noreferrer" aria-label="在高德地圖搜尋地點"
+            href={'https://uri.amap.com/search?keyword='+encodeURIComponent(event.location.trim())}><Navigation className="icon" aria-hidden/>地圖</a>}
+          {shortcut('location')}</div>
         <div className="beta-host-line">
           {owner&&<div className="detailrow"><Avatar size={36} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
+          {stage==='elapsed'&&closed&&<h2 className="beta-elapsed" aria-live="polite">{closed.title}</h2>}
           {viewer.authenticated&&<BetaActivityManagement onExtend={()=>{quickTrigger.current=heading.current;setQuickField('time');}} event={event} viewer={viewer} heading={heading}/>}
         </div>
-        {event.feePolicy&&<><div className="divider"/><Description title="費用" text={event.feePolicy}/></>}
+        {event.feePolicy&&<><div className="divider"/><Description fold={!!closed||onsite&&self?.status==='confirmed'} title="費用" text={event.feePolicy}/></>}
         {history}<div className="row beta-info-links"><Link className="quiet" to={base+'/'+encodeURIComponent(id)+'/share'} state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享活動</Link></div>
       </section>
       {(event.description||event.capabilities?.canEditArrangements)&&<div className="sheet beta-description">
-        <Description title="活動說明" text={event.description} action={shortcut('description')}/>
+        <Description fold={fold} title="活動說明" text={event.description} action={shortcut('description')}/>
       </div>}
       </div>
       <aside className="side">
-        <section className="sheet rsvp" aria-live="polite">
+        {(stage!=='elapsed'||detail.error||showFee)&&<section className="sheet rsvp" aria-live="polite">
           {detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:
-           past(event)||event.phase==='draft'?<><h2>{event.phase==='cancelled'?'活動已取消':event.phase==='draft'?'活動草稿':stage==='elapsed'?'已過預定結束時間':'活動已結束'}</h2>{event.cancellationReason?<p>{event.cancellationReason}</p>:!viewer.authenticated||!caps?.hasSettlement?<p>報名已關閉。</p>:null}</>:
-           panel||covered?null:viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={roster.isSuccess?roster.data.participants.find(p=>p.isMe):undefined}/>:
+           closed?<>{stage!=='elapsed'&&<h2>{closed.title}</h2>}{event.cancellationReason&&<p>{event.cancellationReason}</p>}</>:
+           panel||covered?null:viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={self}/>:
            <Link className="btn big" to={betaLoginLink(base+'/'+encodeURIComponent(id))}>登入報名</Link>}
-          {viewer.authenticated&&!!(caps?.hasSettlement||caps?.canManageSettlement&&['ended','cancelled'].includes(event.lifecycle))&&<FeeShortcut viewer={viewer} id={id} published={!!caps?.hasSettlement}/>}
-        </section>
+          {showFee&&<FeeShortcut viewer={viewer} id={id} published={!!caps?.hasSettlement} personId={record?self?.id:undefined}/>}
+          {record&&viewer.authenticated&&roster.isSuccess&&<MyArrangements record viewer={viewer} event={event} hasPlaylist={self?.status==='confirmed'||!!caps?.isOwner}/>}
+        </section>}
         {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster open={!past(event)&&event.phase!=='draft'} capabilities={caps} key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
       </aside>
     </div>}

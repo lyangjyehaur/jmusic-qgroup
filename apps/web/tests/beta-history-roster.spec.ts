@@ -260,6 +260,9 @@ test('imminent activity links only the current participant’s room and active p
     songs:[{id:'s',title:'測試曲',status:'selected',canRemove:false,submittedBy:'甲',counts:{yes:0,partial:0,no:0,unknown:1,wants:0,waitingYes:0,waitingWants:0},replies:[]}],
   }}));
   await page.goto(base(id)+'?marker=kept');const group=page.getByRole('group',{name:'我的安排'});
+  await expect(page.getByRole('link',{name:'調整分房'})).toHaveCount(0);
+  await expect(page.locator('.beta-map')).toHaveAttribute('href',/^https:\/\/uri\.amap\.com\/search\?keyword=/);
+  await expect(page.locator('.beta-map')).toHaveAttribute('rel','noopener noreferrer');
   await expect(group).toContainText('月見');await expect(group).toContainText('查看歌單');
   await group.getByRole('link',{name:/月見/}).click();await expect(page).toHaveURL(base(id)+'?marker=kept&view=rooms');
 });
@@ -268,6 +271,11 @@ test('live hosts can mark one person in place, then review finish without ending
   const id=await published(context);await add(context,id,['小藍']);await lifecycle(context,id,'start');
   await page.setViewportSize({width:320,height:780});await page.goto(base(id));
   await expect(button(page,'結束活動')).toBeVisible();
+  await page.getByRole('link',{name:'調整分房',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'分配包間'})).toBeVisible();
+  await expect(page).toHaveURL(base(id)+'?view=rooms');
+  await button(page,'關閉包間安排').click();
+  await page.goBack();
   await page.getByRole('link',{name:'點名',exact:true}).click();
   await button(page,'標記 小青 到場').click();
   await expect(button(page,'核對出席（小青）')).toContainText('出席');

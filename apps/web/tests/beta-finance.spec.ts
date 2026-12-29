@@ -16,6 +16,21 @@ async function saveFinance(page:Page){await page.getByRole('checkbox',{name:/已
 
 test.describe('Beta settlement',()=>{
   test.use({settlementExamples:true});
+  test('activity record shows only the current attendee share, not the total paid for guests',async({page,context})=>{
+    await login(context);
+    await page.goto(base);
+    await expect(page.getByRole('heading',{name:'活動已結束'})).toBeVisible();
+    await expect(page.locator('.beta-my-share')).toHaveCount(0);
+    await openSettlement(page);
+    await prepareSettlement(page,'30');
+    await previewSettlement(page);
+    await publish(page);
+    await page.goto(base);
+    await expect(page.locator('.beta-my-share')).toContainText('¥10.00');
+    await page.getByRole('link',{name:'查看費用明細',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'第 1 版 · 逐人結算',exact:true})).toBeVisible();
+  });
+
   test('the host enters from detail and adjusts one share before publishing',async({page,context})=>{
     await login(context);await page.goto(base);
     await page.getByRole('link',{name:'準備結算',exact:true}).click();

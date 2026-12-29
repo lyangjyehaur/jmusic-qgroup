@@ -225,3 +225,28 @@ test('P2D lifecycle deep links open a review only and allow extending instead',a
   await expect(page.getByRole('dialog',{name:'修改時間'})).toBeVisible();
   expect(writes).toEqual([]);
 });
+
+test('overdue is not finished on QQ or detail and all three host choices require review',async({page,context})=>{
+  const id=await published(context,1),base='/beta/activities/'+id;
+  await page.setViewportSize({width:320,height:720});
+  await page.route('**/api/v2/activities/'+id,async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),estimatedOver:true,actualStartedAt:'2026-12-10T10:00:00Z'}});
+  });
+  const writes:string[]=[];
+  page.on('request',r=>{if(r.method()==='POST'&&r.url().includes('/activities/'+id+'/'))writes.push(r.url());});
+  await page.goto(base+'?view=join');
+  await expect(page.locator('.beta-join')).toContainText('已過預定結束時間');
+  await page.getByRole('link',{name:'查看活動詳情'}).click();
+  await expect(page.getByRole('heading',{name:'已過預定結束時間'})).toBeVisible();
+  await button(page,'結束並結算').click();
+  await expect(button(page,'確認結束並前往結算')).toBeEnabled();
+  await expect(button(page,'確認結束活動')).toHaveCount(0);
+  await button(page,'返回活動').click();
+  await button(page,'結束活動').click();
+  await expect(button(page,'確認結束活動')).toBeEnabled();
+  await button(page,'返回活動').click();
+  await button(page,'延長活動').click();
+  await expect(page.getByRole('dialog',{name:'修改時間'})).toBeVisible();
+  expect(writes).toEqual([]);
+});

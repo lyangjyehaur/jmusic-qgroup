@@ -39,8 +39,8 @@ function Loader({viewer,id}:{viewer:Member;id:string}){
   return query.isPending?<LoadingNotice>正在讀取活動狀態…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
 }
 type BetaCancellation={onClose:()=>void;onComplete:()=>void;returnFocus:RefObject<HTMLElement|null>};
-type BetaLifecycle=BetaCancellation&{onExtend?:()=>void;action:BetaLifecycleAction;finishThenSettle?:boolean};
-const betaTitle=(beta:BetaLifecycle)=>beta.action==='finish'?uiText('結束活動'):labels[beta.action];
+type BetaLifecycle=BetaCancellation&{onExtend?:()=>void;action:BetaLifecycleAction;finishThenSettle?:boolean;settleFirst?:boolean};
+const betaTitle=(beta:BetaLifecycle)=>beta.action==='finish'?(beta.settleFirst?uiText('結束並結算'):uiText('結束活動')):labels[beta.action];
 const betaCloseLabel=(action:BetaLifecycleAction)=>action==='cancel'?'關閉取消確認':action==='finish'?'關閉結束確認':'關閉'+labels[action];
 export function BetaCancelActivity(props:{viewer:Member;id:string}&BetaCancellation){
   return <BetaChangeActivityLifecycle {...props} action="cancel"/>;
@@ -146,8 +146,10 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaLif
     const reason=<BetaTextarea aria-label={reasonRequired?'原因（必填）':'原因（選填）'} rows={3} maxLength={200} value={draft.reason} disabled={locked||data.removed} onChange={event=>edit({reason:event.target.value})}/>;
     return <BetaDialog className="beta-state-dialog" title={betaTitle(beta)} closeLabel={betaCloseLabel(action)} returnFocus={beta.returnFocus} locked={busy||record.loading} onClose={()=>void close()} footer={<>
       {finish?<div className="beta-finish-options">
-        <BetaButton disabled={disabled} onClick={()=>void submit(false)}>確認結束活動</BetaButton>
-        <BetaButton variant="secondary" disabled={disabled} onClick={()=>void submit(true)}>確認結束並前往結算</BetaButton>
+        {beta.settleFirst?<BetaButton disabled={disabled} onClick={()=>void submit(true)}>確認結束並前往結算</BetaButton>:<>
+          <BetaButton disabled={disabled} onClick={()=>void submit(false)}>確認結束活動</BetaButton>
+          <BetaButton variant="secondary" disabled={disabled} onClick={()=>void submit(true)}>確認結束並前往結算</BetaButton>
+        </>}
         <BetaButton variant="quiet" disabled={busy||record.loading} onClick={()=>void close()}>返回活動</BetaButton>
       </div>:<>
         <BetaButton variant="secondary" disabled={busy||record.loading} onClick={()=>void close()}>返回活動</BetaButton>

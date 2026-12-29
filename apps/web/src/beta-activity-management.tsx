@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Ban, CircleCheck, Flag, Pause, Pencil, Play, Trash2, UsersRound } from 'lucide-react';
+import { DoorOpen, Archive, ArchiveRestore, Ban, CircleCheck, Flag, Pause, Pencil, Play, Trash2, UsersRound } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import type { Member } from './member-access';
 import { BetaActions } from './beta-compatible-workspace';
 import { BetaButton } from './beta-ui';
 import { betaActivities, betaChildState } from './beta-navigation';
+import { useRoomOverview } from './beta-my-arrangements';
 import { participationStage } from './beta-participation';
 import { activityViewQuery } from './beta-activity-navigation';
 import { lazyPage } from './lazy-page';
@@ -24,7 +25,7 @@ const icons={pause:Pause,resume:Play,formation:UsersRound,start:CircleCheck,fini
 const ChangeLifecycle=lazyPage(()=>import('./activity-lifecycle').then(module=>({default:module.BetaChangeActivityLifecycle})),{workspaceStyles:false});
 
 export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend:()=>void;event:ActivityView;viewer:Member;heading:RefObject<HTMLHeadingElement|null>}){
-  const client=useQueryClient(),[operation,setOperation]=useState<{action:BetaLifecycleAction;finishThenSettle?:boolean}|null>(null),trigger=useRef<HTMLElement>(null),base=betaActivities+'/'+encodeURIComponent(event.id);
+  const client=useQueryClient(),[operation,setOperation]=useState<{action:BetaLifecycleAction;finishThenSettle?:boolean;settleFirst?:boolean}|null>(null),trigger=useRef<HTMLElement>(null),base=betaActivities+'/'+encodeURIComponent(event.id);
   const canEdit=event.capabilities?.canEditArrangements,page=useGroupPage()??undefined;
   const arrangement=useQuery({queryKey:['private',viewer.scope,'beta-activity-arrangement-local',event.id],enabled:!canEdit,staleTime:0,refetchOnMount:'always',queryFn:async()=>{
     const parse=(raw:string)=>ActivityEditorDraft.parse(JSON.parse(raw));
@@ -56,6 +57,10 @@ export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend
   const live=stage==='live'||stage==='elapsed';
   const attendance=event.capabilities?.attendance;
   const rollCall=live&&!!attendance?.canObserve;
+  const onsite=stage==='live'||stage==='today';
+  const rooms=useRoomOverview(viewer,event.id,onsite);
+  const editRooms=onsite&&rooms.isSuccess&&rooms.data.can_manage;
+  const extend=stage==='elapsed'&&canEdit;
   const finish=live?actions.find(item=>item.action==='finish'):undefined;
   const menu=actions.filter(item=>item!==finish);
   function actionButton(item:typeof actions[number],inline=false){
@@ -70,6 +75,8 @@ export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend
   const [params,setParams]=useSearchParams(),location=useLocation();
   const attendanceQuery=activityViewQuery(params,'roster');
   attendanceQuery.set('mode','attendance');
+  const roomQuery=activityViewQuery(params,'rooms');
+  roomQuery.set('edit','1');
   const preset=params.get('preset');
   // Consume the deep link once. Opening the existing review never submits it.
   useEffect(()=>{
@@ -91,13 +98,25 @@ export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend
     requestAnimationFrame(()=>requestAnimationFrame(()=>heading.current?.focus({preventScroll:true})));
   };
   const close=()=>{setOperation(null);void client.invalidateQueries({queryKey:localKey});};
+  const hasMenu=!!(canEdit||menu.length||remove);
+  const secondaryRollCall=stage==='elapsed'&&hasMenu;
+  const attendanceLink=rollCall&&<Link className="quiet beta-roll-call" to={base+'?'+attendanceQuery} state={betaChildState(location.state)}>
+    <UsersRound className="icon" aria-hidden/>點名
+  </Link>;
   return <>
-    {(rollCall||canEdit||actions.length>0||remove||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
-      {rollCall&&<Link className="quiet beta-roll-call" to={base+'?'+attendanceQuery} state={betaChildState(location.state)}>
-        <UsersRound className="icon" aria-hidden/>點名
+    {(rollCall||editRooms||canEdit||actions.length>0||remove||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
+      {extend&&<BetaButton variant="quiet" className="beta-roll-call" onClick={onExtend}>延長活動</BetaButton>}
+      {!secondaryRollCall&&attendanceLink}
+      {editRooms&&<Link className="quiet" to={base+'?'+roomQuery} state={betaChildState(location.state)}>
+        <DoorOpen className="icon" aria-hidden/>調整分房
       </Link>}
       {finish&&actionButton(finish,true)}
-      {(canEdit||menu.length>0||remove)&&<BetaActions id="beta-management-trigger" caption={rollCall||finish?undefined:'管理'} label="更多活動操作">
+      {stage==='elapsed'&&finish&&event.capabilities?.canManageSettlement&&<BetaButton variant="quiet" onClick={e=>{
+        trigger.current=e.currentTarget;
+        setOperation({action:'finish',settleFirst:true,finishThenSettle:resumingChoice});
+      }}>結束並結算</BetaButton>}
+      {hasMenu&&<BetaActions id="beta-management-trigger" caption={rollCall||editRooms||extend||finish?undefined:'管理'} label="更多活動操作">
+        {secondaryRollCall&&attendanceLink}
         {canEdit&&<Link className="quiet" data-return-focus="beta-management-trigger" to={base+'/edit'} state={{betaFrom:base}}><Pencil className="icon" aria-hidden/>編輯活動</Link>}
         {menu.filter(item=>item.action!=='cancel').map(item=>actionButton(item))}
         {(remove||actions.some(item=>item.action==='cancel'))&&<div className="beta-management-danger">

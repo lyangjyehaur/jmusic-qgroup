@@ -1,0 +1,76 @@
+.beta-app .beta-my-start{
+  display:block;
+  margin-top:var(--app-space-2);
+  color:var(--muted);
+  font-size:var(--beta-font-13);
+  font-variant-numeric:tabular-nums;
+}
+.beta-app .beta-my-arrangements .room-peers{
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.beta-app .beta-detail .beta-map{
+  display:inline-flex;
+  align-items:center;
+  flex:none;
+  gap:5px;
+  padding:0 12px;
+  min-height:40px;
+  background:var(--soft);
+  border-radius:20px;
+}
+.beta-app .beta-map .icon,.beta-app .beta-fold .icon{width:16px;height:16px}
+.beta-app .beta-detail .beta-fold{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0;
+  font-size:var(--app-font-subsection);
+  min-height:40px;
+  font-weight:600;
+  text-align:left;
+}
+.beta-app .beta-fold .icon{color:var(--muted)}
+.beta-app .beta-fold[aria-expanded=true] .icon{transform:rotate(180deg)}
+.beta-app .beta-detail .beta-elapsed{
+  margin:0 0 0 auto;
+  font-size:var(--beta-font-13);
+  color:var(--gold);
+}
+.beta-app .beta-detail:is([data-stage=live],[data-stage=today],[data-stage=elapsed]) .beta-management{
+  flex:1 0 100%;
+  gap:6px;
+  min-width:0;
+}
+.beta-app .beta-detail .beta-management>.quiet{min-height:40px}
+.beta-app .beta-detail .beta-management>.quiet:has(.icon){display:inline-flex;align-items:center;gap:6px}
+.beta-app .beta-my-share{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:var(--app-space-2);
+  color:var(--muted);
+  font-size:var(--beta-font-13);
+}
+.beta-app .beta-my-share strong{
+  font-size:var(--beta-font-18);
+  letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+@media(--app-beta-mobile){
+  .beta-app .beta-my-start{display:none}
+  .beta-app .beta-detail:not([data-stage=later],[data-stage=tomorrow]) .beta-description{order:3}
+  .beta-app .beta-detail .beta-description:has(.beta-fold){padding-block:var(--app-space-2)}
+  .beta-app .beta-detail .beta-description:has(.beta-fold) .para{padding-bottom:var(--app-space-2)}
+  .beta-app .beta-detail .beta-management>.quiet{padding-inline:8px}
+  .beta-app .beta-detail[data-stage=elapsed] .beta-management{gap:2px;justify-content:space-between}
+  .beta-app .beta-detail[data-stage=elapsed] .beta-management>.quiet{
+    padding-inline:clamp(4px,1.5vw,9px);
+    font-size:var(--beta-font-13);
+  }
+  .beta-app .beta-detail[data-stage=live] .beta-management{gap:2px}
+  .beta-app .beta-detail[data-stage=live] .beta-management>.quiet{padding-inline:6px;font-size:var(--beta-font-13)}
+}

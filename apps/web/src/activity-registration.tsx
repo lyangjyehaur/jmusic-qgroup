@@ -404,7 +404,10 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
           </Suspense>:reviewLink)}
         {!editing&&!reviewRequired&&own.status==='tentative'&&own.canChange&&<Link className="btn big" to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'}))} state={{...conditionsState,companionFrom:data.id}}>確認參加</Link>}
         {!join&&!editing&&!reviewRequired&&!own.withdrawalRequested&&own.status==='confirmed'&&self?.id===own.id&&
-          <MyArrangements viewer={viewer} event={event} personId={own.id}/>}
+          <>
+            <time className="beta-my-start" dateTime={event.startsAt}>{activityDisplayDate(event.startsAt,event.timezone)}</time>
+            <MyArrangements viewer={viewer} event={event} personId={own.id}/>
+          </>}
         {!editing&&companions.length>0&&<details className="beta-my-guests" open={join||undefined}>
           <summary>我的同行 · {companions.length} 人</summary>
           {companions.map((p,index)=><Link key={p.id} state={{...conditionsState,companionFrom:data.id}}

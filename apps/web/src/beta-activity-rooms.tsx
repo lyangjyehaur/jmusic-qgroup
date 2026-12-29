@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
 import { Failure, LoadingNotice } from './shared';
-import { Link } from './router';
+import { Link, useLocation, useSearchParams } from './router';
 import { RefreshCw } from 'lucide-react';
 import { BetaButton } from './beta-ui';
 import { BetaDialog } from './beta-dialog';
@@ -17,10 +17,18 @@ export default function BetaActivityRooms({eventId,viewer}:{eventId:string;viewe
   const client=useQueryClient();
   const [history,setHistory]=useState(false);
   const [editing,setEditing]=useState(false),[state,setState]=useState<RoomEditorState>('loading'),trigger=useRef<HTMLElement|null>(null);
-  const query=useQuery({queryKey:['private',viewer.scope,'room-overview',eventId],
+  const query=useQuery({queryKey:['private',viewer.scope,'room-overview',eventId],refetchOnMount: 'always',
     queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms/overview',{params:{id:eventId},signal})});
   const [closeRequested,setCloseRequested]=useState(false);
   const {refetch}=query;
+  const [params,setParams]=useSearchParams(),location=useLocation();
+  useEffect(()=>{
+    if(params.get('edit')!=='1'||query.isFetching||!query.isFetchedAfterMount)return;
+    const next=new URLSearchParams(params);
+    next.delete('edit');
+    setParams(next,{replace:true,state:location.state,preventScrollReset:true});
+    if(viewer.authenticated&&query.isSuccess&&query.data.can_manage)setEditing(true);
+  },[params,query.isFetching,query.isFetchedAfterMount,query.isSuccess,query.data,viewer.authenticated,location.state,setParams]);
   // Escape may arrive between the last keystroke and its IndexedDB commit.
   // Honour that request only after all local saves succeed.
   useEffect(()=>{
