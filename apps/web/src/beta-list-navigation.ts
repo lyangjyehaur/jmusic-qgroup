@@ -26,10 +26,13 @@ export function useBetaListPosition(ready:boolean,scope:string,waitForLink=false
       window.scrollTo(0,saved.y);
       (link??(saved.returnId?document.getElementById(saved.returnId):null))?.focus({preventScroll:true});
     }};
+    // A closed popover unmounts its links. Restore its trigger as soon as it exists.
+    const targetReady=()=>saved?.href&&(matchingLinks(saved.href)[saved.index]||
+      (saved.returnId&&document.getElementById(saved.returnId)));
     // On the personal page the roster must authorize shortcuts afresh.
     // Stop waiting as soon as the user interacts or the saved link returns.
     const root=waitForLink&&saved?.href&&document.querySelector('.beta-app main');
-    if(root&&saved?.href&&!matchingLinks(saved.href)[saved.index]){
+    if(root&&saved?.href&&!targetReady()){
       const events=['pointerdown','keydown','wheel','touchstart'];
       const stop=()=>{
         observer.disconnect();
@@ -37,7 +40,7 @@ export function useBetaListPosition(ready:boolean,scope:string,waitForLink=false
         for(const event of events)window.removeEventListener(event,stop,true);
       };
       const observer=new MutationObserver(()=>{
-        if(!matchingLinks(saved.href!)[saved.index])return;
+        if(!targetReady())return;
         stop();
         const active=document.activeElement;
         if(!active||active===document.body||active===root)restore();

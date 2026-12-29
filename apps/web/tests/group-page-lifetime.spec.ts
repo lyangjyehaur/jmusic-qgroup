@@ -208,14 +208,14 @@ test('Beta finish-and-settle retains each captured group and ignores a late sett
  });
  const target=(group:string)=>'/g/'+group+'/beta/activities/listen';
  await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));
- await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束活動',exact:true}).click();await page.getByRole('checkbox',{name:'結束後前往結算',exact:true}).check();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
+ await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束活動',exact:true}).click();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
  await expect(page.getByRole('dialog').getByRole('button',{name:'重試結束並前往結算',exact:true})).toBeVisible();await page.getByRole('button',{name:'返回活動',exact:true}).click();
  await page.getByRole('region',{name:'活動管理',exact:true}).getByRole('button',{name:'重試結束並前往結算',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'重試結束並前往結算',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'活動已結束',exact:true})).toBeVisible();await expect.poll(()=>calls.some(row=>row.path==='/api/v2/groups/'+a+'/activities/listen/settlement')).toBe(true);
  await page.getByRole('button',{name:'返回活動',exact:true}).click();await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(b));
  await expect(page.locator('.info h1')).toHaveText('B 活動');release();delayA=false;
  await expect(page.getByRole('button',{name:'重試結束並前往結算',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'繼續前往結算',exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束活動',exact:true}).click();await page.getByRole('checkbox',{name:'結束後前往結算',exact:true}).check();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
+ await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束活動',exact:true}).click();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'活動已結束',exact:true})).toContainText('由發起者或指定結算人');await page.getByRole('link',{name:'查看活動結算',exact:true}).click();
  await expect(page.getByRole('region',{name:'結算',exact:true})).toBeVisible();expect(await page.evaluate(()=>(window as any).groupLifetime.router.state.location.pathname)).toBe(target(b));await expect(page.getByRole('dialog')).toHaveCount(0);
  await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));await page.getByRole('button',{name:'繼續前往結算',exact:true}).click();

@@ -49,7 +49,9 @@ export function OperationToasts() {
   }, [client]);
   useLayoutEffect(() => {
     const update = () => {
-      const dialogs = Array.from(document.querySelectorAll('[role="dialog"], dialog[open]')).filter(node => !node.closest('[aria-hidden="true"], [inert], [hidden]'));
+      // Base UI also marks action menus as dialogs. A toast inside one covers its actions.
+      const dialogs = Array.from(document.querySelectorAll('[role="dialog"], dialog[open]')).filter(node =>
+        !node.matches('.beta-action-list') && !node.closest('[aria-hidden="true"], [inert], [hidden]'));
       setHost(dialogs.at(-1) ?? document.querySelector('.beta-app') ?? document.querySelector('.app-theme') ?? document.body);
     };
     update();

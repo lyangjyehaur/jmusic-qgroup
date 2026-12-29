@@ -1,3 +1,5 @@
+import { activityViewQuery } from './beta-activity-navigation';
+import { betaLifecycleMenuActions } from './beta-activity-lifecycle';
 import { BetaActions } from './beta-compatible-workspace';
 import type { ActivityView, Viewer } from '@qgroup/contracts';
 import { useQueryClient } from '@tanstack/react-query';
@@ -23,6 +25,9 @@ export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{e
   const manager=caps?.isOwner||caps?.myScopes.includes('roster');
   const attendance=caps?.attendance.canAdd||caps?.attendance.canObserve||caps?.isOwner||caps?.myScopes.includes('attendance');
   const focused=viewer.authenticated&&search.has('preset')&&!!activityTask(location);
+  const finish=mode==='attendance'&&caps&&betaLifecycleMenuActions(caps.lifecycle).some(item=>item.action==='finish');
+  const finishQuery=activityViewQuery(search,'overview');
+  finishQuery.set('preset','finish');
   const options=modes.filter(value=>value!=='conditions'&&(value!=='attendance'||attendance||mode==='attendance'));
   const labels={manage:manager?uiText('管理報名'):uiText('修改報名'),signup:uiText('新增報名'),attendance:uiText('現場出席'),conditions:uiText('安排確認')};
   return <section className="beta-activity-roster" aria-label={mode==='conditions'?'活動安排':'名冊管理'}>
@@ -44,7 +49,7 @@ export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{e
       </BetaActions>
     </div>}
     {mode==='conditions'?<LegacyLocalGuard><ActivityConditionsContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} beta/></LegacyLocalGuard>:viewer.authenticated?<ActivityActionContext.Provider value={true}><LegacyLocalGuard>
-      {mode==='attendance'?<ActivityAttendanceContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} beta/>:
+      {mode==='attendance'?<ActivityAttendanceContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} beta finishLink={finish?'/beta'+base+'?'+finishQuery:undefined}/>:
         <ActivityRegistrationContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} manage={mode==='manage'} personal={!manager} stayOnComplete/>}
     </LegacyLocalGuard></ActivityActionContext.Provider>:<Link className="quiet" to={betaLoginLink(location.pathname+location.search+location.hash)}>登入管理本人或有權操作的報名</Link>}
   </section>;

@@ -6,7 +6,9 @@ import type { ActivityView } from '@qgroup/contracts';
 import type { Member } from './member-access';
 import { BetaActions } from './beta-compatible-workspace';
 import { BetaButton } from './beta-ui';
-import { betaActivities } from './beta-navigation';
+import { betaActivities, betaChildState } from './beta-navigation';
+import { participationStage } from './beta-participation';
+import { activityViewQuery } from './beta-activity-navigation';
 import { lazyPage } from './lazy-page';
 import { openPageDraft } from './group-legacy-drafts';
 import { pageDraftKey } from './page-binding';
@@ -50,16 +52,24 @@ export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend
   const actions=event.capabilities?betaLifecycleMenuActions(event.capabilities.lifecycle).filter(item=>
     (item.action!=='cancel'||canCancel&&recoveryAction!=='cancel')&&!(item.action===recoveryAction&&(pending?.pending||pending?.continueToSettlement))):[];
   const resumingChoice=recoverSettlement&&!pending?.pending&&!pending?.continueToSettlement&&actions.some(item=>item.action==='finish');
-  function actionButton(item:typeof actions[number]){
+  const stage=participationStage(event);
+  const live=stage==='live'||stage==='elapsed';
+  const attendance=event.capabilities?.attendance;
+  const rollCall=live&&!!attendance?.canObserve;
+  const finish=live?actions.find(item=>item.action==='finish'):undefined;
+  const menu=actions.filter(item=>item!==finish);
+  function actionButton(item:typeof actions[number],inline=false){
     const action=betaLifecycleAction(item.action);
     if(!action)return null;
     const Icon=icons[action];
-    return <BetaButton key={action} variant="quiet" onClick={()=>{
-      trigger.current=document.getElementById('beta-management-trigger');
+    return <BetaButton key={action} variant="quiet" onClick={e=>{
+      trigger.current=inline?e.currentTarget:document.getElementById('beta-management-trigger');
       setOperation({action,finishThenSettle:action==='finish'&&resumingChoice});
-    }}><Icon className="icon" aria-hidden/>{action==='finish'?'結束活動':labels[action]}</BetaButton>;
+    }}>{!inline&&<Icon className="icon" aria-hidden/>}{action==='finish'?'結束活動':labels[action]}</BetaButton>;
   }
   const [params,setParams]=useSearchParams(),location=useLocation();
+  const attendanceQuery=activityViewQuery(params,'roster');
+  attendanceQuery.set('mode','attendance');
   const preset=params.get('preset');
   // Consume the deep link once. Opening the existing review never submits it.
   useEffect(()=>{
@@ -73,18 +83,25 @@ export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend
   },[preset,local.isFetching,local.isFetchedAfterMount,local.isSuccess]);
   const remove=event.capabilities?.lifecycle.actions.find(item=>item.action==='remove'&&!item.blockedReason);
   const complete=()=>{
+    // The triggering action may disappear when the phase changes. Give the
+    // dialog and the refreshed detail the same focus destination.
+    trigger.current=heading.current;
     void client.invalidateQueries({queryKey:['private',viewer.scope,'inbox-todos']});
     setOperation(null);void client.invalidateQueries({queryKey:localKey});
     requestAnimationFrame(()=>requestAnimationFrame(()=>heading.current?.focus({preventScroll:true})));
   };
   const close=()=>{setOperation(null);void client.invalidateQueries({queryKey:localKey});};
   return <>
-    {(canEdit||actions.length>0||remove||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
-      {(canEdit||actions.length>0||remove)&&<BetaActions id="beta-management-trigger" label="更多活動操作">
+    {(rollCall||canEdit||actions.length>0||remove||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
+      {rollCall&&<Link className="quiet beta-roll-call" to={base+'?'+attendanceQuery} state={betaChildState(location.state)}>
+        <UsersRound className="icon" aria-hidden/>點名
+      </Link>}
+      {finish&&actionButton(finish,true)}
+      {(canEdit||menu.length>0||remove)&&<BetaActions id="beta-management-trigger" caption={rollCall||finish?undefined:'管理'} label="更多活動操作">
         {canEdit&&<Link className="quiet" data-return-focus="beta-management-trigger" to={base+'/edit'} state={{betaFrom:base}}><Pencil className="icon" aria-hidden/>編輯活動</Link>}
-        {actions.filter(item=>item.action!=='cancel').map(actionButton)}
+        {menu.filter(item=>item.action!=='cancel').map(item=>actionButton(item))}
         {(remove||actions.some(item=>item.action==='cancel'))&&<div className="beta-management-danger">
-          {actions.filter(item=>item.action==='cancel').map(actionButton)}
+          {menu.filter(item=>item.action==='cancel').map(item=>actionButton(item))}
           {remove&&<Link className="quiet" to={'/activities/'+encodeURIComponent(event.id)+'/lifecycle?preset=remove'}><Trash2 className="icon" aria-hidden/>移除活動（舊版）</Link>}
         </div>}
       </BetaActions>}

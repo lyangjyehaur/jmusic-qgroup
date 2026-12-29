@@ -143,8 +143,8 @@ test('attendance saves actual observations without changing places or payment re
 });
 
 test('onsite signup requires separate fee, capacity and waitlist confirmations',async({page,context})=>{
-  const id=await published(context,{capacity:1});await add(context,id,['原候補同行']);await lifecycle(context,id,'start');await page.goto(base(id)+'?view=roster&mode=attendance&preset=onsite');await page.locator('#onsite-name-0').fill('臨時朋友');await page.getByLabel('操作原因（必填）',{exact:true}).fill('現場已協調');await page.getByRole('checkbox',{name:/已與現場參加者核對並接受第 /}).check();await expect(attendanceConsent(page)).toBeDisabled();
-  await page.getByRole('checkbox',{name:'本次補錄超過人數上限，已協調並確認超額名額',exact:true}).check();await expect(attendanceConsent(page)).toBeDisabled();await page.getByRole('checkbox',{name:'仍有候補，已協調並確認本次補錄不按原候補排隊',exact:true}).check();await attendanceConsent(page).check();await button(page,'保存現場補錄').click();await expect(page.getByText('現場補錄已保存。',{exact:true})).toBeVisible();
+  const id=await published(context,{capacity:1});await add(context,id,['原候補同行']);await lifecycle(context,id,'start');await page.goto(base(id)+'?view=roster&mode=attendance&preset=onsite');await page.locator('#onsite-name-0').fill('臨時朋友');await page.getByLabel('操作原因（必填）',{exact:true}).fill('現場已協調');await page.getByRole('checkbox',{name:/已與現場參加者核對並接受第 /}).check();await expect(button(page,'保存現場補錄')).toBeDisabled();
+  await page.getByRole('checkbox',{name:'本次補錄超過人數上限，已協調並確認超額名額',exact:true}).check();await expect(button(page,'保存現場補錄')).toBeDisabled();await page.getByRole('checkbox',{name:'仍有候補，已協調並確認本次補錄不按原候補排隊',exact:true}).check();await expect(attendanceConsent(page)).toHaveCount(0);await button(page,'保存現場補錄').click();await expect(page.getByText('現場補錄已保存。',{exact:true})).toBeVisible();
   expect(await current(context,id,'attendance')).toMatchObject({confirmed:2,waiting:1});expect((await current(context,id)).people.find((p:{name:string})=>p.name==='原候補同行').status).toBe('waiting');
 });
 
@@ -245,4 +245,38 @@ test('imminent activity links only the current participant’s room and active p
   await page.goto(base(id)+'?marker=kept');const group=page.getByRole('group',{name:'我的安排'});
   await expect(group).toContainText('月見');await expect(group).toContainText('查看歌單');
   await group.getByRole('link',{name:/月見/}).click();await expect(page).toHaveURL(base(id)+'?marker=kept&view=rooms');
+});
+
+test('live hosts can mark one person in place, then review finish without ending the activity',async({page,context})=>{
+  const id=await published(context);await add(context,id,['小藍']);await lifecycle(context,id,'start');
+  await page.setViewportSize({width:320,height:780});await page.goto(base(id));
+  await expect(button(page,'結束活動')).toBeVisible();
+  await page.getByRole('link',{name:'點名',exact:true}).click();
+  await button(page,'標記 小青 到場').click();
+  await expect(button(page,'核對出席（小青）')).toContainText('出席');
+  await expect(button(page,'標記 小藍 到場')).toBeEnabled();
+  await expect(page.getByText('已到 1 / 正式 2',{exact:true})).toBeVisible();
+  expect((await current(context,id,'attendance')).people[0]).toMatchObject({attendance:'present',arrivedAt:null,leftAt:null});
+  await page.getByRole('link',{name:'結束活動',exact:true}).click();
+  await expect(button(page,'確認結束活動')).toBeEnabled();await button(page,'返回活動').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await lifecycle(context,id,'finish');
+  await page.goto(base(id)+'?view=roster&mode=attendance');
+  await expect(button(page,'核對出席（小藍）')).toBeVisible();
+  await expect(button(page,'標記 小藍 到場')).toHaveCount(0);
+});
+
+test('retrying a quick attendance mark reuses the saved request after a lost reply',async({page,context})=>{
+  const id=await published(context);await lifecycle(context,id,'start');
+  const writes:{key:string;body:unknown;url:string}[]=[];
+  await page.route('**/api/v2/activities/'+id+'/attendance/*',async route=>{
+    const request=route.request();
+    writes.push({key:request.headers()['idempotency-key']!,body:request.postDataJSON(),url:request.url()});
+    const response=await route.fetch();
+    if(writes.length===1)await route.abort();else await route.fulfill({response});
+  });
+  await page.goto(base(id)+'?view=roster&mode=attendance');await button(page,'標記 小青 到場').click();
+  await button(page,'重試保存出席').click();
+  await expect(button(page,'核對出席（小青）')).toContainText('出席');
+  expect(writes).toHaveLength(2);expect(writes[1]).toEqual(writes[0]);
 });

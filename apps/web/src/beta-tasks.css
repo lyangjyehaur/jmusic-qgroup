@@ -2,13 +2,13 @@
   display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0
 }
 .beta-app .task-person-list,.beta-app .task-time {gap:4px}
-.beta-app .task-person-list>button {
+.beta-app :is(.task-person-list>button,.task-attendee>button:first-child) {
   display:flex;align-items:center;gap:10px;text-align:left;min-height:50px;
   padding:9px 12px;border-radius:12px;color:var(--ink);background:transparent
 }
-.beta-app .task-person-list>button>span:not(.avatar) {flex:1;min-width:0;overflow-wrap:anywhere}
+.beta-app :is(.task-person-list>button,.task-attendee>button:first-child)>span:not(.avatar) {flex:1;min-width:0;overflow-wrap:anywhere}
 .beta-app .task-person-list small,.beta-app .task-hint {display:block;color:var(--muted);font-size:var(--beta-font-13);line-height:1.55}
-.beta-app .task-person-list>button:hover {background:var(--soft)}
+.beta-app :is(.task-person-list>button,.task-attendee>button:first-child):hover {background:var(--soft)}
 .beta-app .task-actions {display:flex;flex-wrap:wrap;gap:8px}
 .beta-app .task-actions button {border-radius:24px;background:var(--soft);min-height:44px;padding:8px 14px}
 .beta-app :is(.task-person-list,.task-actions)>button[aria-pressed=true] {background:var(--ink);color:var(--bg)}
@@ -35,3 +35,8 @@
 @media (max-width:360px) {
   .beta-app .task-report .task-time {grid-template-columns:minmax(0,1fr);gap:4px}
 }
+
+.beta-app .task-attendee {display:flex;align-items:center;gap:8px;min-width:0}
+.beta-app .task-attendee>button:first-child {flex:1;min-width:0;padding-inline:4px}
+.beta-app .task-attendee>button:last-child:not(:first-child) {min-height:44px;padding-inline:16px}
+.beta-app .task-attendee .attendance-present {color:var(--ink);font-weight:600}
