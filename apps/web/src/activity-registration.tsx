@@ -372,7 +372,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
           <Suspense fallback={reviewLink}><ArrangementReview key={reviewKey} viewer={viewer} id={data.id}
             deferred={deferredReview===reviewKey} defer={()=>setDeferredReview(reviewKey)}
             personId={own.id} version={data.conditionsVersion} title={data.title} href={reviewHref} leaveLabel={leave}
-            onLeave={own.canWithdraw&&!locked?()=>{reviewExit.current=true;setConfirm(true);}:undefined}/>
+            onLeave={own.canWithdraw&&!locked?()=>{reviewExit.current=true;setDeferredReview('');setConfirm(true);}:undefined}/>
           </Suspense>:reviewLink)}
         {!editing&&!reviewRequired&&own.status==='tentative'&&own.canChange&&<Link className="btn big" to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'}))} state={conditionsState}>確認參加</Link>}
         {!join&&!editing&&!reviewRequired&&!own.withdrawalRequested&&own.status==='confirmed'&&self?.id===own.id&&

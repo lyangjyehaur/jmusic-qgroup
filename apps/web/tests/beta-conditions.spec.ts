@@ -104,6 +104,9 @@ test('detail prompt on QQ join separates withdrawal from declining and does not 
   const writes:string[]=[];
   page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
   await page.goto('/?event='+id+'&action=join');
+  await button(page,'稍後再確認').click();
+  await expect(review(page)).not.toBeVisible();
+  await page.locator('.rsvp').getByRole('button',{name:'確認新安排',exact:true}).click();
   await review(page).getByRole('button',{name:'退出報名'}).click();
   await button(page,'保留報名').click();
   expect(writes).toEqual([]);
