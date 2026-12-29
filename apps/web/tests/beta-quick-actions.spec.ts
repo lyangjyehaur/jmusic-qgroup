@@ -21,7 +21,7 @@ test('QQ tentative registers only after a tap and shows the current status on re
   await expect(page.getByRole('heading',{name:'已登記待確認'})).toBeVisible();
   await expect(submit).toHaveCount(0);
   await page.goto('/?event=listen&action=withdraw');
-  await expect(page.locator('.registration-current-state')).toContainText('待確認');
+  await expect(page.getByRole('dialog',{name:'退出報名'}).locator('.beta-selected-person')).toContainText('待確認');
   await expect(page.getByRole('button',{name:'確認退出報名',exact:true})).toBeEnabled();
   expect(posts).toEqual(['/api/v2/activities/listen/registration/preview','/api/v2/activities/listen/registration']);
   expect(await page.evaluate(()=>localStorage.getItem('qgroup:ui-version:v1'))).toBeNull();

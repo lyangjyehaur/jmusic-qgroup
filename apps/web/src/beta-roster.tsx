@@ -1,3 +1,4 @@
+import { RegistrationRecovery } from './activity-registration';
 import { EventConnections,PairSongs,useEventSongs,useConnectionRoster } from './beta-event-connections';
 import {returningToClaimLink} from './beta-list-navigation';
 import { BetaActions } from './beta-compatible-workspace';
@@ -7,9 +8,9 @@ import { Link, useLocation, useNavigate } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Headphones, Plus, UserRoundPen } from 'lucide-react';
 import type { z } from 'zod';
-import type { ActivityRoster, Viewer } from '@qgroup/contracts';
+import type { ActivityRoster, ActivityView, Viewer } from '@qgroup/contracts';
 import { betaLoginLink, betaChildState } from './beta-navigation';
-import { betaRosterDestination } from './beta-roster-navigation';
+import { betaRosterDestination, betaRosterIntent } from './beta-roster-navigation';
 import { BetaDialog } from './beta-dialog';
 import { scopedHttp } from './http';
 import { uiText } from './language';
@@ -112,14 +113,15 @@ function MusicPreview({self,person,viewer,id,from,close,returnFocus}:{self?:stri
   </BetaDialog>;
 }
 
-export function BetaRoster({id,people:registered,viewer,count,manager,open}:{open:boolean;manager:boolean;id:string;people:Participant[];viewer:Viewer;count:string}) {
+export function BetaRoster({id,people:registered,viewer,count,capabilities,open}:{open:boolean;capabilities:ActivityView['capabilities'];id:string;people:Participant[];viewer:Viewer;count:string}) {
   // Qualification supplements the displayed list; room/payment consumers retain
   // their original roster, and a stale response cannot reorder or remove people.
   const access=useConnectionRoster(viewer,id);
   const qualified=new Map(access.data?.participants.map(person=>[person.id,person]));
   const people=registered.map(person=>{const current=qualified.get(person.id);return current?{...person,connection:access.isSuccess&&current.status===person.status&&!needsReview(current)?current.connection:undefined,accessState:current.accessState,participationNeedsReview:current.participationNeedsReview,musicAccessBlocked:current.musicAccessBlocked}:person;});
   const location=useLocation(),navigate=useNavigate(),requested=participantFromHash(location.hash);
-  const returning=location.hash==='#participants'||!!requested;
+  const intent=betaRosterIntent(new URLSearchParams(location.search));
+  const returning=location.hash==='#participants'||!!requested||intent==='participants';
   const [expanded,setExpanded]=useState(returning||returningToClaimLink(viewer.scope,location.key));
   const [selected,setSelected]=useState<string|null>(()=>viewer.authenticated&&people.some(p=>p.id===requested&&!musicBlocked(p))?requested:null);
   const root=useRef<HTMLElement>(null);
@@ -147,7 +149,10 @@ export function BetaRoster({id,people:registered,viewer,count,manager,open}:{ope
   }});
   const previewSize=4;
   const query=filter.trim().toLowerCase();
+  const manager=capabilities?.isOwner||capabilities?.myScopes.includes('roster');
   const canManage=manager&&viewer.authenticated;
+  const canAttend=canManage||capabilities?.attendance.canAdd||capabilities?.attendance.canObserve||capabilities?.myScopes.includes('attendance');
+  const delegated=!!capabilities?.myScopes.length;
   const pending=(p:Participant)=>canManage&&p.withdrawalRequested;
   const visible=expanded?people.filter(p=>!query||p.name.toLowerCase().includes(query)||p.managerName.toLowerCase().includes(query)):
     people.filter((p,i)=>i<previewSize||pending(p));
@@ -156,18 +161,22 @@ export function BetaRoster({id,people:registered,viewer,count,manager,open}:{ope
     <section className="sheet beta-roster"  id="participants" ref={root} tabIndex={-1} aria-label="報名列表">
     <div className="row"><h2>{people.length?count:'還沒有人報名'}</h2>
       {!!waiting&&<small>{waiting} 人候補</small>}
-      {canManage&&<div className="flex beta-roster-tools-inline">
-        {open&&<Link className="quiet" aria-label="新增報名" {...panelLink(betaRosterDestination('/activities/'+encodeURIComponent(id)+'/signup?preset=party'))}>
+      {viewer.authenticated&&<div className="flex beta-roster-tools-inline">
+        {canManage&&open&&<Link className="quiet" aria-haspopup="dialog" aria-label="新增報名" {...panelLink(betaRosterDestination('/activities/'+encodeURIComponent(id)+'/signup?preset=party'))}>
           <Plus className="icon" aria-hidden/>新增
         </Link>}
         <BetaActions id="participant-tools" label="更多名單操作">
-          <Link className="quiet" to={base+'?view=roster&mode=attendance'} state={betaChildState(location.state)}>核對出席</Link>
-          <Link className="quiet" to={base+'/invitations'} state={{betaFrom:from}}>補報名邀請</Link>
+          {canAttend&&<Link className="quiet" to={base+'?view=roster&mode=attendance'} state={betaChildState(location.state)}>核對出席</Link>}
+          {canManage&&<Link className="quiet" to={base+'/invitations'} state={{betaFrom:from}}>補報名邀請</Link>}
           <Link className="quiet" to={base+'/claims'} state={{betaFrom:from}}>代報認領</Link>
-          <Link className="quiet" to={'/activities/'+encodeURIComponent(id)+'/delegation'}>管理分工（舊版）</Link>
+          {(canManage||delegated)&&<Link className="quiet" to={'/activities/'+encodeURIComponent(id)+'/delegation'}>管理分工（舊版）</Link>}
         </BetaActions>
       </div>}
     </div>
+    {viewer.authenticated&&intent!=='signup'&&intent!=='manage'&&<>
+      <RegistrationRecovery viewer={viewer} id={id} mode="manage" link={panelLink}/>
+      <RegistrationRecovery viewer={viewer} id={id} mode="signup" link={panelLink}/>
+    </>}
     {canManage&&expanded&&people.length>8&&<BetaInput type="search" value={filter} aria-label="搜尋參加人員" placeholder="搜尋姓名或代報人" onChange={e=>setFilter(e.target.value)}/>}
     {expanded&&query&&!visible.length&&<p>找不到符合的人員。</p>}
     {access.isError&&<p role="status">無法核對群資格。<BetaButton variant="quiet" onClick={()=>void access.refetch()}>重新核對</BetaButton></p>}

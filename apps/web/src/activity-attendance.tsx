@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react';
 import { BetaButton, BetaInput, BetaTextarea } from './beta-ui';
 import { BetaCheckbox } from './beta-fields';
 import { BetaDateField } from './beta-date-field';
@@ -130,9 +131,15 @@ function Editor({viewer,initial,beta=false,finishLink}:{viewer:Member;initial:z.
       <div className="row">
         {onsite?<strong>正式 {data.confirmed}／{data.capacity||'不限'} · 候補 {data.waiting}</strong>:
           <strong aria-live="polite">已到 {arrived} / 正式 {data.confirmed}</strong>}
+        <div className="flex">
         {(onsite||data.canAdd)&&<BetaButton variant="quiet" disabled={s.locked||s.dirty} onClick={()=>s.edit({...empty(data.revision),mode:onsite?'observe':'onsite'})}>
           {onsite?'返回點名':'現場補錄'}
         </BetaButton>}
+        <BetaButton variant="icon" aria-label="更新出席名單" title="更新出席名單" disabled={s.busy}
+          onClick={()=>void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-attendance',data.id]})}>
+          <RefreshCw className="icon" aria-hidden/>
+        </BetaButton>
+        </div>
       </div>
       {onsite?<>{data.onsiteBlocker&&<WarningNotice>{data.onsiteBlocker}</WarningNotice>}
         <details className="task-details"><summary>核對第 {data.conditionsVersion} 版安排與費用</summary>

@@ -1,5 +1,14 @@
 import type { InboxTodo } from './inbox-controller';
 
+// A roster URL identifies an action on the detail page, even after a reload.
+export function betaRosterIntent(search:URLSearchParams){
+  if(search.get('view')!=='roster')return null;
+  const mode=search.get('mode');
+  if(mode==='conditions'||mode==='attendance'||mode==='signup')return mode;
+  if(search.has('person')||['withdraw','recover'].includes(search.get('preset')??''))return 'manage';
+  return 'participants';
+}
+
 export function betaRosterDestination(path:string){
   const invitation=/^(\/g\/g_[a-f0-9]{32})?(\/activities\/[^/?#]+\/(?:claims|invitations)(?:\/[a-zA-Z0-9_-]{32})?(?:\?[^#]*)?)$/.exec(path);
   if(invitation)return (invitation[1]??'')+'/beta'+invitation[2];

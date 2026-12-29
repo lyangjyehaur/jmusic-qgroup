@@ -22,11 +22,11 @@ export function activityViewQuery(params:URLSearchParams,view:View){
   return next;
 }
 
-export function ActivityNavigation({view,manager,showFees,repeatId,children}:{view:View;manager:boolean;showFees:boolean;repeatId?:string;children:ReactNode}){
+export function ActivityNavigation({view,showFees,repeatId,children}:{view:View;showFees:boolean;repeatId?:string;children:ReactNode}){
   const [params,setParams]=useSearchParams(),location=useLocation();
   const [open,setOpen]=useState(false),surface=useContext(BetaSurface);
   const more=[
-    ['roster',manager?uiText('參加人員'):uiText('我的報名'),UsersRound],
+    ['roster',uiText('參加人員'),UsersRound],
     ['conditions',uiText('活動安排'),CalendarClock],
     ['settlement',uiText('費用'),ReceiptText],
     ['history',uiText('歷史'),History],
@@ -37,7 +37,7 @@ export function ActivityNavigation({view,manager,showFees,repeatId,children}:{vi
   function destination(key:typeof more[number][0]){
     const next=activityViewQuery(params,key==='conditions'?'roster':key);
     if(key==='conditions')next.set('mode','conditions');
-    if(manager&&key==='roster'){
+    if(key==='roster'){
       const overview=activityViewQuery(params,'overview').toString();
       return location.pathname+(overview?'?'+overview:'')+'#participants';
     }

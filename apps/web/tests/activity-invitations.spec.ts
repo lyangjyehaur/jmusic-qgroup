@@ -47,7 +47,7 @@ test('P2D batch invitations keep individual links and require waiting consent',a
   const id=await published(context,{capacity:1});
   const base='/beta/activities/'+id;
   await page.setViewportSize({width:320,height:720});await page.goto(base+'?view=roster');
-  await page.getByRole('button',{name:'其他名冊操作'}).click();
+  await page.getByRole('button',{name:'更多名單操作'}).click();
   await page.getByRole('link',{name:'補報名邀請',exact:true}).click();
   await page.getByLabel('受邀者稱呼').fill('小白');
   await page.getByRole('button',{name:'新增受邀者'}).click();
@@ -63,6 +63,10 @@ test('P2D batch invitations keep individual links and require waiting consent',a
   expect(pending.people).toHaveLength(2);
   const target=pending.people.find((p:{name:string})=>p.name==='小白');
   await expect(page.locator('.invite-list li').filter({hasText:'小白'}).getByText('管理或撤銷')).toHaveAttribute('href',base+'?view=roster&person='+target.id);
+  await page.locator('.invite-list li').filter({hasText:'小白'}).getByText('管理或撤銷').click();
+  await expect(page.getByRole('dialog',{name:'管理報名'}).locator('.beta-selected-person')).toContainText('小白');
+  await page.getByRole('button',{name:'返回參加人員'}).click();
+  await expect(page).toHaveURL(base+'#participants');
   await login(context,'bob');await page.goto(link!);
   const confirm=page.getByRole('checkbox',{name:/已核對本人/});
   await expect(confirm).toBeDisabled();

@@ -1,6 +1,5 @@
 import { BetaDialog } from './beta-dialog';
 import { CompanionFields } from './beta-companion-fields';
-import { useCompanionReturn } from './beta-companion-return';
 import { MyArrangements } from './beta-my-arrangements';
 import { BetaButton, BetaInput, BetaTextarea } from './beta-ui';
 import { betaRosterDestination } from './beta-roster-navigation';
@@ -43,7 +42,7 @@ const Pending=z.discriminatedUnion('kind',[
 const Draft=z.object({revision:z.number().int().min(0),values:z.object({people:z.array(z.object({isSelf:z.boolean(),name:z.string(),note:z.string(),payerKind:z.enum(['self','manager'])})).min(1).max(20),queueMode:z.enum(['individual','together']),intent:z.enum(['registered','tentative'])}),personId:z.string(),action:RegistrationAction,name:z.string(),note:z.string(),payerKind:z.enum(['self','manager']),reason:z.string(),pending:Pending.optional()}).strict();
 type DraftValue=z.infer<typeof Draft>;
 const companion=()=>({isSelf:false,name:'',note:'',payerKind:'manager' as const});
-const empty=(data:Context):DraftValue=>({revision:data.revision,values:{people:data.selfRegistered?[companion()]:[{isSelf:true,name:'',note:'',payerKind:'self'}],queueMode:'individual',intent:'registered'},personId:'',action:'edit',name:'',note:'',payerKind:'self',reason:''});
+const empty=(data:Pick<Context,'revision'|'selfRegistered'>):DraftValue=>({revision:data.revision,values:{people:data.selfRegistered?[companion()]:[{isSelf:true,name:'',note:'',payerKind:'self'}],queueMode:'individual',intent:'registered'},personId:'',action:'edit',name:'',note:'',payerKind:'self',reason:''});
 function actions(person:Person|undefined):Action[]{return person?[...(person.canChange?['edit' as const,...(person.status==='tentative'?['confirm' as const]:[]),...(person.status==='waiting'&&person.queueMode==='together'?['split' as const]:[])]:[]),...(person.canWithdraw?['withdraw' as const]:[]),...(person.canDecide?['approve' as const,'reject' as const]:[])]:[];}
 function preferredAction(person:Person|undefined,preset:string|null):Action{
   const available=actions(person),parsed=RegistrationAction.safeParse(preset);
@@ -56,9 +55,14 @@ export function ActivityRegistrationPage({manage=false}:{manage?:boolean}){
 function Loader({viewer,id,manage}:{viewer:Member;id:string;manage:boolean}){
   return <ActivityRegistrationContent viewer={viewer} id={id} manage={manage}/>;
 }
-export function ActivityRegistrationContent({viewer,id,manage,personal=false,stayOnComplete=false,onDone}:{onDone?:(()=>void)|undefined;viewer:Member;id:string;manage:boolean;personal?:boolean;stayOnComplete?:boolean}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-registration',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/registration', { params: { id: id } }),refetchOnWindowFocus:false});
-  return query.isPending?<LoadingNotice>正在讀取報名資料…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage} personal={personal} stayOnComplete={stayOnComplete} onDone={onDone}/>;
+export function ActivityRegistrationContent({viewer,id,manage,stayOnComplete=false,onDone}:{onDone?:(()=>void)|undefined;viewer:Member;id:string;manage:boolean;stayOnComplete?:boolean}){
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-registration',id],
+    queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/registration',{params:{id}}),
+    refetchOnMount:onDone?'always':true,refetchOnWindowFocus:false});
+  // The detail cache may predate a new invitation. Seed the editor only once
+  // its target has been checked, without remounting it on later refreshes.
+  if(query.isPending||(onDone&&query.isFetching&&!query.isFetchedAfterMount))return <LoadingNotice>正在讀取報名資料…</LoadingNotice>;
+  return query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage} stayOnComplete={stayOnComplete} onDone={onDone}/>;
 }
 export function ActivitySelfRegistration({viewer,initial,waiting=false}:{viewer:Member;initial:Context;waiting?:boolean}) {
   return <Editor viewer={viewer} initial={initial} manage={false} quick waiting={waiting}/>;
@@ -92,9 +96,24 @@ function JoinRegistration({viewer,initial,waiting,beta}:{viewer:Member;initial:C
 function registrationKey(scope:string,id:string,mode:'beta-self'|'manage'|'signup'){
   return 'qgroup:rebuild:activity-draft:registration:v1:'+scope+':'+id+':'+mode;
 }
-function blankSignup(data:Context,value:DraftValue){
+function blankSignup(data:Pick<Context,'revision'|'selfRegistered'>,value:DraftValue){
   const normalized=JSON.stringify({...value,revision:data.revision});
   return [empty(data),empty({...data,selfRegistered:!data.selfRegistered})].some(blank=>normalized===JSON.stringify(blank));
+}
+// Read only the current account and group's draft. Only the open editor
+// owns a navigation blocker or can retry a pending operation.
+export function RegistrationRecovery({viewer,id,mode,link}:{viewer:Member;id:string;mode:'signup'|'manage';link:(to:string)=>{to:string}}){
+  const record=useDurableValue<DraftValue|null>({
+    key:registrationKey(viewer.scope,id,mode),scope:viewer.scope,seed:()=>null,
+    parse:raw=>Draft.parse(JSON.parse(raw)),pending:value=>!!value?.pending,
+    dirty:value=>!!value&&(mode==='manage'?!!value.personId:!blankSignup({revision:value.revision,selfRegistered:false},value)),
+  });
+  if(record.loading||(!record.dirty&&!record.readError))return null;
+  const manage=mode==='manage';
+  const target=betaRosterDestination('/activities/'+encodeURIComponent(id)+(manage?'/registration?preset=recover':'/signup'));
+  return <Link className="quiet" aria-haspopup="dialog" {...link(target)}>
+    {record.hasPending?'核對上次操作結果':record.readError?'檢查本機原稿':'繼續編輯'} · {manage?'管理報名':'新增報名'}
+  </Link>;
 }
 function when(value:string,timezone:string|null){
   if(!/(?:Z|[+-]\d{2}:\d{2})$/.test(value)||!timezone)return value.replace('T',' ');
@@ -119,7 +138,7 @@ function NoteInput({value,locked,onChange,autoFocus=true}:{value:string;locked:b
       value={value} onChange={e=>onChange(e.target.value)}/>
   </label>;
 }
-function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=false,stayOnComplete=false,onDone}:{onDone?:(()=>void)|undefined;beta?:BetaOptions;personal?:boolean;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean;stayOnComplete?:boolean}){
+function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComplete=false,onDone}:{onDone?:(()=>void)|undefined;beta?:BetaOptions;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean;stayOnComplete?:boolean}){
   const navigate=useNavigate(),inActivity=useActivityAction(),location=useLocation();
   const conditionsHref=(suffix='')=>{const path='/activities/'+encodeURIComponent(initial.id)+'/conditions'+suffix;return beta||stayOnComplete?betaRosterDestination(path):path;};
   const conditionsState=beta||stayOnComplete?betaChildState(location.state):undefined;
@@ -128,7 +147,6 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
   const tentative=stayOnComplete&&!manage&&search.get('preset')==='tentative';
   const withdrawal=stayOnComplete&&manage&&search.get('preset')==='withdraw';
   const party=stayOnComplete&&!manage&&search.get('preset')==='party';
-  const returnFromParty=useCompanionReturn(initial.id);
   const allocation=useRef<HTMLElement>(null);
   useEffect(()=>{
     if(stayOnComplete&&preview){
@@ -144,7 +162,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
     if(beta)return next;
     if(!manage){if(search.get('preset')==='party')next.values.people=[companion()];if(search.get('preset')==='tentative')next.values.intent='tentative';}
     else {const requested=data.people.find(item=>item.id===search.get('person'));
-      const person=stayOnComplete&&search.has('person')?requested:requested??(
+      const person=stayOnComplete&&(search.has('person')||search.get('preset')==='recover')?requested:requested??(
       withdrawal?data.people.find(item=>item.isMe):data.people.length===1?data.people[0]:undefined);if(person)Object.assign(next,{personId:person.id,name:person.name,note:person.note,payerKind:person.payerKind,action:preferredAction(person,search.get('preset'))});}
     return next;
   };
@@ -181,11 +199,11 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
     }
   },[initial,data.revision,busy,draft]);
   useEffect(()=>{
-    if((onDone||party)&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked'){
-      (onDone??returnFromParty)();
+    if(onDone&&!tentative&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked'){
+      onDone();
     }
     if(inActivity&&!stayOnComplete&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked')void navigate('/activities/'+encodeURIComponent(data.id),{replace:true});
-  },[onDone,party,returnFromParty,inActivity,stayOnComplete,completionMessage,record.busy,record.saving,record.dirty,record.blocker.state,navigate,data.id]);
+  },[onDone,tentative,inActivity,stayOnComplete,completionMessage,record.busy,record.saving,record.dirty,record.blocker.state,navigate,data.id]);
   const selected=data.people.find(person=>person.id===draft.personId),availableActions=actions(selected),available=manage?availableActions.includes(draft.action):!data.signupBlocker;
   const reasonRequired=!!selected&&(selected.requiresReason||(draft.action==='withdraw'&&selected.needsWithdrawalRequest)||['approve','reject'].includes(draft.action));
   const mixed=!!preview?.allocation.some(person=>person.status==='confirmed')&&preview.allocation.some(person=>person.status==='waiting');
@@ -206,10 +224,9 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("預覽失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   const selfExit=withdrawal&&selected?.isMe&&draft.action==='withdraw'&&selected.canWithdraw;
-  // A person sheet has one explicit, action-specific submit. Standalone tasks
-  // keep their original consent and account-scoped draft recovery.
+  // A person sheet has one explicit, action-specific submit.
   const directEdit=stayOnComplete&&manage&&(draft.action==='edit'||!!onDone);
-  const otherPerson=!!onDone&&manage&&!!draft.personId&&draft.personId!==search.get('person');
+  const otherPerson=!!onDone&&manage&&!!draft.personId&&(search.has('person')?draft.personId!==search.get('person'):withdrawal&&!selected?.isMe);
   async function submit(confirmPreview=false){
     if(busy||record.unavailable)return;let operation=draft.pending;
     if(otherPerson)return;
@@ -256,7 +273,10 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
         operation.kind!=='signup'?uiText('報名操作已保存。'):stayOnComplete&&operation.input.intent==='tentative'?uiText('已登記待確認，尚未占用名額。'):submitted.some(person=>person.status==='waiting')?(submitted.some(person=>person.status==='confirmed')?uiText('報名已保存；部分人員為候補，請核對名單。'):uiText('已加入候補，尚未取得正式名額。')):uiText('報名已保存。');
       setDraft(next);update(fresh);setShowNote(false);setConfirm(false);setPartial(false);setPreview(null);setWaitlistPreview(null);setMessage(resultMessage, 'success');
       invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-lifecycle','activity-conditions','activity-attendance','activity-history','settlement-context'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
-      if(manage)void client.invalidateQueries({queryKey:['private',viewer.scope,'inbox-todos']});
+      if(manage){
+        void client.invalidateQueries({queryKey:['private',viewer.scope,'inbox-todos']});
+        void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-invitations',data.id]});
+      }
       if(inActivity)setCompletionMessage(resultMessage);
     }catch(error){
       if(!active.current)return;
@@ -382,12 +402,12 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
             personId={own.id} version={data.conditionsVersion} title={data.title} href={reviewHref} leaveLabel={leave}
             onLeave={own.canWithdraw&&!locked?()=>{reviewExit.current=true;setDeferredReview('');setConfirm(true);}:undefined}/>
           </Suspense>:reviewLink)}
-        {!editing&&!reviewRequired&&own.status==='tentative'&&own.canChange&&<Link className="btn big" to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'}))} state={conditionsState}>確認參加</Link>}
+        {!editing&&!reviewRequired&&own.status==='tentative'&&own.canChange&&<Link className="btn big" to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'}))} state={{...conditionsState,companionFrom:data.id}}>確認參加</Link>}
         {!join&&!editing&&!reviewRequired&&!own.withdrawalRequested&&own.status==='confirmed'&&self?.id===own.id&&
           <MyArrangements viewer={viewer} event={event} personId={own.id}/>}
         {!editing&&companions.length>0&&<details className="beta-my-guests" open={join||undefined}>
           <summary>我的同行 · {companions.length} 人</summary>
-          {companions.map((p,index)=><Link key={p.id} state={conditionsState}
+          {companions.map((p,index)=><Link key={p.id} state={{...conditionsState,companionFrom:data.id}}
             to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:p.id,preset:'edit'}))}>
             <span>{index+1} · {p.name}</span><small>{p.withdrawalRequested?'退出申請中':statusLabels[p.status]??p.status}</small>
           </Link>)}
@@ -584,13 +604,9 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
       {waitlistDialog}
     </div>;
   }
-  if(withdrawal&&completionMessage&&!draft.pending&&!record.dirty&&!draft.personId)return <section className="sheet task-stack">
-    <p role="status">{completionMessage}</p>
-    <Link className="btn secondary" to={'/beta/activities/'+encodeURIComponent(data.id)}>查看活動詳情</Link>
-  </section>;
   const exitOnly=withdrawal&&(!selected||draft.action==='withdraw'||!selected.canWithdraw);
   if(onDone&&manage&&(otherPerson||!selected&&!record.loading&&!draft.pending))return <>
-    {otherPerson?<WarningNotice>有另一位參加者的未完成操作。<Link className="quiet" to={betaRosterDestination('/activities/'+encodeURIComponent(data.id)+'/registration')}>核對原稿</Link></WarningNotice>:
+    {otherPerson?<WarningNotice>有另一位參加者的未完成操作。<Link className="quiet" to={betaRosterDestination('/activities/'+encodeURIComponent(data.id)+'/registration?preset=recover')}>核對原稿</Link></WarningNotice>:
       !completionMessage&&<EmptyNotice>這筆報名已不在可管理的名單內。</EmptyNotice>}
     <DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>
   </>;
@@ -601,18 +617,12 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
       {(data.people.length>0||draft.pending||draft.personId)&&<form className="form-layout registration-form" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields editor-fields" disabled={locked}><legend className="sr-only">管理逐人報名</legend>
         <>
           {withdrawal&&draft.personId&&!exitOnly&&<WarningNotice>有其他未完成的報名操作，請先核對原稿。</WarningNotice>}
-          {stayOnComplete&&!selected&&!draft.personId&&data.people.length>0&&<div className="task-person-list">
-            <h2>{withdrawal?'選擇退出的人':'選擇報名者'}</h2>
-            {data.people.map((person,index)=><BetaButton key={person.id} variant="plain" disabled={locked||(withdrawal&&!person.canWithdraw)}
-              onClick={()=>choose(person.id)}><span>{index+1}. {person.name}{person.isMe&&'（本人）'}</span>
-              <small>{person.withdrawalRequested?'退出申請中':withdrawal&&!person.canWithdraw?'不可退出':statusLabels[person.status]}</small></BetaButton>)}
-          </div>}
           {onDone&&selected&&<div className="beta-selected-person">
             <strong>{data.people.indexOf(selected)+1}. {selected.name}</strong>
             <span>{statusLabels[selected.status]}{selected.withdrawalRequested?' · 退出申請中':''}</span>
           </div>}
           <div className="registration-command-fields">
-          {!onDone&&(!stayOnComplete||!!draft.personId||!!readError)&&(!(personal||withdrawal)||!selected||data.people.length!==1)&&<RegistrationChoice beta={stayOnComplete} id="registration-person" label="報名者" disabled={locked} value={draft.personId} onChange={choose}
+          {!onDone&&<RegistrationChoice beta={false} id="registration-person" label="報名者" disabled={locked} value={draft.personId} onChange={choose}
             options={[['',uiText('請選擇')],...data.people.map((p,i)=>[p.id,(i+1)+'. '+p.name] as const),...(draft.personId&&!selected?[[draft.personId,uiText('原報名目前不可操作')] as const]:[])]}/>}
           {draft.personId&&!exitOnly&&(stayOnComplete&&available&&selected?<div className="beta-personal-actions" role="group" aria-label="報名操作">
             {availableActions.map(action=><BetaButton key={action} variant="quiet" aria-pressed={draft.action===action} disabled={locked} onClick={()=>edit({action})}>{labels[action]}</BetaButton>)}

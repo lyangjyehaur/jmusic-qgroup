@@ -12,7 +12,7 @@ for (const [action, suffix, region] of [
   ['settlement','?view=settlement','結算'],
   ['finance','?view=finance','收付款'],
   ['report','?preset=report&view=finance#finance-operation','收付款'],
-  ['onsite','?preset=onsite&view=roster&mode=attendance','名冊管理'],
+  ['onsite','?preset=onsite&view=roster&mode=attendance','核對出席'],
 ] as const) test('remembered Beta opens bot ' + action + ' at the intended page without writes', async ({page,context}) => {
   await login(context); await optIn(page);
   const writes: string[] = []; page.on('request', r => { if (!['GET','HEAD'].includes(r.method())) writes.push(r.url()); });

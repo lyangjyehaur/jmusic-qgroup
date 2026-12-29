@@ -15,8 +15,8 @@ import './beta-tasks.css';
 import './beta-access.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { participationStage } from './beta-participation';
-import { useCompanionReturn } from './beta-companion-return';
-import { ArrowLeft, Wallet } from 'lucide-react';
+import { betaRosterIntent } from './beta-roster-navigation';
+import { Wallet } from 'lucide-react';
 import { FeeShortcut } from './beta-activity-fees';
 import { RepeatActivity } from './beta-repeat';
 import { ActivityNavigation } from './beta-activity-navigation';
@@ -207,24 +207,20 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
   const {detail,roster}=useEvent(viewer,id,true,true);
   const [params]=useSearchParams(),location=useLocation();
   const requestedView=params.get('view');
-  // Only links opened from this list use a sheet. Pasted and bot URLs still
-  // resolve to the standalone task and its existing recovery path.
-  const panel=viewer.authenticated&&requestedView==='roster'&&location.state?.rosterPanel===id&&
-    location.state.rosterSearch===location.search;
-  const view=panel?'overview':requestedView==='rooms'||requestedView==='songs'||requestedView==='settlement'||requestedView==='finance'||requestedView==='history'||requestedView==='roster'?requestedView:'overview';
+  const intent=betaRosterIntent(params);
+  const panel=intent==='manage'||intent==='signup';
+  const view=panel||intent==='participants'?'overview':requestedView==='rooms'||requestedView==='songs'||requestedView==='settlement'||requestedView==='finance'||requestedView==='history'||requestedView==='roster'?requestedView:'overview';
   const heading=useRef<HTMLHeadingElement>(null);
   const [quickField,setQuickField]=useState<BetaQuickField|null>(null),quickTrigger=useRef<HTMLElement>(null);
   useBetaListPosition(!!detail.data,viewer.scope,true);
   useActivityDetailRefresh(id,viewer.scope,viewer.authenticated,true);
   const href=useHref(base+'/'+encodeURIComponent(id)),moving=useViewTransitionState(href);
-  const returnFromParty=useCompanionReturn(id);
-  const party=viewer.authenticated&&view==='roster'&&params.get('mode')==='signup'&&params.get('preset')==='party';
-  const focused=!panel&&viewer.authenticated&&params.has('preset')&&(view==='roster'||view==='finance')?activityTask(location):'';
+  const focused=intent==='attendance'||(viewer.authenticated&&params.has('preset')&&(intent==='conditions'||view==='finance'))?activityTask(location):'';
   useEffect(()=>{if(focused)window.scrollTo(0,0);},[focused]);
   const event=detail.data;
   if(!event)return <><Back label="活動詳情"/>{detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:<LoadingNotice>正在讀取活動…</LoadingNotice>}</>;
   const d=calendar(event),owner=event.capabilities?.ownerName;
-  const caps=event.capabilities,rosterManager=!!(caps?.isOwner||caps?.myScopes.includes('roster'));
+  const caps=event.capabilities;
   function shortcut(field:BetaQuickField){return event?.capabilities?.canEditArrangements&&viewer.authenticated?<BetaButton variant="icon" className="beta-quick-trigger" aria-label={betaQuickFields[field].title} title={betaQuickFields[field].title}
     onClick={e=>{quickTrigger.current=e.currentTarget;setQuickField(field);}}><Pencil className="icon"/></BetaButton>:null;}
   function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
@@ -254,7 +250,7 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
     </div>;
   }
   if(focused)return <div className="beta-party-page beta-focused-task">
-    {party?<BetaButton variant="quiet" onClick={returnFromParty}><ArrowLeft className="icon"/>返回活動</BetaButton>:
+    {intent==='attendance'?<BetaBack to={base+'/'+encodeURIComponent(id)} label={null}>返回活動</BetaBack>:
       <BetaBack to={betaPersonalReturn(location.state?.betaFrom,base+'/'+encodeURIComponent(id))} label={null}>{location.state?.betaFrom?'返回':'查看活動'}</BetaBack>}
     <h1>{focused}</h1>
     <div className="beta-party-event"><strong>{event.title}</strong><span>{d.label} · {d.range}{event.location&&' · '+event.location}</span></div>
@@ -262,7 +258,7 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
   </div>;
   return <><Back label={activityCategoryLabel(event.category)}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
-    <ActivityNavigation view={view} manager={rosterManager} showFees={!!(caps?.hasSettlement||caps?.canManageSettlement)} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
+    <ActivityNavigation view={view} showFees={!!(caps?.hasSettlement||caps?.canManageSettlement)} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
     {view==='overview'&&<div className="beta-detail">
       <div className="beta-info-column">
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
@@ -289,7 +285,7 @@ function Detail({id,viewer,history}:{id:string;viewer:Viewer;history?:React.Reac
            <Link className="btn big" to={betaLoginLink(base+'/'+encodeURIComponent(id))}>登入報名</Link>}
           {viewer.authenticated&&!!(caps?.hasSettlement||caps?.canManageSettlement&&['ended','cancelled'].includes(event.lifecycle))&&<FeeShortcut viewer={viewer} id={id} published={!!caps?.hasSettlement}/>}
         </section>
-        {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster open={!past(event)&&event.phase!=='draft'} manager={rosterManager} key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
+        {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster open={!past(event)&&event.phase!=='draft'} capabilities={caps} key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
       </aside>
     </div>}
     {panel&&<BetaWorkspaceLoader key={viewer.scope+id+location.search} kind="roster" capabilities={caps} eventId={id} viewer={viewer}/>}

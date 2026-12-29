@@ -37,11 +37,11 @@ export function BetaWorkspaceLoader({kind,people,...props}:Props & {kind:keyof t
   useEffect(()=>{
     let active=true;
     const source=loaders[kind]();
-    const label={rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款',history:'活動歷史',roster:'名冊管理'}[kind];
+    const label={rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款',history:'活動歷史',roster:'活動資料'}[kind];
     void source.then(Component=>{if(active)setResult({Component});},()=>{if(active)setResult({error:new Error(label+'未能載入，請重新讀取。')});});
     return ()=>{active=false;};
   },[kind,attempt]);
   if(result.error)return <Failure error={result.error} retry={()=>{setResult({});setAttempt(value=>value+1);}}/>;
   const Component=result.Component;
-  return <>{kind==='rooms'&&access.error&&<Failure error={access.error} retry={()=>void access.refetch()}/>}{Component?<Faces.Provider value={faces}><RemovedPeople.Provider value={removed}><Self.Provider value={people?.find(p=>p.isMe)?.id}><Component {...props}/></Self.Provider></RemovedPeople.Provider></Faces.Provider>:<LoadingNotice>正在載入{{rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款',history:'活動歷史',roster:'名冊管理'}[kind]}…</LoadingNotice>}</>;
+  return <>{kind==='rooms'&&access.error&&<Failure error={access.error} retry={()=>void access.refetch()}/>}{Component?<Faces.Provider value={faces}><RemovedPeople.Provider value={removed}><Self.Provider value={people?.find(p=>p.isMe)?.id}><Component {...props}/></Self.Provider></RemovedPeople.Provider></Faces.Provider>:<LoadingNotice>正在載入{{rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款',history:'活動歷史',roster:'活動資料'}[kind]}…</LoadingNotice>}</>;
 }

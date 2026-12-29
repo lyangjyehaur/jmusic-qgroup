@@ -263,12 +263,11 @@ test('Beta history and roster workspaces keep the captured group and original op
  for(const [group,authority] of [[a,'b'],[b,'c']] as const){
   for(const [query,controller] of [['view=history','history'],['view=roster','registration'],['view=roster&mode=signup','signup'],['view=roster&mode=attendance','attendance']] as const){
    await page.evaluate(({group,query})=>(window as any).groupLifetime.router.navigate('/g/'+group+'/beta/activities/listen?'+query),{group,query});
-   await expect(page.getByRole('region',{name:controller==='history'?'活動歷史':'名冊管理',exact:true})).toBeVisible();
-   if(controller!=='history')await page.getByRole('button',{name:'其他名冊操作',exact:true}).click();
-   await expect(page.getByRole('link',{name:controller==='history'?'舊版歷史':'舊版名冊操作',exact:true})).toHaveAttribute('href','/g/'+group+'/activities/listen/'+controller);
-   if(controller!=='history')await page.keyboard.press('Escape');
+   if(controller==='signup')await expect(page.getByRole('dialog',{name:'新增報名'})).toBeVisible();
+   else await expect(page.getByRole('region',{name:controller==='history'?'活動歷史':controller==='attendance'?'核對出席':'報名列表',exact:true})).toBeVisible();
+   await expect(page.locator('a[title="切換至舊版"]')).toHaveAttribute('href','/g/'+group+'/activities/listen/'+controller);
    if(controller==='history')await expect(page.locator('.history-entry')).toHaveCount(1);
-   else if(controller==='registration')await expect(page.getByText('目前沒有可由此帳號管理的有效報名。',{exact:true})).toBeVisible();
+   else if(controller==='registration')await expect(page.getByRole('dialog')).toHaveCount(0);
    else if(controller==='signup')await expect(page.locator('.signup-form')).toBeVisible();
    else await expect(page.getByText('沒有出席管理權限',{exact:true})).toBeVisible();
   }

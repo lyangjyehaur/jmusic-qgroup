@@ -29,7 +29,6 @@
 }
 .beta-app .beta-roster-tools{gap:var(--beta-space-px-6)}
 .beta-app .beta-roster-tools>.circle{flex:none}
-.beta-app .beta-activity-roster .beta-roster-tools .segments button{font-size:var(--beta-font-px-13);padding:var(--beta-space-px-4)}
 .beta-app .beta-activity-roster .registration-arrangement{border-top:0}
 .beta-app .beta-activity-roster .registration-arrangement .detail{padding:0;background:none;border:0}
 .beta-app .beta-activity-roster .registration-current-state{color:var(--muted);font-size:var(--beta-font-px-14)}

@@ -1,7 +1,17 @@
 import { describe,expect,it } from 'vitest';
-import { betaRosterDestination,betaRosterTodo,betaConditionsNotification,betaConditionsPaging } from './beta-roster-navigation';
+import { betaRosterIntent,betaRosterDestination,betaRosterTodo,betaConditionsNotification,betaConditionsPaging } from './beta-roster-navigation';
 
 describe('Beta roster navigation',()=>{
+  it('opens the list unless the link identifies an operation',()=>{
+    const intent=(query:string)=>betaRosterIntent(new URLSearchParams(query));
+    expect(intent('view=roster')).toBe('participants');
+    expect(intent('view=roster&mode=manage&preset=approve')).toBe('participants');
+    expect(intent('view=roster&person=p&preset=approve')).toBe('manage');
+    expect(intent('view=roster&preset=withdraw')).toBe('manage');
+    expect(intent('view=roster&preset=recover')).toBe('manage');
+    for(const mode of ['conditions','attendance','signup'])expect(intent('view=roster&person=p&mode='+mode)).toBe(mode);
+    expect(intent('view=songs&person=p')).toBeNull();
+  });
   it('keeps exact attendee targets, presets, query parameters and anchors',()=>{
     expect(betaRosterDestination('/activities/e%2Ff/registration?person=second&preset=approve&from=inbox#participants')).toBe('/beta/activities/e%2Ff?person=second&preset=approve&from=inbox&view=roster#participants');
     expect(betaRosterDestination('/activities/e/signup?preset=party')).toBe('/beta/activities/e?preset=party&view=roster&mode=signup');
