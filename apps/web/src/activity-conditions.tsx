@@ -1,11 +1,15 @@
+import { BetaDialog } from './beta-dialog';
+import { ArrangementChanges } from './beta-arrangement-changes';
+import { InactivePageContext } from './inactive-page';
+import type { OperationMessageSetter } from './operation-message';
 import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { activityCategoryLabel } from './activity-categories';
 import { errorText, uiText, displayLocale } from './language';
-import { useDurableRecord } from './durable-record';
+import { useDurableRecord, useDurableValue } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
-import { useEffect, useId, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
@@ -76,7 +80,7 @@ export function ActivityConditionsContent({viewer,id,beta=false}:{viewer:Viewer;
 }
 function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Member;initial:Conditions;preferred:string;update:(data:Conditions)=>void;beta?:boolean}){
   const reasonId=useId();
-  const client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:consent:v1:'+viewer.scope+':'+initial.id;
+  const storageKey=consentKey(viewer,initial.id);
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false);
   const defaultPerson=(current:Conditions)=>current.people.find(p=>p.id===preferred)?.id??
     (beta&&!preferred&&current.people.length===1?current.people[0]!.id:'');
@@ -89,10 +93,13 @@ function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Memb
   useEffect(()=>{setConfirm(false);},[record.epoch]);
   useEffect(()=>{if(beta){setData(initial);setConfirm(false);}},[beta,initial]);
   function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});setConfirm(false);setMessage('');}
-  async function latest(){return scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/conditions', { params: { id: data.id } });}
+  const send=useConsentSender(viewer,data.id,record,setMessage,beta,value=>{setConfirm(false);return value;},fresh=>{
+    if(beta)setDraft({...original(fresh),personId:defaultPerson(fresh)});
+    setData(fresh);setConfirm(false);update(fresh);
+  });
   async function rebase(){
     if(locked||!record.begin())return;
-    try{const fresh=await latest();if(!active.current)return;const next={...draft,revision:fresh.revision,conditionsVersion:fresh.current.version};if(!await persist(next))return;setData(fresh);setDraft(next);setConfirm(false);update(fresh);setMessage(uiText("已取得最新安排；選擇與原因仍保留，請重新核對後確認。"));}
+    try{const fresh=await readConditions(viewer,data.id);if(!active.current)return;const next={...draft,revision:fresh.revision,conditionsVersion:fresh.current.version};if(!await persist(next))return;setData(fresh);setDraft(next);setConfirm(false);update(fresh);setMessage(uiText("已取得最新安排；選擇與原因仍保留，請重新核對後確認。"));}
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function submit(){
@@ -103,18 +110,7 @@ function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Memb
       if(!parsed.success){setMessage(uiText("暫不同意新安排時請填寫原因（最多 200 字）。"), 'error');return;}
       operation={key:crypto.randomUUID(),personId:draft.personId,input:parsed.data};
     }
-    const pending={...draft,pending:operation};if(!record.begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=false;
-    try{
-      await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/conditions', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
-      const fresh=await latest();if(!active.current)return;const next=original(fresh);if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(beta?{...next,personId:defaultPerson(fresh)}:next);setData(fresh);setConfirm(false);update(fresh);
-      await Promise.all(['activity-registration','activity-roster','activity'].map(key=>client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]})));
-      if(beta)await Promise.all(['activity-history','inbox-todos','notification-count'].map(key=>client.invalidateQueries({queryKey:['private',viewer.scope,key,...(key==='activity-history'?[data.id]:[])]})));
-      if(active.current)setMessage(uiText("安排確認已保存。"), 'success');
-    }catch(error){
-      if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setMessage(errorText(error), 'error');}
-      else reportOperationFailure(setMessage, error, accepted, uiText('重試安排回覆'));
-    }finally{if(active.current)setBusy(false);}
+    await send(draft,operation);
   }
   return <Surface className="detail activity-editor"><Heading level={2}>我的安排確認</Heading>
     {beta&&data.people.length>1?<details className="task-details" open={data.people.length<=3||undefined}><summary>回覆狀態 · {data.people.filter(p=>p.confirmationState==='pending').length} 人待確認</summary>
@@ -149,4 +145,128 @@ function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Memb
 
     <DraftFeedback form={{...record,message:message||record.message}} placement={beta?'inline':'floating'}/>
   </Surface>;
+}
+
+const consentKey=(viewer:Member,id:string)=>'qgroup:rebuild:activity-draft:consent:v1:'+viewer.scope+':'+id;
+const readConditions=(viewer:Member,id:string)=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/conditions',{params:{id}});
+
+// Both entry points persist the exact same request before sending it. A
+// pending reply can also be recovered from the full arrangement page.
+function useConsentSender(viewer:Member,id:string,record:ReturnType<typeof useDurableValue<DraftValue>>,
+  setMessage:OperationMessageSetter,beta:boolean,rejected:(value:DraftValue)=>DraftValue,saved:(fresh:Conditions)=>void){
+  const client=useQueryClient();
+  const {persist,active,replace:setDraft,setBusy}=record;
+  return async (draft:DraftValue,operation:z.infer<typeof Pending>)=>{
+    if(!record.begin())return;
+    const pending={...draft,pending:operation};
+    if(!await persist(pending)||!active.current){
+      if(active.current)setBusy(false);
+      return;
+    }
+    setDraft(pending);setMessage('');
+    let accepted=false;
+    try{
+      await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/conditions',
+        {params:{id,personId:operation.personId},body:operation.input,requestId:operation.key,requestScope:viewer.scope});
+      accepted=true;
+      const fresh=await readConditions(viewer,id);
+      if(!active.current)return;
+      const next=original(fresh);
+      if(!await persist(next,false,uiText('操作已成功，但本機未能記錄結果；請重新讀取結果。')))throw Error('storage');
+      if(!active.current)return;
+      setDraft(next);saved(fresh);
+      await Promise.all(['activity-registration','activity-roster','activity'].map(key=>client.invalidateQueries({queryKey:['private',viewer.scope,key,id]})));
+      if(beta)await Promise.all(['activity-history','inbox-todos','notification-count'].map(key=>client.invalidateQueries({queryKey:['private',viewer.scope,key,...(key==='activity-history'?[id]:[])]})));
+      if(active.current)setMessage(uiText("安排確認已保存。"), 'success');
+    }catch(error){
+      if(!active.current)return;
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){
+        const next=rejected({...pending,pending:undefined});
+        if(await persist(next))setDraft(next);
+        setMessage(errorText(error),'error');
+      }else reportOperationFailure(setMessage, error, accepted, uiText('重試安排回覆'));
+    }finally{if(active.current)setBusy(false);}
+  }
+}
+
+type ReviewProps={
+  viewer:Member;id:string;personId:string;version:number;title:string;
+  href:string;leaveLabel:string;onLeave?:()=>void;deferred:boolean;defer:()=>void;
+};
+
+export function ArrangementReview({viewer,id,personId,version,title,href,leaveLabel,onLeave,deferred,defer}:ReviewProps){
+  const client=useQueryClient(),location=useLocation();
+  const inactive=useContext(InactivePageContext);
+  const trigger=useRef<HTMLButtonElement>(null);
+  const [open,setOpen]=useState(false),[refresh,setRefresh]=useState(false);
+  const [message,setMessage]=useOperationMessage();
+  const queryKey=['private',viewer.scope,'activity-conditions',id,1];
+  const query=useQuery({queryKey,queryFn:()=>readConditions(viewer,id),
+    enabled:!inactive,refetchOnMount:'always',refetchOnWindowFocus:false});
+  const data=query.data,person=data?.people.find(p=>p.id===personId);
+  // Registration owns the route blocker. This sheet does not edit a separate
+  // draft and must never overwrite a pending decision for another person.
+  const record=useDurableValue<DraftValue>({
+    key:consentKey(viewer,id),scope:viewer.scope,
+    seed:()=>({revision:0,conditionsVersion:version,personId:'',decision:'accepted',reason:''}),
+    parse:raw=>Draft.parse(JSON.parse(raw)),pending:v=>!!v.pending,
+    dirty:v=>!!v.personId||!!v.reason||v.decision!=='accepted',
+  });
+  const pending=record.value.pending;
+  const retry=pending?.personId===personId&&pending.input.conditionsVersion===version&&pending.input.decision==='accepted'&&!pending.input.reason;
+  const protectedDraft=record.unavailable||!!record.storageError||!!(pending&&!retry);
+  const canReview=!!data?.canRespond&&data.current.version===version&&person?.confirmationState==='pending';
+  const ready=canReview&&!query.error&&!query.isFetching&&!record.loading;
+  const offered=useRef(false);
+  useEffect(()=>{
+    if(inactive||offered.current||!ready||deferred)return;
+    offered.current=true;
+    if(!protectedDraft&&!document.querySelector('[role="dialog"],[role="alertdialog"]'))setOpen(true);
+  },[inactive,ready,protectedDraft,deferred]);
+  const send=useConsentSender(viewer,id,record,setMessage,true,value=>{
+    // There are no editable fields in the quick reply. Do not let the
+    // rejected selection look like an unfinished reply to the next version.
+    setRefresh(true);
+    return {...value,personId:''};
+  },fresh=>{
+    setOpen(false);
+    setMessage(uiText('已確認新安排。'),'success');
+    client.setQueryData(queryKey,fresh);
+  });
+  function accept(){
+    if(!ready||!data||protectedDraft||record.busy||refresh)return;
+    if(pending){if(retry)void send(record.value,pending);return;}
+    const draft={...original(data),personId};
+    const input=RespondActivityConditions.parse({revision:data.revision,conditionsVersion:version,decision:'accepted',reason:''});
+    void send(draft,{personId,input,key:crypto.randomUUID()});
+  }
+  async function reload(){
+    const results=await Promise.all([query.refetch(),...['activity','activity-registration','activity-roster'].map(key=>
+      client.invalidateQueries({queryKey:['private',viewer.scope,key,id]}))]);
+    if(!results[0].error){setRefresh(false);setMessage('');}
+  }
+  const full=<Link className="quiet" to={href} state={betaChildState(location.state)}>查看完整安排與回覆</Link>;
+  if(inactive)return null;
+  if(!open&&(protectedDraft||!canReview||!!query.error))return <Link className="btn big" to={href} state={betaChildState(location.state)}>
+    {record.dirty||record.readError?'繼續上次安排回覆':'確認新安排'}
+  </Link>;
+  return <>
+    <BetaButton ref={trigger} className="big" disabled={record.busy} onClick={()=>setOpen(true)}>確認新安排</BetaButton>
+    {open&&<BetaDialog title="活動安排有變更" closeLabel="稍後再確認" className="beta-review-dialog"
+      returnFocus={trigger} locked={record.busy} onClose={()=>{defer();setOpen(false);}}
+      footer={protectedDraft?full:refresh||!canReview||query.error?
+        <BetaButton disabled={query.isFetching||record.busy} onClick={()=>void reload()}>重新核對最新安排</BetaButton>:
+        <>
+          <BetaButton disabled={!ready||record.busy} onClick={accept}>{retry?'重試安排回覆':'確認新安排'}</BetaButton>
+          {!pending&&onLeave&&<BetaButton variant="quiet" className="discard" disabled={!ready||record.busy} onClick={onLeave}>{leaveLabel}</BetaButton>}
+        </>}>
+      <strong>{title}</strong>
+      {canReview&&data&&person?<ArrangementChanges data={data} acceptedVersion={person.acceptedVersion}/>:
+        <p role="status">安排或報名狀態已更新，請重新核對。</p>}
+      {data&&data.people.length>1&&<p className="task-hint">僅處理 {person?.name} 的報名，同行需分別回覆。</p>}
+      {pending&&<p className="task-hint">上次回覆結果尚未確認。</p>}
+      {(message||record.storageError||record.readError)&&<p role="alert">{record.storageError||record.readError||message}</p>}
+      {!protectedDraft&&!record.busy&&full}
+    </BetaDialog>}
+  </>;
 }

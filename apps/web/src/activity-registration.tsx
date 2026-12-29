@@ -1,3 +1,4 @@
+import { BetaDialog } from './beta-dialog';
 import { CompanionFields } from './beta-companion-fields';
 import { useCompanionReturn } from './beta-companion-return';
 import { MyArrangements } from './beta-my-arrangements';
@@ -12,7 +13,7 @@ import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord, useDurableValue } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
@@ -62,6 +63,7 @@ export function ActivityRegistrationContent({viewer,id,manage,personal=false,sta
 export function ActivitySelfRegistration({viewer,initial,waiting=false}:{viewer:Member;initial:Context;waiting?:boolean}) {
   return <Editor viewer={viewer} initial={initial} manage={false} quick waiting={waiting}/>;
 }
+const ArrangementReview=lazy(()=>import('./activity-conditions').then(module=>({default:module.ArrangementReview})));
 type BetaOptions={join?:boolean;event:ActivityView;self:z.infer<typeof ActivityRoster>['participants'][number]|undefined};
 export function BetaRegistration({viewer,waiting,...beta}:BetaOptions & {viewer:Member;waiting:boolean}) {
   const id=beta.event.id;
@@ -170,7 +172,8 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
     leaveFocus=useRef<HTMLButtonElement>(null),confirmationFocus=useRef<HTMLHeadingElement>(null),
     retryFocus=useRef<HTMLButtonElement>(null),latestFocus=useRef<HTMLButtonElement>(null);
   const focusAfterAction=useBetaActionFocus(!!beta,!busy&&!record.saving&&!record.unavailable);
-  const noteAutoFocus=useRef(true);
+  const noteAutoFocus=useRef(true),reviewExit=useRef(false);
+  const [deferredReview,setDeferredReview]=useState('');
   useEffect(()=>{
     if(!busy&&initial.revision>data.revision){
       if(isClean(draft))setDraft({...draft,revision:initial.revision});
@@ -338,16 +341,26 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
         void send({kind:'person',personId:own.id,key:crypto.randomUUID(),input:input.data});
       };
       const leave=own.needsWithdrawalRequest?'申請退出':queue?'離開候補':'退出報名';
-      if(confirm&&own.canWithdraw&&!own.withdrawalRequested)return <>
-        <h2 ref={confirmationFocus} tabIndex={-1}>{own.needsWithdrawalRequest?'申請退出這場活動？':queue?'離開候補？':'退出這場活動？'}</h2>
-        {own.needsWithdrawalRequest&&<p>已過退出期限，需等待管理者同意。</p>}
-        {needsReason&&<label>退出原因<BetaTextarea maxLength={200} value={draft.reason} disabled={locked} onChange={e=>record.change({...draft,reason:e.target.value})}/></label>}
+      if(confirm&&own.canWithdraw&&!own.withdrawalRequested){
+        const title=own.needsWithdrawalRequest?'申請退出這場活動？':queue?'離開候補？':'退出這場活動？';
+        const cancel=()=>{reviewExit.current=false;focusAfterAction(()=>leaveFocus.current);edit({reason:''});};
+        const content=<>
+        {own.needsWithdrawalRequest?<p>已過退出期限，需等待管理者同意。</p>:
+          reviewExit.current&&<p>退出後需重新排隊，同行的報名不變。</p>}
+        {needsReason&&<label className="review-reason">退出原因<BetaTextarea maxLength={200} value={draft.reason} disabled={locked} onChange={e=>record.change({...draft,reason:e.target.value})}/></label>}
         <BetaButton className="big" disabled={locked||(!!needsReason&&!draft.reason.trim())} onClick={()=>{
           const input=ChangeRegistration.safeParse({revision:data.revision,action:'withdraw',name:own.name,note:own.note,payerKind:own.payerKind,reason:draft.reason,confirm:true});
           if(!input.success){setMessage(uiText('請檢查報名資料及原因長度。'),'error');return;}
           void send({kind:'person',personId:own.id,key:crypto.randomUUID(),input:input.data});
         }}>{own.needsWithdrawalRequest?'送出退出申請':'確認退出'}</BetaButton>
-        <BetaButton variant="quiet" disabled={busy} onClick={()=>{focusAfterAction(()=>leaveFocus.current);edit({reason:''});}}>保留報名</BetaButton>{feedback}</>;
+        <BetaButton variant="quiet" disabled={busy} onClick={cancel}>保留報名</BetaButton>{feedback}</>;
+        return reviewExit.current?<BetaDialog title={title} className="beta-review-dialog" closeLabel="取消退出" locked={busy} onClose={cancel}>
+          <strong>{data.title}</strong>{content}
+        </BetaDialog>:<><h2 ref={confirmationFocus} tabIndex={-1}>{title}</h2>{content}</>;
+      }
+      const reviewKey=own.id+':'+data.conditionsVersion;
+      const reviewHref=conditionsHref('?'+new URLSearchParams({person:own.id}));
+      const reviewLink=<Link className="btn big" to={reviewHref} state={conditionsState}>確認新安排</Link>;
       return <>
         {join&&rules}
         <div className="beta-registration-heading">
@@ -355,7 +368,12 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
         {!editing&&own.status==='confirmed'&&!reviewRequired&&<span className="beta-registration-name">{own.name}</span>}
         </div>
         {queue&&<p>尚未取得正式名額。</p>}
-        {!editing&&reviewRequired&&<Link className="btn big" to={conditionsHref('?'+new URLSearchParams({person:own.id}))} state={conditionsState}>確認新安排</Link>}
+        {!editing&&reviewRequired&&(self?.confirmationState==='pending'&&!own.withdrawalRequested&&!record.dirty?
+          <Suspense fallback={reviewLink}><ArrangementReview key={reviewKey} viewer={viewer} id={data.id}
+            deferred={deferredReview===reviewKey} defer={()=>setDeferredReview(reviewKey)}
+            personId={own.id} version={data.conditionsVersion} title={data.title} href={reviewHref} leaveLabel={leave}
+            onLeave={own.canWithdraw&&!locked?()=>{reviewExit.current=true;setConfirm(true);}:undefined}/>
+          </Suspense>:reviewLink)}
         {!editing&&!reviewRequired&&own.status==='tentative'&&own.canChange&&<Link className="btn big" to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'}))} state={conditionsState}>確認參加</Link>}
         {!join&&!editing&&!reviewRequired&&!own.withdrawalRequested&&own.status==='confirmed'&&self?.id===own.id&&
           <MyArrangements viewer={viewer} event={event} personId={own.id}/>}
@@ -381,7 +399,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=f
         {!editing&&companionLink}</div>
         {!editing&&own.note&&<p className="own-note">{own.note}</p>}
         {!editing&&(!join||own.withdrawalRequested||own.canWithdraw)&&<div className="row signup-bottom">{!join&&rules}
-          {own.withdrawalRequested?<p>退出申請已提交，等待管理者處理。</p>:own.canWithdraw&&<BetaButton ref={leaveFocus} variant="quiet" disabled={locked} onClick={()=>{focusAfterAction(()=>confirmationFocus.current);setConfirm(true);}}>{leave}</BetaButton>}
+          {own.withdrawalRequested?<p>退出申請已提交，等待管理者處理。</p>:own.canWithdraw&&<BetaButton ref={leaveFocus} variant="quiet" disabled={locked} onClick={()=>{reviewExit.current=false;focusAfterAction(()=>confirmationFocus.current);setConfirm(true);}}>{leave}</BetaButton>}
         </div>}
         {feedback}</>;
     }

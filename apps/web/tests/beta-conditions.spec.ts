@@ -19,9 +19,9 @@ async function current(context:BrowserContext,id:string,kind='conditions'){
   const response=await context.request.get('/api/v2/activities/'+id+'/'+kind,{headers:await headers(context)});
   expect(response.status()).toBe(200);return response.json();
 }
-async function published(context:BrowserContext,owner='alice'){
+async function published(context:BrowserContext,owner='alice',withdrawalDeadline?:string){
   await login(context,owner);
-  const created=await context.request.post('/api/v2/activities/drafts',{headers:await headers(context),data:{values:{title:'Beta 安排確認',category:'约K',location:'原地點',startsAt:'2099-12-12T18:00:00+08:00',deadline:'2099-12-11T18:00:00+08:00',capacity:10,feePolicy:'原費用'}}});
+  const created=await context.request.post('/api/v2/activities/drafts',{headers:await headers(context),data:{values:{title:'Beta 安排確認',category:'约K',location:'原地點',startsAt:'2099-12-12T18:00:00+08:00',deadline:'2099-12-11T18:00:00+08:00',capacity:10,feePolicy:'原費用',withdrawalDeadline}}});
   expect(created.status()).toBe(200);const draft=await created.json();
   expect((await context.request.post('/api/v2/activities/'+draft.id+'/draft/publish',{headers:await headers(context),data:{revision:draft.revision,confirm:true,acceptConditions:true}})).status()).toBe(200);return draft.id as string;
 }
@@ -62,10 +62,98 @@ test('Beta arrangement entry and person links retain registration and old accept
   await page.getByRole('link',{name:'安排版本與確認',exact:true}).click();await expect(page).toHaveURL(conditions(id));await button(page,'其他名冊操作').click();await expect(page.getByRole('link',{name:'舊版安排確認',exact:true})).toHaveAttribute('href','/activities/'+id+'/conditions');
 });
 
-test('a registered participant confirms their own changed arrangement from Beta signup',async({page,context})=>{
-  const id=await published(context,'bob');await login(context);await add(context,id,true);await login(context,'bob');await revise(context,id);await login(context);
-  await page.goto(base(id));await page.locator('.rsvp').getByRole('link',{name:'確認新安排',exact:true}).click();
-  await expect(page).toHaveURL(/person=.*view=roster&mode=conditions$/);await expect(page.getByText(/小青 · .*已接受版本 1/)).toBeVisible();await respond(page).click();await expect(page.getByText('小青 · 接受 · 已接受版本 2',{exact:true})).toBeVisible();
+async function pendingOwnerReply(context:BrowserContext,guest=false){
+  const id=await published(context,'bob');
+  await login(context);await add(context,id,true);
+  if(guest)await add(context,id);
+  await login(context,'bob');await revise(context,id);await login(context);
+  return id;
+}
+const review=(page:Page)=>page.getByRole('dialog',{name:'活動安排有變更'});
+const accept=(page:Page)=>review(page).getByRole('button',{name:'確認新安排',exact:true});
+
+test('detail prompt compares with the last accepted version and accepts only self without navigation',async({page,context})=>{
+  const id=await pendingOwnerReply(context,true);
+  await login(context,'bob');await revise(context,id,'最終費用');await login(context);
+  const before=await current(context,id,'conditions');
+  const writes:string[]=[];
+  page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
+  await page.setViewportSize({width:320,height:640});await page.goto(base(id));
+  await expect(review(page).locator('del')).toHaveText('原費用');
+  await expect(review(page)).toContainText('最終費用');
+  await button(page,'稍後再確認').click();
+  await expect(review(page)).not.toBeVisible();
+  await button(page,'修改備註').click();await button(page,'取消').click();
+  await page.locator('.rsvp').getByRole('button',{name:'確認新安排',exact:true}).click();
+  expect(writes).toEqual([]);
+  await accept(page).click();
+  await expect(review(page)).toHaveCount(0);
+  await expect(page.locator('.rsvp')).not.toContainText('確認新安排');
+  await expect(page).toHaveURL(base(id));
+  const data=await current(context,id);
+  expect(data.people[0]).toMatchObject({id:before.people[0].id,confirmationState:'accepted',acceptedVersion:3});
+  expect(data.people[1]).toEqual(before.people[1]);
+  expect(writes).toEqual(['/api/v2/activities/'+id+'/attendees/'+before.people[0].id+'/conditions']);
+  await page.reload();await expect(page.locator('.rsvp .success')).toBeVisible();
+  await expect(review(page)).toHaveCount(0);
+});
+
+test('detail prompt on QQ join separates withdrawal from declining and does not withdraw companions',async({page,context})=>{
+  const id=await pendingOwnerReply(context,true);
+  const before=await current(context,id);
+  const writes:string[]=[];
+  page.on('request',r=>{if(r.method()==='POST')writes.push(new URL(r.url()).pathname);});
+  await page.goto('/?event='+id+'&action=join');
+  await review(page).getByRole('button',{name:'退出報名'}).click();
+  await button(page,'保留報名').click();
+  expect(writes).toEqual([]);
+  await review(page).getByRole('button',{name:'退出報名'}).click();
+  await button(page,'確認退出').click();
+  await expect(button(page,'我要報名')).toBeVisible();
+  await expect(page).toHaveURL(base(id)+'?view=join');
+  expect((await current(context,id)).people).toEqual([before.people[1]]);
+  expect(writes).toEqual(['/api/v2/activities/'+id+'/attendees/'+before.people[0].id+'/registration']);
+});
+
+test('detail prompt keeps full review and defers when a different response draft exists',async({page,context})=>{
+  const id=await pendingOwnerReply(context,true);
+  await page.goto(base(id));
+  await review(page).getByRole('link',{name:'查看完整安排與回覆'}).click();
+  await expect(page).toHaveURL(/person=.*view=roster&mode=conditions$/);
+  await choose(page,'declined','等候回覆');
+  await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();
+  await button(page,'保留原稿並離開').click();
+  await page.goto(base(id));await expect(page.getByRole('link',{name:'繼續上次安排回覆'})).toBeVisible();
+  await expect(review(page)).not.toBeVisible();
+  await page.getByRole('link',{name:'繼續上次安排回覆'}).click();await button(page,'恢復本機原稿').click();
+  await expect(page.getByLabel('原因（暫不同意時必填）',{exact:true})).toHaveValue('等候回覆');
+});
+
+test('detail prompt retries a lost acceptance with the exact saved key and body',async({page,context})=>{
+  const id=await pendingOwnerReply(context);
+  const sent:{key:string;body:unknown}[]=[];
+  await page.route('**/api/v2/activities/'+id+'/attendees/*/conditions',async route=>{
+    sent.push({key:route.request().headers()['idempotency-key']!,body:route.request().postDataJSON()});
+    const response=await route.fetch();await route.fulfill({response,...(sent.length===1?{body:'{'}:{})});
+  });
+  await page.goto(base(id));await accept(page).click();
+  await expect(button(page,'重試安排回覆')).toBeEnabled();expect(sent).toHaveLength(1);
+  const revision=(await current(context,id)).revision;
+  await button(page,'重試安排回覆').click();
+  await expect(review(page)).toHaveCount(0);
+  expect(sent).toHaveLength(2);expect(sent[1]).toEqual(sent[0]);
+  expect((await current(context,id)).revision).toBe(revision);
+});
+
+test('detail prompt reloads a superseded decision and needs a new tap',async({page,context})=>{
+  const id=await pendingOwnerReply(context);await page.goto(base(id));
+  await expect(accept(page)).toBeEnabled();
+  await login(context,'bob');await revise(context,id,'再次調整費用');await login(context);
+  await accept(page).click();await button(page,'重新核對最新安排').click();
+  await expect(review(page)).toContainText('再次調整費用');
+  expect((await current(context,id)).people[0].acceptedVersion).toBe(1);
+  await accept(page).click();await expect(review(page)).toHaveCount(0);
+  expect((await current(context,id)).people[0].acceptedVersion).toBe(3);
 });
 
 test('arrangement todos and notices enter Beta review and return to the same inbox item',async({page,context})=>{
@@ -123,4 +211,28 @@ test('history paging keeps the Beta mode, person and source; the mobile form doe
   await page.route('**/api/v2/activities/'+id+'/conditions*',async route=>{if(route.request().method()!=='GET')return route.continue();const number=new URL(route.request().url()).searchParams.get('page')??'1';pages.push(number);await route.fulfill({json:{...data,page:Number(number),hasMore:number==='1',history:number==='1'?[data.history[0]]:[data.history[1]]}});});
   await page.goto(conditions(id)+'&person='+encodeURIComponent(person)+'&from=inbox');await button(page,'下一頁').click();await expect(page).toHaveURL(conditions(id)+'&person='+encodeURIComponent(person)+'&from=inbox&page=2');await expect(page.getByRole('combobox',{name:'報名者',exact:true})).toHaveText('2. 同行確認');await button(page,'上一頁').click();await expect(page).toHaveURL(conditions(id)+'&person='+encodeURIComponent(person)+'&from=inbox');expect(pages).toContain('2');
   for(const width of [320,390,1440])for(const theme of ['light','dark'] as const){await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await expect(page.locator('.beta-activity-roster h2').first()).toHaveCSS('font-size','18px');}
+});
+
+test('detail prompt asks for the required reason after the deadline and keeps the place pending approval',async({page,context})=>{
+  const id=await published(context,'bob','2020-01-01T00:00:00+08:00');
+  await login(context);await add(context,id,true);
+  await login(context,'bob');await revise(context,id);await login(context);
+  await page.goto(base(id));
+  await review(page).getByRole('button',{name:'申請退出'}).click();
+  await expect(button(page,'送出退出申請')).toBeDisabled();
+  await page.getByLabel('退出原因',{exact:true}).fill('時間無法配合');
+  await button(page,'送出退出申請').click();
+  await expect(page.locator('.rsvp')).toContainText('退出申請已提交');
+  expect((await current(context,id,'registration')).people[0]).toMatchObject({status:'confirmed',withdrawalRequested:true});
+  await page.reload();await expect(page.locator('.rsvp')).toContainText('退出申請已提交');
+  await expect(review(page)).toHaveCount(0);
+});
+
+test('detail prompt sends nothing when a durable write fails',async({page,context})=>{
+  const id=await pendingOwnerReply(context);
+  let posts=0;page.on('request',request=>{if(request.method()==='POST')posts++;});
+  await page.goto(base(id));await expect(accept(page)).toBeEnabled();
+  await denyDraftWrites(page,'consent:');await accept(page).click();
+  await expect(review(page).getByRole('alert')).toContainText('無法保存原稿及操作編號');
+  expect(posts).toBe(0);
 });
