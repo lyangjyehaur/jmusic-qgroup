@@ -10,8 +10,11 @@ async function enable(context:BrowserContext){expect((await context.request.post
 async function add(page:Page,title:string){await button(page,'新增歌曲').click();await button(page,'找不到歌曲？自訂輸入').click();await page.getByLabel('歌名',{exact:true}).fill(title);await button(page,'加入歌單').click();await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();}
 
 test('activity stays primary and secondary views retain the URL, keyboard navigation and browser history',async({page,context})=>{
-  await login(context);const reads:string[]=[];page.on('request',r=>{if(/\/rooms\/overview|\/playlist$/.test(r.url()))reads.push(r.url());});
+  const reads:string[]=[];page.on('request',r=>{if(/\/rooms\/overview|\/playlist$/.test(r.url()))reads.push(r.url());});
   await page.goto('/beta/activities/listen?q=music');await expect(page.getByRole('heading',{name:'週末一起聽日系音樂',exact:true})).toBeVisible();expect(reads).toEqual([]);
+  // Confirmed members load both personal shortcuts on the overview.
+  await login(context);await page.reload();
+  await expect.poll(()=>reads.map(url=>new URL(url).pathname).sort()).toEqual(['/api/v2/activities/listen/playlist','/api/v2/activities/listen/rooms/overview']);
   await page.getByRole('tab',{name:'分房',exact:true}).click();await expect(page).toHaveURL('/beta/activities/listen?q=music&view=rooms');await expect(page.getByText('尚未安排包間。',{exact:true})).toBeVisible();
   await page.getByRole('tab',{name:'分房',exact:true}).press('ArrowRight');await expect(page.getByRole('tab',{name:'歌單',exact:true})).toBeFocused();await page.getByRole('tab',{name:'歌單',exact:true}).press('Enter');await expect(page).toHaveURL('/beta/activities/listen?q=music&view=songs');
   await page.goBack();await expect(page).toHaveURL('/beta/activities/listen?q=music&view=rooms');await page.reload();await expect(page.getByRole('tab',{name:'分房',exact:true})).toHaveAttribute('aria-selected','true');
@@ -63,7 +66,12 @@ test('mobile song replies, import controls and settings use Beta and keep focus'
 test('song custom draft and original idempotency key survive reload on the Beta URL',async({page,context})=>{
   await login(context);await enable(context);await page.goto('/beta/activities/listen?view=songs');await button(page,'新增歌曲').click();await button(page,'找不到歌曲？自訂輸入').click();await page.getByLabel('歌名',{exact:true}).fill('原請求歌曲');
   const keys:string[]=[];await page.route('**/activities/listen/playlist',async route=>{if(route.request().method()!=='POST')return route.continue();keys.push(route.request().headers()['idempotency-key']!);const response=await route.fetch();await route.fulfill(keys.length===1?{response,body:'{'}:{response});});
-  await button(page,'加入歌單').click();await expect(button(page,'重試保存')).toBeVisible();page.on('dialog',d=>void d.accept());await page.reload();await button(page,'重試保存').click();await expect(page.getByRole('heading',{name:'原請求歌曲',exact:true})).toHaveCount(1);expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
+  await button(page,'加入歌單').click();await expect(button(page,'重試保存')).toBeVisible();page.on('dialog',d=>void d.accept());await page.reload();await button(page,'重試保存').click();
+  // The committed song may already be visible on reload. Wait for the
+  // explicit retry to resolve before closing its intercepted request.
+  await expect(button(page,'重試保存')).toHaveCount(0);
+  await page.unrouteAll({behavior:'wait'});
+  await expect(page.getByRole('heading',{name:'原請求歌曲',exact:true})).toHaveCount(1);expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
 });
 
 test('a member proposes and the organizer adopts while visitors only see selected songs',async({page,context})=>{
@@ -127,6 +135,10 @@ test('my room comes first and my name stays in the six-person preview even when 
   const first=page.locator('.beta-room-card').first();
   await expect(first).toHaveAccessibleName('二房');await expect(first).toContainText('我的包間');
   await expect(first.getByRole('listitem')).toHaveCount(6);await expect(first).toContainText('成員7');
+  await page.getByLabel('找人或包間').fill('成員6');
+  await expect(first.locator('[data-match] > div:last-child')).toHaveText('成員6');
+  await expect(page.locator('.beta-room-card')).toHaveCount(1);
+  await button(page,'清除搜尋').click();
   await button(page,'查看全部 8 人').click();await expect(first.getByRole('listitem')).toHaveCount(8);
   await button(page,'收起人員').click();await expect(first.getByRole('listitem')).toHaveCount(6);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -203,6 +215,9 @@ test('room editor excludes departed unassigned candidates from search and batch 
   await button(page,'多選').click();await page.getByRole('checkbox',{name:'選取目前顯示的 1 人',exact:true}).check();
   await page.getByRole('combobox',{name:'將選取人員分配到',exact:true}).click();await page.getByRole('option',{name:'一房',exact:true}).click();
   await button(page,'分配 1 人').click();await expect(dialog.locator('.beta-room-person')).toHaveCount(0);
+  await button(page,'復原').click();await expect(dialog.locator('.beta-room-person')).toHaveCount(1);
+  await dialog.locator('.beta-room-destinations').getByRole('button',{name:'一房',exact:true}).click();
+  await expect(dialog.locator('.beta-room-person')).toHaveCount(0);
   await page.getByRole('checkbox',{name:'已核對包間人員與付款人，確認保存。',exact:true}).check();await button(page,'保存預分包間').click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
   const saved=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:await headers(context)})).json();
   expect(saved.rooms[0].person_ids.sort()).toEqual(['guest-active','self-listen']);expect(saved.rooms[0].payer_id).toBe(payer);

@@ -13,7 +13,7 @@ import { BetaActions } from './beta-compatible-workspace';
 import { ActivityRoomsEditorContent, type RoomEditorState } from './activity-rooms';
 import { LegacyLocalGuard } from './legacy-local-guard';
 
-export default function BetaActivityRooms({eventId,viewer}:{eventId:string;viewer:Viewer}) {
+export default function BetaActivityRooms({eventId,viewer,hasPlaylist}:{eventId:string;viewer:Viewer;hasPlaylist?:boolean}) {
   const client=useQueryClient();
   const [history,setHistory]=useState(false);
   const [editing,setEditing]=useState(false),[state,setState]=useState<RoomEditorState>('loading'),trigger=useRef<HTMLElement|null>(null);
@@ -50,7 +50,7 @@ export default function BetaActivityRooms({eventId,viewer}:{eventId:string;viewe
       </div>
     </div>
     {query.isPending?<LoadingNotice>正在讀取包間…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>
-      <BetaRoomOverview data={query.data}/>
+      <BetaRoomOverview data={query.data} hasPlaylist={hasPlaylist}/>
     </>}
     {history&&<BetaDialog title="預分歷史" closeLabel="關閉預分歷史" onClose={()=>setHistory(false)}>
       <RoomHistory key={viewer.scope+':'+eventId} id={eventId} viewer={viewer}/>

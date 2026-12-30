@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Plus, Search, Trash2, Users } from 'lucide-react';
+import { Check, ChevronDown, Plus, Search, Trash2, Users, Undo2 } from 'lucide-react';
 import { BetaButton, BetaInput } from './beta-ui';
 import { BetaCheckbox, BetaSelect } from './beta-fields';
 import { WorkspaceAvatar, useRemovedWorkspacePeople } from './beta-workspace-loader';
@@ -9,20 +9,30 @@ import type { Payer, Room, RosterPerson } from './settlement-controls';
 export function BetaRoomFields<T extends Room>({rooms,people,payers,change,create,disabled}:{rooms:T[];people:RosterPerson[];payers:Payer[];change:(rooms:T[])=>void;create:()=>T;disabled:boolean}) {
   const removed=useRemovedWorkspacePeople();
   const [activeId,setActiveId]=useState(rooms[0]?.id??''),[filter,setFilter]=useState('all'),[query,setQuery]=useState(''),[selected,setSelected]=useState<string[]>([]),[destination,setDestination]=useState(''),[removing,setRemoving]=useState('');
+  const [lastMove,setLastMove]=useState<{before:string[][];after:string;count:number;to:string}|null>(null);
+  const layout=JSON.stringify(rooms.map(r=>[r.id,r.person_ids]));
   const [batch,setBatch]=useState(false);
   const [settingsOpen,setSettingsOpen]=useState(()=>!window.matchMedia('(max-width:730px)').matches);
   const active=rooms.find(room=>room.id===activeId)??rooms[0],activeIndex=active?rooms.indexOf(active):-1;
   const roster=new Set(people.map(person=>person.id));
   const count=(room:Room)=>room.person_ids.filter(id=>roster.has(id)).length;
   const assigned=new Set(rooms.flatMap(room=>room.person_ids));
+  // Start with unassigned people, but keep each row in place while editing.
+  const [initiallyAssigned]=useState(()=>assigned);
   // Keep existing assignments and the full roster for room/payer reconciliation.
   const candidates=people.filter(p=>!removed.has(p.id)||assigned.has(p.id));
   const candidateIds=new Set(candidates.map(p=>p.id)),chosen=selected.filter(id=>candidateIds.has(id));
   const pending=candidates.filter(p=>!assigned.has(p.id)).length;
   const roomFor=(id:string)=>rooms.find(room=>room.person_ids.includes(id));
   const edit=(id:string,patch:Partial<T>)=>change(rooms.map(room=>room.id===id?{...room,...patch}:room));
-  function assign(ids:string[],roomId:string){const allowed=ids.filter(id=>candidateIds.has(id));change(rooms.map(room=>({...room,person_ids:[...room.person_ids.filter(id=>!allowed.includes(id)),...(room.id===roomId?allowed:[])]})));}
-  const visible=candidates.filter(person=>(filter==='all'?true:filter==='unassigned'?!roomFor(person.id):roomFor(person.id)?.id===filter)&&person.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  function assign(ids:string[],roomId:string){
+    const allowed=ids.filter(id=>candidateIds.has(id)&&(roomFor(id)?.id??'')!==roomId);
+    if(!allowed.length||roomId&&!rooms.some(r=>r.id===roomId))return;
+    const next=rooms.map(room=>({...room,person_ids:[...room.person_ids.filter(id=>!allowed.includes(id)),...(room.id===roomId?allowed:[])]}));
+    setLastMove({before:rooms.map(r=>r.person_ids),after:JSON.stringify(next.map(r=>[r.id,r.person_ids])),count:allowed.length,to:roomId});
+    change(next);
+  }
+  const visible=candidates.filter(person=>(filter==='all'?true:filter==='unassigned'?!roomFor(person.id):roomFor(person.id)?.id===filter)&&person.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).sort((a,b)=>Number(initiallyAssigned.has(a.id))-Number(initiallyAssigned.has(b.id)));
   const options:readonly (readonly [string,string])[]=[['','待分配'],...rooms.map((room,index)=>[room.id,room.name||'包間 '+(index+1)] as const)];
   // Only show direct choices when the room names fit alongside the person's name.
   const direct=rooms.length>0&&rooms.length<=2&&rooms.every(r=>r.name.trim()&&Array.from(r.name).length<=3)
@@ -32,7 +42,7 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
   useEffect(()=>{if(destination&&!rooms.some(room=>room.id===destination))setDestination('');},[rooms,destination]);
   function add(){const room=create();change([...rooms,room]);setActiveId(room.id);setRemoving('');setSettingsOpen(true);}
   return <div className="beta-room-fields">
-    <div className="beta-room-editor-summary"><span><Users className="icon"/>已分配 <strong>{candidates.length-pending} / {candidates.length}</strong> 人</span><span>待分配 <strong>{pending}</strong> 人</span></div>
+    <div className="beta-room-editor-summary"><span><Users className="icon"/>已分配 <strong>{candidates.length-pending} / {candidates.length}</strong> 人</span><BetaButton variant="quiet" aria-pressed={filter==='unassigned'} disabled={disabled} onClick={()=>{setQuery('');setFilter(filter==='unassigned'?'all':'unassigned');}}>待分配 <strong>{pending}</strong> 人</BetaButton></div>
     <div className="beta-room-editor-layout">
       <section className="beta-room-settings" aria-label="包間設定">
         <div className="row"><h3>包間</h3><BetaButton variant="quiet" disabled={disabled||rooms.length>=50} onClick={add}><Plus className="icon"/>新增包間</BetaButton></div>
@@ -63,6 +73,12 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
         {batch&&!!chosen.length&&<div className="beta-room-bulk-actions">
           <BetaSelect label="將選取人員分配到" value={destination} options={options} disabled={disabled} onChange={setDestination}/>
           <BetaButton disabled={disabled} onClick={()=>{assign(chosen,destination);setSelected([]);setBatch(false);}}><Check className="icon"/>分配 {chosen.length} 人</BetaButton>
+        </div>}
+        {lastMove&&layout===lastMove.after&&<div className="room-undo" role="status">
+          <span>{lastMove.count} 人已移至{options.find(([id])=>id===lastMove.to)?.[1]}</span>
+          <BetaButton variant="quiet" disabled={disabled} onClick={()=>{
+            change(rooms.map((room,index)=>({...room,person_ids:lastMove.before[index]!})));setLastMove(null);
+          }}><Undo2 className="icon"/>復原</BetaButton>
         </div>}
         <div className="beta-room-person-list">{visible.map(person=>{
           const current=roomFor(person.id);

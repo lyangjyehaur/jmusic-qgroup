@@ -18,7 +18,7 @@
 .beta-app .beta-live-link{position:relative;min-width:40px}
 .beta-app .beta-live-link[data-live]{color:var(--active)}
 .beta-app .beta-live-link b{font-variant-numeric:tabular-nums;font-size:12px}
-.beta-app .hosted-actions{display:flex;justify-content:flex-end;margin:-8px 0 12px}
+.beta-app .hosted-actions{display:flex;justify-content:space-between;flex-wrap:wrap;margin:-8px 0 12px}
 @media(--app-beta-mobile){
  .beta-app main:has(>.activity-heading){padding-top:10px}
  .beta-app .heading.activity-heading{gap:6px;margin-bottom:18px}

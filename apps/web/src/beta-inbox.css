@@ -30,3 +30,22 @@
 .beta-app .task-groups .personal-row{min-height:46px;padding-block:9px;gap:10px;font-size:14px}
 .beta-app .task-groups .personal-row small{font-size:12px;background:var(--soft);border-radius:7px;padding:4px 7px;font-weight:550}
 .beta-app .task-groups .personal-row small[data-own]{background:var(--green);color:var(--active)}
+.beta-app .beta-inbox .unread-filter{padding:0 12px;border-radius:14px}
+.beta-app .beta-inbox .unread-filter[aria-pressed=true]{background:var(--green);color:var(--active)}
+.beta-app .beta-inbox .inbox-timeline h3{margin:0;padding:16px 0 6px;color:var(--muted);font-weight:550;font-size:13px}
+.beta-app .beta-inbox .inbox-timeline li+li .personal-row{border-top:1px solid var(--edge)}
+.beta-app .beta-inbox .inbox-timeline li+li [data-continued]{border-top:0;padding-top:6px;padding-bottom:8px}
+.beta-app .beta-inbox .inbox-timeline [data-continued]:before{top:12px}
+.beta-app .beta-inbox .inbox-timeline [data-continued]:after{content:'';position:absolute;top:-14px;left:4px;height:22px;border-left:1px solid var(--edge)}
+.beta-app .beta-past{padding:5px 16px;min-width:0}
+.beta-app .past-toggle,.beta-app .past-item,.beta-app .past-item .quiet{display:flex;align-items:center;gap:8px}
+.beta-app .past-toggle{width:100%;font-size:15px;font-weight:600;padding:12px 0;min-height:50px}
+.beta-app .past-toggle .icon:last-child{margin-left:auto}
+.beta-app .past-toggle[aria-expanded=true] .icon:last-child{transform:rotate(180deg)}
+.beta-app .past-item{border-top:1px solid var(--edge);justify-content:space-between;padding:4px 0}
+.beta-app .past-item .quiet{flex:none;font-size:13px;padding:0}
+.beta-app .past-item .beta-consent{flex:1;min-width:0;min-height:44px;align-items:center;margin:0}
+.beta-app .beta-past .past-action{position:sticky;top:0;background:var(--surface,var(--bg));padding:10px 0;z-index:1;flex-wrap:wrap}
+.beta-app .past-review{padding:0;list-style:none;overflow-wrap:anywhere}
+.beta-app .past-review li{border-top:1px solid var(--edge);padding:12px 0}
+.beta-app .past-review small{display:block;margin-top:4px;color:var(--muted)}

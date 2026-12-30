@@ -5,7 +5,7 @@ import { Failure, LoadingNotice } from './shared';
 import { useQuery } from '@tanstack/react-query';
 import { scopedHttp } from './http';
 
-type Props={eventId:string;viewer:Viewer;capabilities?:ActivityView['capabilities']};
+type Props={eventId:string;hasPlaylist?:boolean;viewer:Viewer;capabilities?:ActivityView['capabilities']};
 // Reuse only the faces already visible to this viewer on the current activity.
 const Self=createContext<string|undefined>(undefined);
 export function useWorkspaceSelf(){return useContext(Self);}
@@ -27,8 +27,8 @@ const loaders = {
 
 export function BetaWorkspaceLoader({kind,people,...props}:Props & {kind:keyof typeof loaders;people?:readonly {id:string;avatarUrl?:string;isMe?:boolean;accessState?:string}[]}) {
   const faces=useMemo(()=>new Map(people?.map(p=>[p.id,p.avatarUrl])),[people]);
-  const access=useQuery({queryKey:['private',props.viewer.scope,'activity-roster',props.eventId,'access'],enabled:kind==='rooms',staleTime:30000,refetchInterval:60000,
-    queryFn:({signal})=>scopedHttp(props.viewer).requestContract('GET /api/v2/activities/:id/roster',{params:{id:props.eventId},query:{includeAccess:'1'},signal})});
+  const access=useQuery({queryKey:['private',props.viewer.scope,'activity-roster',props.eventId,'access','connections',props.viewer.authenticated?props.viewer.musicEpoch:0],enabled:kind==='rooms',staleTime:30000,refetchInterval:60000,
+    queryFn:({signal})=>scopedHttp(props.viewer).requestContract('GET /api/v2/activities/:id/roster',{params:{id:props.eventId},query:{includeAccess:'1',...(props.viewer.authenticated?{connections:'1' as const}:{})},signal})});
   const removed=useMemo(()=>{
     const current=new Set(people?.map(p=>p.id));
     return new Set((access.data?.participants??people??[]).filter(p=>current.has(p.id)&&p.accessState==='removed').map(p=>p.id));
@@ -43,5 +43,5 @@ export function BetaWorkspaceLoader({kind,people,...props}:Props & {kind:keyof t
   },[kind,attempt]);
   if(result.error)return <Failure error={result.error} retry={()=>{setResult({});setAttempt(value=>value+1);}}/>;
   const Component=result.Component;
-  return <>{kind==='rooms'&&access.error&&<Failure error={access.error} retry={()=>void access.refetch()}/>}{Component?<Faces.Provider value={faces}><RemovedPeople.Provider value={removed}><Self.Provider value={people?.find(p=>p.isMe)?.id}><Component {...props}/></Self.Provider></RemovedPeople.Provider></Faces.Provider>:<LoadingNotice>正在載入{{rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款',history:'活動歷史',roster:'活動資料'}[kind]}…</LoadingNotice>}</>;
+  return <>{kind==='rooms'&&access.error&&<Failure error={access.error} retry={()=>void access.refetch()}/>}{Component?<Faces.Provider value={faces}><RemovedPeople.Provider value={removed}><Self.Provider value={people?.find(p=>p.isMe)?.id}><Component {...props} hasPlaylist={kind==='rooms'&&access.isSuccess&&access.data.hasPlaylist}/></Self.Provider></RemovedPeople.Provider></Faces.Provider>:<LoadingNotice>正在載入{{rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款',history:'活動歷史',roster:'活動資料'}[kind]}…</LoadingNotice>}</>;
 }

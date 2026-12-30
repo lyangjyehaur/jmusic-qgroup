@@ -25,3 +25,15 @@ export function duets(data:Playlist,mine?:string,pair?:string){
  return data.songs.map(song=>({song,rank:duetRank(song,mine,confirmed,pair)})).filter(v=>v.rank>=0)
   .sort((a,b)=>a.rank-b.rank||b.song.counts.yes-a.song.counts.yes).map(v=>v.song);
 }
+
+// Only the current room of the signed-in member can narrow the playlist.
+// Intersect both authorized lists, never match names or a seat managed for a guest.
+export function roomSingers(data:Playlist,plan:z.infer<typeof import('@qgroup/contracts').ActivityRoomOverview>|undefined,self?:string){
+ if(!data.enabled||!self||!plan?.has_self||plan.historical||plan.id!==data.id||!plan.my_room_id||
+    !data.people.some(p=>p.id===self&&p.canReply&&p.status==='confirmed'))return null;
+ const room=plan.rooms.find(r=>r.id===plan.my_room_id);
+ if(!room?.people.some(p=>p.id===self&&p.is_me&&!p.missing&&p.status==='confirmed'))return null;
+ const ids=new Set(room.people.filter(p=>!p.missing&&p.status==='confirmed').map(p=>p.id));
+ const members=data.people.filter(p=>ids.has(p.id)&&p.status==='confirmed');
+ return {name:room.name,ids:new Set(members.map(p=>p.id)),songs:duets({...data,people:members},self)};
+}

@@ -753,6 +753,7 @@ export const analyticsManifest = {
     "participation",
     "participation-category",
     "participation-period",
+    "past",
     "payment-kind",
     "people",
     "privacy",

@@ -437,7 +437,7 @@ export default function BetaActivities({create=false,overlay}:{create?:boolean;o
             trigger.current?.parentElement?.querySelector<HTMLElement>('[role=combobox]')?.focus({preventScroll:true});
             setParams(next,{replace:true,preventScrollReset:true});
           }}>{options.find(([value])=>value===filter)?.[1]}<X className="icon" aria-hidden/></BetaButton>}
-          {tab===2&&<div className="hosted-actions"><Link className="quiet" to={betaDrafts} state={{betaFrom:base}}>活動草稿<ChevronRight className="icon"/></Link></div>}
+          {tab===2&&<div className="hosted-actions"><Link className="quiet" to="/beta/inbox?tab=todo#past" state={{betaFrom:base+location.search}}>整理過往活動<ChevronRight className="icon"/></Link><Link className="quiet" to={betaDrafts} state={{betaFrom:base}}>活動草稿<ChevronRight className="icon"/></Link></div>}
           <Timeline viewer={viewer} plans={plans} tab={tab} q={q.trim()} status={status} onClear={clearFilters}/>
         </>}
     {overlay}

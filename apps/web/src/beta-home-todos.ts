@@ -3,7 +3,7 @@ import type { InboxTodo } from './inbox-todo';
 function priority(kind:InboxTodo['kind']){
   switch(kind){
     case 'conditions':case 'planDates':case 'planTimes':return 0;
-    case 'payment':case 'refund':return 1;
+    case 'payment':case 'refund':case 'claims':return 1;
     default:return 2;
   }
 }
@@ -26,8 +26,12 @@ export function personalTodo(kind:InboxTodo['kind']){
   return priority(kind)<2;
 }
 
+export function isBacklog(todo:InboxTodo){
+  return todo.kind==='finish'||todo.kind==='settlement';
+}
+
 export function homeTodos(rows:InboxTodo[],agenda:readonly {id:string}[]){
-  const groups=grouped(rows);
+  const groups=grouped(rows.filter(todo=>!isBacklog(todo)));
   const order=new Map(agenda.map((event,i)=>[event.id,i]));
   // The inbox supplies historical activities oldest first. Prefer recent ones
   // on ties, without changing the authoritative list or count in the inbox.

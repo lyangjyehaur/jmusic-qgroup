@@ -155,7 +155,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
     </article>;
   }
   return <section className="activity-playlist" aria-label="活動歌單">
-    {beta?<BetaPlaylistView data={data} authenticated={viewer.authenticated} own={own} person={person} personId={personId} setPersonId={setPersonId}
+    {beta?<BetaPlaylistView viewer={viewer} data={data} authenticated={viewer.authenticated} own={own} person={person} personId={personId} setPersonId={setPersonId}
       mode={activeMode} setMode={setMode} filter={filter} setFilter={setFilter} disabled={disabled} locked={record.locked} busy={record.busy} dirty={dirty}
       feedback={!showAdd&&!showImport?feedback:null} cover={song=><SongCover url={song.sourceId?covers.get(song.sourceId):null}/>}
       openEditor={openEditor} openSettings={()=>setSettingsOpen(true)} openCopy={()=>{setCopyFrom('');setCopyOpen(true);}}

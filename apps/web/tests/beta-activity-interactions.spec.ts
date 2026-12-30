@@ -33,6 +33,7 @@ test('direct replies preserve wants, returns focus, and filters answered songs w
   await expect(button(page,'想唱 第一首')).toHaveAttribute('aria-pressed','true');await expect(page.getByRole('status')).toContainText('已填 1 / 3');
   await page.getByRole('group',{name:'篩選歌曲',exact:true}).getByRole('button',{name:'待填',exact:true}).click();await expect(page.getByRole('heading',{name:'第一首',exact:true})).toHaveCount(0);
   await level(page,'第二首','不會').click();await expect(page.getByRole('heading',{name:'第二首',exact:true})).toHaveCount(0);
+  await expect(level(page,'第三首','會唱')).toBeFocused();
   await button(page,'回覆統計').click();await expect(page.locator('.beta-song-row')).toHaveCount(1);
   await button(page,'回覆統計').click();await button(page,'全部').click();
   await level(page,'第一首','會唱').click();await expect(level(page,'第一首','會唱')).toHaveAttribute('aria-pressed','false');
@@ -161,4 +162,40 @@ test('personal home opens only my known songs and restores that shortcut after r
   await expect(page.locator('.beta-next-event')).toBeVisible();
   release();
   await expect(shortcut).toBeFocused();
+});
+
+test('my current room opens a scoped song list without posting or using a guest identity',async({page,context})=>{
+  await login(context);await songs(context);await page.setViewportSize({width:320,height:700});
+  await page.route('**/activities/listen/roster*',async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),hasPlaylist:true}});
+  });
+  const member=(id:string)=>({id,name:id,status:'confirmed',missing:false,is_me:id==='self-listen',managed_guest:false});
+  await page.route('**/activities/listen/rooms/overview',async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),kind:'plan',has_self:true,my_room_id:'one',
+      rooms:[{id:'one',name:'紅組',payer_name:'小青',people:[member('self-listen'),member('peer')]}],unassigned:[]}});
+  });
+  await page.route('**/activities/listen/playlist',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    data.people.push({...member('peer'),canReply:false},{...member('outside'),canReply:false});
+    data.songs.forEach((song:{replies:unknown[]},i:number)=>{
+      song.replies=['self-listen',i?'outside':'peer'].map(attendeeId=>({attendeeId,wants:false,level:'yes',revision:1}));
+    });
+    await route.fulfill({response,json:data});
+  });
+  const writes:string[]=[];
+  page.on('request',r=>{if(r.method()!=='GET')writes.push(r.url());});
+  await page.goto('/beta/activities/listen?view=rooms');
+  await page.getByRole('link',{name:'同房一起唱'}).click();
+  await expect(page.locator('.beta-song-row')).toHaveCount(1);
+  await expect(page.locator('.beta-song-row')).toContainText('第一首');
+  await expect(page.getByRole('combobox',{name:'替誰填寫'})).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.reload();await expect(page.locator('.beta-song-row')).toHaveCount(1);
+  await button(page,'全部').click();await expect(page.locator('.beta-song-row')).toHaveCount(3);
+  await page.goBack();await expect(page).toHaveURL('/beta/activities/listen?view=rooms');
+  await expect(page.getByRole('link',{name:'同房一起唱'})).toBeVisible();
+  await page.unrouteAll({behavior:'wait'});
+  expect(writes).toEqual([]);
 });
