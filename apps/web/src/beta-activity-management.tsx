@@ -117,6 +117,7 @@ export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend
       }}>結束並結算</BetaButton>}
       {hasMenu&&<BetaActions id="beta-management-trigger" caption={rollCall||editRooms||extend||finish?undefined:'管理'} label="更多活動操作">
         {secondaryRollCall&&attendanceLink}
+        {stage==='live'&&canEdit&&<BetaButton variant="quiet" onClick={onExtend}>延長活動</BetaButton>}
         {canEdit&&<Link className="quiet" data-return-focus="beta-management-trigger" to={base+'/edit'} state={{betaFrom:base}}><Pencil className="icon" aria-hidden/>編輯活動</Link>}
         {menu.filter(item=>item.action!=='cancel').map(item=>actionButton(item))}
         {(remove||actions.some(item=>item.action==='cancel'))&&<div className="beta-management-danger">

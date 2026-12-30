@@ -218,6 +218,6 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
       {expanded?'收起名單':'查看全部 '+people.length+' 人'}<ChevronDown className="icon"/></BetaButton>}
     {person&&viewer.authenticated&&<MusicPreview self={access.isSuccess&&access.data.hasPlaylist?people.find(p=>p.isMe&&p.status==='confirmed'&&!needsReview(p))?.id:undefined} key={person.id+':'+viewer.musicEpoch} person={person} viewer={viewer} id={id} from={from} close={closePreview} returnFocus={participantTrigger}/>}
   </section>
-    <EventConnections hasPlaylist={access.isSuccess&&!!access.data.hasPlaylist} viewer={viewer} id={id} people={people.filter(p=>!needsReview(p))}/>
+    <EventConnections id={id} people={people.filter(p=>!needsReview(p))}/>
   </>;
 }

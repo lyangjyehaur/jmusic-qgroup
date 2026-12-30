@@ -2,7 +2,7 @@ import { useContext, useState, type ReactNode } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import { Tabs } from '@base-ui/react/tabs';
 import { repeatActivityPath } from './beta-repeat';
-import { CalendarClock, CalendarPlus, Check, ChevronDown, History, ReceiptText, UsersRound } from 'lucide-react';
+import { CalendarClock, CalendarPlus, Check, ChevronDown, History, Share2, ReceiptText, UsersRound } from 'lucide-react';
 import { BetaSurface } from './beta-dialog';
 import { betaChildState } from './beta-navigation';
 import { Link, useLocation, useSearchParams } from './router';
@@ -22,7 +22,7 @@ export function activityViewQuery(params:URLSearchParams,view:View){
   return next;
 }
 
-export function ActivityNavigation({view,showFees,repeatId,children}:{view:View;showFees:boolean;repeatId?:string;children:ReactNode}){
+export function ActivityNavigation({view,showFees,repeatId,share,children}:{view:View;share?:string;showFees:boolean;repeatId?:string;children:ReactNode}){
   const [params,setParams]=useSearchParams(),location=useLocation();
   const [open,setOpen]=useState(false),surface=useContext(BetaSurface);
   const more=[
@@ -62,6 +62,10 @@ export function ActivityNavigation({view,showFees,repeatId,children}:{view:View;
                 to={destination(key)} state={state} onClick={()=>setOpen(false)}>
                 <Icon className="icon" aria-hidden/>{label}{key===current?.[0]&&<Check className="icon" aria-hidden/>}
               </Link>)}
+              {share&&<Link className="quiet" to={share} data-return-focus="activity-more"
+                state={{...state,betaShareFrom:location.pathname+location.search+location.hash}} onClick={()=>setOpen(false)}>
+                <Share2 className="icon" aria-hidden/>分享活動
+              </Link>}
               {repeatId&&<Link className="quiet" to={repeatActivityPath(repeatId)} data-return-focus="activity-more"
                 state={{betaFrom:location.pathname+location.search+location.hash}} onClick={()=>setOpen(false)}>
                 <CalendarPlus className="icon" aria-hidden/>再辦一次

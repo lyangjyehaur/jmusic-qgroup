@@ -222,7 +222,7 @@ test('P2D lifecycle deep links open a review only and allow extending instead',a
   await button(page,'返回活動').click();await expect(page).toHaveURL(base);
   await page.goto(base+'?preset=finish');
   await page.getByRole('button',{name:/延長時間/}).click();
-  await expect(page.getByRole('dialog',{name:'修改時間'})).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'延長活動'})).toBeVisible();
   expect(writes).toEqual([]);
 });
 
@@ -247,6 +247,22 @@ test('overdue is not finished on QQ or detail and all three host choices require
   await expect(button(page,'確認結束活動')).toBeEnabled();
   await button(page,'返回活動').click();
   await button(page,'延長活動').click();
-  await expect(page.getByRole('dialog',{name:'修改時間'})).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'延長活動'})).toBeVisible();
   expect(writes).toEqual([]);
+});
+
+test('extend by 30 minutes preserves the start and saves a reviewed duration',async({page,context})=>{
+  const id=await published(context,1),base='/beta/activities/'+id;
+  await page.goto(base+'?preset=finish');
+  await page.getByRole('button',{name:/延長時間/}).click();
+  const dialog=page.getByRole('dialog',{name:'延長活動'});
+  await expect(button(page,'確認延長')).toBeDisabled();
+  await button(page,'+30 分鐘').click();
+  await expect(dialog).toContainText('21:30');
+  await button(page,'確認延長').click();
+  await expect(dialog).toHaveCount(0);
+  const res=await context.request.get('/api/v2/activities/'+id+'/arrangements',{headers:await headers(context)});
+  const {values}=await res.json();
+  expect(values.durationHours).toBe(3.5);
+  expect(Date.parse(values.startsAt)).toBe(Date.parse('2099-12-12T18:00:00+08:00'));
 });

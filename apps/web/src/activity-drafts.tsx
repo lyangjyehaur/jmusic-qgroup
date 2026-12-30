@@ -22,6 +22,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { z } from 'zod';
+import { durationOptions } from './beta-extension';
 import { ActivityCopy, ActivityArrangementInput, ActivityDraft, ActivityDraftResult, SaveActivityDraft } from '@qgroup/contracts';
 import { CreateIntentLookup } from './create-intents';
 import { ActivityEditorForm as Form,ActivityEditorDraft as Draft } from './activity-draft-record';
@@ -60,7 +61,7 @@ function inputValues(form:FormValue,creation=false){
   const {eventDate,startTime,startDayOffset,deadlineFollowsEnd,...values}=form;
   const description=creation?creationNotes(form):form.description;
   if(Array.from(description).length>3000)throw Error('注意事項最多 3000 字，請縮短後再保存。');
-  return ActivityArrangementInput.parse({...values,description,feePolicy:creation?'':form.feePolicy,startsAt:wallToISO(formStart(form),form.timezone),deadline:wallToISO(form.deadline,form.timezone),withdrawalDeadline:form.withdrawalDeadline?wallToISO(form.withdrawalDeadline,form.timezone):null,timezone:form.timezone.trim()||null,capacity:integer(form.capacity),minimumParticipants:integer(form.minimumParticipants),durationHours:integer(form.durationHours)});
+  return (creation?ActivityArrangementInput:SaveActivityDraft.shape.values).parse({...values,description,feePolicy:creation?'':form.feePolicy,startsAt:wallToISO(formStart(form),form.timezone),deadline:wallToISO(form.deadline,form.timezone),withdrawalDeadline:form.withdrawalDeadline?wallToISO(form.withdrawalDeadline,form.timezone):null,timezone:form.timezone.trim()||null,capacity:integer(form.capacity),minimumParticipants:integer(form.minimumParticipants),durationHours:Number(form.durationHours)});
 }
 export function ActivityDraftsPage(){return <><PageIntro title="活動草稿"/><div className="page-actions"><Link to="/activities">所有活動</Link><Link to="/activities/new">新增活動草稿</Link></div><MemberAccess>{viewer=><DraftList key={viewer.scope} viewer={viewer}/>}</MemberAccess></>;}
 function DraftList({viewer}:{viewer:Member}){
@@ -156,7 +157,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick,bri
   useEffect(()=>{setConfirmRemove(false);setConfirmPublish(false);},[record.epoch]);
   const [timeCheck,setTimeCheck]=useState(false),[now,setNow]=useState(Date.now());
   useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(timer);},[]);
-  function edit(patch:Partial<FormValue>){
+  function edit(patch:Partial<FormValue>,reason?:string){
     if(locked)return;
     const before=draft.form;
     if(patch.category&&before.durationHours===(durations[before.category]??'3'))patch.durationHours=durations[patch.category]??'3';
@@ -172,7 +173,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick,bri
       if(follow===undefined){try{follow=!before.deadline||before.deadline===formEnd(before);}catch{follow=!before.deadline;}}
       if(follow){try{next.deadline=formEnd(next);}catch{next.deadline='';}next.deadlineFollowsEnd=true;}
     }
-    record.change({...draft,form:next});setMessage('');setConfirmRemove(false);setConfirmPublish(false);setTimeCheck(false);
+    record.change({...draft,form:next,reason:reason??draft.reason});setMessage('');setConfirmRemove(false);setConfirmPublish(false);setTimeCheck(false);
   }
   async function submit(kind:'save'|'remove'|'publish'='save',timeConfirmed=false){
     if(alreadyCreated||busy||record.unavailable||(!draft.pending&&saved?.canEdit===false))return;
@@ -274,7 +275,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick,bri
   try{const start=new Date(wallToISO(formStart(f),f.timezone));preview=schedulePreview(start,new Date(+start+Number(f.durationHours)*3600000),f.timezone);countdown=startCountdownText(start,now);}catch{}
   const [advanced,setAdvanced]=useState(requestedField==='capacity'||requestedField==='deadline'||requestedField==='withdrawal');
   const switchForm=useComposeFields(transfer,record,{...f,description:creationNotes(f)},edit);
-  if(quick&&saved)return <BetaQuickArrangementForm quick={quick} record={record} locked={locked} canEdit={saved.canEdit} edit={edit} submit={()=>submit('save')} rebase={rebase} baseline={baseline}
+  if(quick&&saved)return <BetaQuickArrangementForm viewer={viewer} quick={quick} record={record} locked={locked} canEdit={saved.canEdit} edit={edit} submit={()=>submit('save')} rebase={rebase} baseline={baseline}
     comparison={comparison} showRebase={comparison||quickConflict||draft.revision!==saved.revision||!!draft.legacySource?.reviewRequired||!saved.canEdit} preview={preview?.text??''} latestTime={(()=>{try{const v=saved.values;return schedulePreview(new Date(v.startsAt),new Date(Date.parse(v.startsAt)+v.durationHours*3600000),v.timezone).text;}catch{return saved.values.startsAt;}})()} message={message}/>;
   if(beta)return <>
     {bridge&&<ModePicker change={switchForm}/>}
@@ -326,7 +327,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick,bri
       {show('time')&&<section className="form-section"><div className="section-heading"><h2>時間安排</h2></div><div className="form-grid three-cols">
         <Field label="活動日期" required><input id="activity-date" type="date" value={eventDate} onChange={e=>edit({eventDate:e.target.value,startTime})}/></Field>
         <Field label="開始時間" required><input type="time" step="1" value={startTime} onChange={e=>edit({startTime:e.target.value,eventDate})}/></Field>
-        <Field label="持續時間" required><Select value={f.durationHours} onChange={e=>edit({durationHours:e.target.value})}>{Array.from({length:24},(_,i)=><option key={i+1} value={String(i+1)}>{i+1} 小時</option>)}</Select></Field>
+        <Field label="持續時間" required><Select value={f.durationHours} onChange={e=>edit({durationHours:e.target.value})}>{durationOptions(f.durationHours,Array.from({length:24},(_,i)=>[String(i+1),(i+1)+uiText(' 小時')] as const)).map(([v,label])=><option key={v} value={v}>{label}</option>)}</Select></Field>
         {early&&<Field label="凌晨屬於哪一晚" required className="span-2"><Select value={f.startDayOffset??'0'} onChange={e=>edit({startDayOffset:e.target.value,eventDate,startTime})}><option value="">請選擇</option><option value="0">當天凌晨（前一晚過後）</option><option value="1">次日凌晨（相約當晚過後）</option></Select></Field>}
       </div>
       <div className="activity-schedule-preview" aria-live="polite">{preview?<><p className="activity-schedule-lines">{preview.text}</p><p>{countdown}</p></>:<p>{early?uiText('請選擇凌晨屬於哪一晚，核對完整開始與結束日期。'):uiText('請填寫有效的活動日期、時間與時長。')}</p>}</div>

@@ -74,3 +74,15 @@
   .beta-app .beta-detail[data-stage=live] .beta-management{gap:2px}
   .beta-app .beta-detail[data-stage=live] .beta-management>.quiet{padding-inline:6px;font-size:var(--beta-font-13)}
 }
+.beta-app .beta-original-info{border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
+.beta-app .beta-original-info summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--muted);min-height:40px;font-weight:600}
+.beta-app .beta-original-info .desc{margin-block:12px}
+.beta-app .beta-my-arrangements .beta-together{grid-column:1/-1;min-width:0}
+.beta-app .beta-together a{min-height:40px;padding-block:6px}
+.beta-app .beta-together a+a{background:none;min-height:36px}
+.beta-app .beta-together a+a :is(span,small){display:block;max-width:65%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.beta-app .beta-extend{display:grid;gap:12px;min-width:0}
+.beta-app .beta-extend>div:not(.extension-options){display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;justify-content:space-between}
+.beta-app .extension-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
+.beta-app .extension-options .quiet{padding:8px 4px;min-height:44px;background:var(--soft);border-radius:12px}
+.beta-app .extension-options [aria-pressed=true]{background:var(--ink);color:var(--paper,var(--surface))}

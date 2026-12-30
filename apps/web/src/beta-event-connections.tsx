@@ -1,7 +1,7 @@
 import type {MouseEventHandler} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import type {Viewer} from '@qgroup/contracts';
-import {ArrowRight,ChevronRight,Mic2,Music2} from 'lucide-react';
+import {ArrowRight,ChevronRight} from 'lucide-react';
 import {Link,useLocation} from './router';
 import {scopedHttp} from './http';
 import {duets,songLink,type Playlist} from './beta-duets';
@@ -27,26 +27,13 @@ export function PairSongs({data,self,pair,from,remember}:{remember?:MouseEventHa
  </section>;
 }
 
-export function EventConnections({viewer,id,people,hasPlaylist}:{viewer:Viewer;id:string;hasPlaylist:boolean;people:{id:string;isMe:boolean;name:string;avatarUrl:string;status:string;connection?:{shared:string[]}}[]}){
+export function EventConnections({id,people}:{id:string;people:{id:string;isMe:boolean;name:string;avatarUrl:string;status:string;connection?:{shared:string[]}}[]}){
  const location=useLocation(),self=people.find(p=>p.isMe&&p.status==='confirmed');
- const query=useEventSongs(viewer,id,!!self&&hasPlaylist);
- const data=hasPlaylist&&query.isSuccess&&query.data?.enabled?query.data:null;
- const selected=data?.songs.filter(s=>s.status==='selected')??[];
- const list=data&&self?duets(data,self.id):[];
  const peers=people.filter(p=>p.status==='confirmed'&&p.connection?.shared.length);
  const from=location.pathname+location.search;
- if(!self||(!selected.length&&!peers.length))return null;
+ if(!self||!peers.length)return null;
  const state={betaFrom:from};
  return <div className="event-connections">
-  {!!selected.length&&<Link className="sheet mobile-song-link" to={songLink(id,{together:!!list.length})} state={state}><Music2 className="icon"/><b>活動歌單</b><small>{list.length?list.length+' 首可一起唱':selected.length+' 首'}</small><ChevronRight className="icon"/></Link>}
-  {!!selected.length&&<section className="sheet duet-box">
-   <Link to={songLink(id)} className="row duet-head" state={state}><h2><Music2 className="icon"/>活動歌單</h2><small>{selected.length} 首 <ChevronRight className="icon"/></small></Link>
-   {list.slice(0,2).map(s=><Link className="duet-track" key={s.id} to={songLink(id,{track:s.id,together:true})} state={state}>
-    <span className="duet-cover"/><span><b>{s.title}</b><small>{s.artist}</small></span><ChevronRight className="icon"/>
-   </Link>)}
-   {list.length?<Link to={songLink(id,{together:true})} className="btn" state={state}><Mic2 className="icon"/>一起唱 · {list.length} 首</Link>:
-    null}
-  </section>}
   {!!peers.length&&<Link className="sheet duet-peers" to={'/beta/people?'+new URLSearchParams({event:id})} state={state}>
     <span className="faces">{peers.slice(0,3).map(p=><Avatar key={p.id} name={p.name} url={p.avatarUrl} size={26}/>)}</span>
     <b>這場的同好</b><ChevronRight className="icon"/>
