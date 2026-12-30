@@ -56,3 +56,19 @@ test('shows invalid-filter and empty states and keeps member details separate fr
   await expect(page.getByRole('region', { name: '我的參加紀錄', exact: true }).locator('li')).toHaveCount(2);
   await expect(page.getByRole('link', { name: '河濱散步', exact: true })).toHaveCount(0);
 });
+
+test('P2D personal records preserve filters and focus without exposing overall rankings',async({page,context})=>{
+  await login(context);await page.setViewportSize({width:320,height:700});
+  await page.goto('/beta/me');
+  await page.getByRole('link',{name:'我的參加紀錄'}).click();
+  await expect(page.locator('.record-count')).toContainText('參加 3 次');
+  await page.getByRole('combobox',{name:'期間'}).click();
+  await page.getByRole('option',{name:'2026 年',exact:true}).click();
+  await expect(page).toHaveURL('/beta/me/participation?period=2026');
+  const walk=page.getByRole('link',{name:/河濱散步/});
+  await walk.click();await page.getByRole('button',{name:'參加紀錄',exact:true}).click();
+  await expect(walk).toBeFocused();
+  await expect(page).toHaveURL('/beta/me/participation?period=2026');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page).toHaveURL('/beta/me');
+});

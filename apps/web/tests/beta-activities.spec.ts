@@ -6,11 +6,14 @@ async function login(context: BrowserContext, account: string) {
   await context.addCookies([{name: 'kanban_session', value: 'fixture-' + account, url: origin}]);
 }
 
-test('legacy homepage links directly to Beta without changing the default page',async({page,context})=>{
+test('legacy homepage links directly to Beta after opting out',async({page,context})=>{
   await login(context,'alice');
   await page.setViewportSize({width:320,height:720});
   const entry=page.getByRole('link',{name:'體驗新版',exact:true});
   await page.goto('/');
+  await expect(page).toHaveURL('/beta/activities');
+  await page.getByRole('button',{name:'我的選單',exact:true}).click();
+  await page.getByRole('menuitem',{name:'切換至舊版',exact:true}).click();
   await expect(entry).toHaveAttribute('href','/beta/activities');
   await expect(entry).toBeInViewport();
   await expect(page.getByRole('button',{name:'發起活動',exact:true})).toBeVisible();

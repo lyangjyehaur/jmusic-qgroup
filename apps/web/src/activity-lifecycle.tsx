@@ -21,7 +21,6 @@ import { Failure, InfoNotice, LoadingNotice, WarningNotice, PageIntro } from './
 import { activityLifecycleLabels as labels, activityLifecycleTitle } from './activity-lifecycle-entry';
 import { ActivityLifecycleDraft as Draft } from './activity-lifecycle-record';
 import { BetaDialog } from './beta-dialog';
-import { BetaCheckbox } from './beta-fields';
 import { BetaButton, BetaTextarea } from './beta-ui';
 import { betaLifecycleDraftMatches, legacyLifecycleRecoveryPath, type BetaLifecycleAction } from './beta-activity-lifecycle';
 
@@ -40,8 +39,8 @@ function Loader({viewer,id}:{viewer:Member;id:string}){
   return query.isPending?<LoadingNotice>正在讀取活動狀態…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
 }
 type BetaCancellation={onClose:()=>void;onComplete:()=>void;returnFocus:RefObject<HTMLElement|null>};
-type BetaLifecycle=BetaCancellation&{action:BetaLifecycleAction;finishThenSettle?:boolean};
-const betaTitle=(beta:BetaLifecycle)=>beta.action==='finish'?uiText('結束活動'):labels[beta.action];
+type BetaLifecycle=BetaCancellation&{onExtend?:()=>void;action:BetaLifecycleAction;finishThenSettle?:boolean;settleFirst?:boolean};
+const betaTitle=(beta:BetaLifecycle)=>beta.action==='finish'?(beta.settleFirst?uiText('結束並結算'):uiText('結束活動')):labels[beta.action];
 const betaCloseLabel=(action:BetaLifecycleAction)=>action==='cancel'?'關閉取消確認':action==='finish'?'關閉結束確認':'關閉'+labels[action];
 export function BetaCancelActivity(props:{viewer:Member;id:string}&BetaCancellation){
   return <BetaChangeActivityLifecycle {...props} action="cancel"/>;
@@ -103,7 +102,7 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaLif
     try{const fresh=await latest();if(!active.current)return;const next={...draft,revision:fresh.revision};if(!await persist(next))return;update(fresh);setDraft(next);setConfirm(false);setMessage(uiText("已取得最新狀態；操作與原因仍保留，請重新核對後確認。"));}
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
-  async function submit(){
+  async function submit(continueAfter=finishThenSettle){
     if(busy||record.unavailable||!matchesBeta||continuing)return;let operation=draft.pending;
     if(!operation){
       if((!direct&&!confirm)||!available||stale)return;
@@ -112,11 +111,19 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaLif
       if(choice?.requiresReason&&!parsed.data.reason){setMessage(uiText("此操作必須填寫原因。"), 'error');return;}
       operation={key:crypto.randomUUID(),input:parsed.data};
     }
-    const pending={...draft,pending:operation};if(!record.begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=false;
+    // Save the destination with this request so a retry cannot change the hand-off.
+    const choosing=beta&&operation.input.action==='finish'&&!draft.pending;
+    const pending:DraftValue={...draft,...(choosing?{
+      finishThenSettle:continueAfter||undefined,settlementEntry:continueAfter?'beta':undefined
+    }:{}),pending:operation};
+    if(!record.begin())return;
+    if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}
+    if(choosing)setNextSettlement(continueAfter);
+    setDraft(pending);setMessage('');let accepted=false;
     try{
       const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/lifecycle', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
-      const fresh=await latest();if(!active.current)return;const next={...empty(fresh),...(finishThenSettle&&operation.input.action==='finish'?{continueToSettlement:true,...(draft.settlementEntry?{settlementEntry:draft.settlementEntry}:{})}:{})};if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setMessage(result.removed?uiText("活動已移除。"):direct&&!next.continueToSettlement?(operation.input.action==='cancel'?uiText('活動已取消。'):operation.input.action==='pause'?uiText('已暫停報名。'):operation.input.action==='resume'?uiText('已恢復報名。'):labels[operation.input.action]+uiText('已完成。')):uiText("活動狀態已保存。"), 'success');
-      invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-registration','activity-arrangements','activity-conditions','activity-history','settlement'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
+      const fresh=await latest();if(!active.current)return;const next={...empty(fresh),...(continueAfter&&operation.input.action==='finish'?{continueToSettlement:true,...(pending.settlementEntry?{settlementEntry:pending.settlementEntry}:{})}:{})};if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setMessage(result.removed?uiText("活動已移除。"):direct&&!next.continueToSettlement?(operation.input.action==='cancel'?uiText('活動已取消。'):operation.input.action==='pause'?uiText('已暫停報名。'):operation.input.action==='resume'?uiText('已恢復報名。'):labels[operation.input.action]+uiText('已完成。')):uiText("活動狀態已保存。"), 'success');
+      invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-attendance','activity-registration','activity-arrangements','activity-conditions','activity-history','settlement'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
       if(direct&&!next.continueToSettlement)setCompletedAction(operation.input.action);
     }catch(error){
       if(!active.current)return;
@@ -134,28 +141,33 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaLif
       <p>{data.title}</p>{settlement.error?<Failure error={settlement.error} retry={()=>void settlement.refetch()}/>:settlement.isPending||settlement.isFetching?<LoadingNotice>正在確認結算權限…</LoadingNotice>:!settlement.data.can_manage&&<p>由發起者或指定結算人核對並發布結算。</p>}
       <Link className="quiet" to={'/beta/activities/'+encodeURIComponent(data.id)+'?view=settlement'} state={location.state}>查看活動結算</Link><DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>
     </BetaDialog>;
+    const finish=action==='finish'&&!other&&!draft.pending&&available;
+    const disabled=busy||record.unavailable||!draft.pending&&(!available||stale);
+    const reason=<BetaTextarea aria-label={reasonRequired?'原因（必填）':'原因（選填）'} rows={3} maxLength={200} value={draft.reason} disabled={locked||data.removed} onChange={event=>edit({reason:event.target.value})}/>;
     return <BetaDialog className="beta-state-dialog" title={betaTitle(beta)} closeLabel={betaCloseLabel(action)} returnFocus={beta.returnFocus} locked={busy||record.loading} onClose={()=>void close()} footer={<>
-      <BetaButton variant="secondary" disabled={busy||record.loading} onClick={()=>void close()}>返回活動</BetaButton>
-      {!other&&(data.actions.length>0||draft.pending)&&<BetaButton className={action==='cancel'?'beta-cancel-submit':undefined} disabled={busy||record.unavailable||!draft.pending&&(!available||stale)} aria-busy={busy} onClick={()=>void submit()}>{draft.pending?'重試'+(follow?'結束並前往結算':labels[action]):follow?'確認結束並前往結算':action==='formation'?labels[action]:'確認'+betaTitle(beta)}</BetaButton>}
+      {finish?<div className="beta-finish-options">
+        {beta.settleFirst?<BetaButton disabled={disabled} onClick={()=>void submit(true)}>確認結束並前往結算</BetaButton>:<>
+          <BetaButton disabled={disabled} onClick={()=>void submit(false)}>確認結束活動</BetaButton>
+          <BetaButton variant="secondary" disabled={disabled} onClick={()=>void submit(true)}>確認結束並前往結算</BetaButton>
+        </>}
+        <BetaButton variant="quiet" disabled={busy||record.loading} onClick={()=>void close()}>返回活動</BetaButton>
+      </div>:<>
+        <BetaButton variant="secondary" disabled={busy||record.loading} onClick={()=>void close()}>返回活動</BetaButton>
+        {!other&&(data.actions.length>0||draft.pending)&&<BetaButton className={action==='cancel'?'beta-cancel-submit':undefined} disabled={disabled} aria-busy={busy} onClick={()=>void submit()}>{draft.pending?'重試'+(follow?'結束並前往結算':labels[action]):action==='formation'?labels[action]:'確認'+betaTitle(beta)}</BetaButton>}
+      </>}
     </>}>
-      <strong className="beta-state-activity">{data.title}</strong><p>目前狀態：{data.removed?'已移除':phases[data.lifecycle]??data.lifecycle}{data.archivedAt?' · 已歸檔':''} · 報名{data.registrationOpen?'開啟':'關閉'}</p><p>{hints[action]}</p>
+      <strong className="beta-state-activity">{data.title}</strong>
+      {(stale||message||!available)&&<p>目前狀態：{data.removed?'已移除':phases[data.lifecycle]??data.lifecycle}{data.archivedAt?' · 已歸檔':''} · 報名{data.registrationOpen?'開啟':'關閉'}</p>}
+      <p>{hints[action]}{action==='finish'&&'帳單需另行確認發布。'}</p>
       {other?<p>已保留另一項未完成操作：{labels[(draft.action||'finish') as Action]}。{draft.settlementEntry==='beta'?(draft.pending?'請返回活動核對「結束並前往結算」。':draft.continueToSettlement?'請返回活動繼續前往結算。':'請從「結束活動」核對原稿。'):<Link className="quiet" to={legacyLifecycleRecoveryPath(data.id,draft)}>核對原操作（舊版）</Link>}</p>:<>
         {!data.actions.length&&!draft.pending&&<p>目前帳號沒有活動狀態管理權限。</p>}
         {choice?.blockedReason&&<p role="alert">{choice.blockedReason}</p>}
         {!choice&&data.actions.length>0&&!draft.pending&&<p role="alert">目前不能{labels[action]}，請核對最新狀態。</p>}
         {stale&&!draft.pending&&<p role="alert">活動或名單已有更新，請先核對最新狀態。</p>}
-        {action==='finish'&&<div className="beta-finish-next">
-          <BetaCheckbox label="結束後前往結算" value={follow} disabled={locked||!available} onChange={checked=>{
-            if(locked||!available)return;
-            setNextSettlement(checked);
-            edit({finishThenSettle:checked||undefined,settlementEntry:checked?'beta':undefined});
-          }}/>
-          {follow&&<p>帳單需另行確認發布。</p>}
-        </div>}
-        <label className="beta-cancel-reason">{reasonRequired?'原因（必填）':'原因（選填）'}
-          <BetaTextarea aria-label={reasonRequired?'原因（必填）':'原因（選填）'} rows={3} maxLength={200} value={draft.reason} disabled={locked||data.removed} onChange={event=>edit({reason:event.target.value})}/>
-        </label>
-        {!draft.pending&&!data.removed&&<BetaButton variant="quiet" disabled={locked} onClick={()=>void rebase()}>核對最新狀態，保留輸入</BetaButton>}
+        {finish&&beta.onExtend&&<BetaButton variant="quiet" disabled={locked} onClick={async()=>{if(await record.canLeave())beta.onExtend?.();}}>活動還在進行？延長時間</BetaButton>}
+        {reasonRequired?<label className="beta-cancel-reason">原因（必填）{reason}</label>:
+          <details className="task-details" open={!!draft.reason||undefined}><summary>補充原因（選填）</summary>{reason}</details>}
+        {!draft.pending&&!data.removed&&(stale||message||!available)&&<BetaButton variant="quiet" disabled={locked} onClick={()=>void rebase()}>核對最新狀態，保留輸入</BetaButton>}
       </>}
       <DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>
     </BetaDialog>;

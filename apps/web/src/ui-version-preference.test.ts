@@ -27,7 +27,7 @@ test.each([
   expect(preferredBetaEntry(path, search, hash)).toBeNull();
 });
 
-test('only explicit primary/middle switches persist; returning to legacy clears', () => {
+test('only explicit primary/middle switches persist; returning to legacy is remembered', () => {
   const values = new Map<string, string>();
   vi.stubGlobal('localStorage', {setItem:(key:string,value:string)=>values.set(key,value),removeItem:(key:string)=>values.delete(key)});
   const beta = uiVersionSwitch('beta');
@@ -36,23 +36,28 @@ test('only explicit primary/middle switches persist; returning to legacy clears'
   beta({button:1,defaultPrevented:false});
   expect(values.get(UI_VERSION_KEY)).toBe('beta');
   uiVersionSwitch('legacy')({button:0,defaultPrevented:false});
-  expect(values.size).toBe(0);
+  expect(values.get(UI_VERSION_KEY)).toBe('legacy');
 });
 
-test('fresh-entry redirect replaces history only for a valid preference', () => {
+test('fresh-entry redirect defaults to Beta unless legacy was selected', () => {
   const replace = vi.fn();
   let value: string | null = null;
   vi.stubGlobal('localStorage', {getItem:()=>value});
   vi.stubGlobal('location', {pathname:'/',search:'',hash:'',replace});
+  for (const choice of [null,'invalid','beta']) {
+    value = choice;
+    expect(redirectPreferredUi()).toBe(true);
+    expect(replace).toHaveBeenLastCalledWith('/beta/activities');
+  }
+  value = 'legacy';
   expect(redirectPreferredUi()).toBe(false);
-  value = 'invalid'; expect(redirectPreferredUi()).toBe(false);
-  value = 'beta'; expect(redirectPreferredUi()).toBe(true);
-  expect(replace).toHaveBeenCalledExactlyOnceWith('/beta/activities');
+  expect(replace).toHaveBeenCalledTimes(3);
 });
 
 test('restricted storage never blocks entry or explicit navigation', () => {
   vi.stubGlobal('localStorage', {getItem:()=>{throw Error('denied');},setItem:()=>{throw Error('denied');},removeItem:()=>{throw Error('denied');}});
-  expect(redirectPreferredUi()).toBe(false);
+  vi.stubGlobal('location', {pathname:'/',search:'',hash:'',replace:vi.fn()});
+  expect(redirectPreferredUi()).toBe(true);
   expect(()=>rememberUiVersion('beta')).not.toThrow();
   expect(()=>rememberUiVersion('legacy')).not.toThrow();
 });
@@ -81,7 +86,7 @@ test.each([
 });
 
 test.each([
-  ['detail',''], ['join','?view=roster&mode=signup'],
+  ['detail',''], ['join','?view=join'],
   ['party','?preset=party&view=roster&mode=signup'], ['tentative','?preset=tentative&view=roster&mode=signup'],
   ['withdraw','?preset=withdraw&view=roster'], ['conditions','?view=roster&mode=conditions'],
   ['finance','?view=finance'], ['settlement','?view=settlement'],
@@ -107,9 +112,9 @@ test.each([
   ['/', '?event=listen&claim=' + 'a'.repeat(32), ''],
   ['/', '?event=listen&qq=return', ''], ['/', '?event=listen&action=join&action=finance', ''],
   ['/', '?event=listen&event=other', ''], ['/', '?event=listen&action=join&unknown=kept', ''],
-  ['/', '?event=listen&action=join', '#unknown'], ['/', '?event=listen&action=manage', ''],
-  ['/', '?event=listen&action=copy', ''], ['/', '?event=listen&action=claim', ''],
-  ['/', '?event=a%2Fb&action=join', ''], ['/', '?event=new&action=join', ''],
+  ['/', '?event=listen&action=join', '#unknown'], ['/', '?event=listen&action=management', ''],
+  ['/', '?event=listen&action=copy&token=a', ''], ['/', '?event=listen&action=claim&claim=bad', ''],
+  ['/', '?event=a%2Fb&action=join', ''], ['/', '?event=new&action=join', ''], ['/', '?event=participation&action=join', ''],
   ['/activities/listen', '?action=join&token=original', ''],
   ['/activities/listen/conditions', '?decision=accepted', ''],
   ['/activities/listen/conditions', '?person=p&person=q', ''],
@@ -122,4 +127,23 @@ test.each([
   ['/activities/listen/finance', '', '#unknown'],
 ])('keeps credentials, unfinished commands and unreviewed bot targets %s %s %s', (path, search, hash) => {
   expect(preferredBetaEntry(path, search, hash)).toBeNull();
+});
+
+test('join works with restricted storage and never changes the default version or canonical forms', () => {
+  const replace = vi.fn(), getItem = vi.fn(()=>{throw Error('denied');});
+  vi.stubGlobal('localStorage', {getItem});
+  vi.stubGlobal('location', {pathname:'/',search:'?event=listen&action=join',hash:'',replace});
+  expect(redirectPreferredUi()).toBe(true);
+  expect(replace).toHaveBeenCalledExactlyOnceWith('/beta/activities/listen?view=join');
+  expect(getItem).not.toHaveBeenCalled();
+  expect(preferredBetaEntry('/activities/listen/signup','','')).toBe('/beta/activities/listen?view=roster&mode=signup');
+  expect(preferredBetaEntry('/beta/activities/listen','?view=join','')).toBeNull();
+});
+
+test.each([
+  ['manage','activities/listen/edit'],['copy','activities/new?copyFrom=listen'],
+  ['invite','activities/listen/invitations'],['claim','activities/listen/claims'],['todos','inbox?tab=todo&event=listen'],
+])('task %s preserves explicit group and event', (action,target)=>{
+  for(const group of ['', '/g/g_'+'2'.repeat(32)])
+    expect(preferredBetaEntry(group+'/', '?event=listen&action='+action, '')).toBe(group+'/beta/'+target);
 });

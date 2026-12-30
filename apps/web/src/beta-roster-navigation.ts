@@ -1,6 +1,17 @@
 import type { InboxTodo } from './inbox-controller';
 
+// A roster URL identifies an action on the detail page, even after a reload.
+export function betaRosterIntent(search:URLSearchParams){
+  if(search.get('view')!=='roster')return null;
+  const mode=search.get('mode');
+  if(mode==='conditions'||mode==='attendance'||mode==='signup')return mode;
+  if(search.has('person')||['withdraw','recover'].includes(search.get('preset')??''))return 'manage';
+  return 'participants';
+}
+
 export function betaRosterDestination(path:string){
+  const invitation=/^(\/g\/g_[a-f0-9]{32})?(\/activities\/[^/?#]+\/(?:claims|invitations)(?:\/[a-zA-Z0-9_-]{32})?(?:\?[^#]*)?)$/.exec(path);
+  if(invitation)return (invitation[1]??'')+'/beta'+invitation[2];
   const match=/^(\/g\/g_[a-f0-9]{32})?\/activities\/([^/?#]+)\/(registration|signup|attendance|history|conditions)(\?[^#]*)?(#.*)?$/.exec(path);
   if(!match)return path;
   const query=new URLSearchParams(match[4]);
@@ -11,6 +22,9 @@ export function betaRosterDestination(path:string){
 }
 
 export function betaRosterTodo(todo:InboxTodo){
+  const base='/beta/activities/'+encodeURIComponent(todo.eventId);
+  if(todo.kind==='claims')return base+'/claims';
+  if(todo.kind==='formation'||todo.kind==='finish')return base+'?preset='+todo.kind;
   if(todo.kind==='conditions')return '/beta/activities/'+encodeURIComponent(todo.eventId)+'?view=roster&mode=conditions';
   return todo.kind==='withdrawal'?'/beta/activities/'+encodeURIComponent(todo.eventId)+'?view=roster':null;
 }

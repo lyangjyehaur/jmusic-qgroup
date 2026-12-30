@@ -21,6 +21,9 @@ const BetaPeople = lazyPage(() => import('./beta-people'), {workspaceStyles:fals
 const BetaMusicEntry = lazyPage(() => import('./beta-music-entry'), {workspaceStyles:false});
 const BetaAnimeEntry = lazyPage(() => import('./beta-anime-entry'), {workspaceStyles:false});
 const BetaPerson = lazyPage(() => import('./beta-person'), {workspaceStyles:false});
+const BetaParticipationRecords = lazyPage(() => import('./beta-participation-records'), {workspaceStyles:false});
+const BetaClaims = lazyPage(() => import('./activity-claims').then(m=>({default:m.BetaClaims})), {workspaceStyles:false});
+const BetaInvitations = lazyPage(() => import('./activity-invitations').then(m=>({default:m.BetaInvitations})), {workspaceStyles:false});
 const BetaInbox = lazyPage(() => import('./beta-inbox'), {workspaceStyles:false});
 const BetaDevices = lazyPage(() => import('./beta-devices'), {workspaceStyles:false});
 const BetaPaymentCodes = lazyPage(() => import('./beta-payment-codes'), {workspaceStyles:false});
@@ -165,6 +168,11 @@ function createAppRouter() { const pages = [
   { path: 'beta/inbox', element: <BetaInbox /> },
   { path: 'beta/me/devices', element: <BetaDevices /> },
   { path: 'beta/me/payment-codes', element: <BetaPaymentCodes /> },
+  { path: 'beta/me/participation', element: <BetaParticipationRecords /> },
+  { path: 'beta/activities/:id/claims', element: <BetaActivities overlay={<BetaClaims />} /> },
+  { path: 'beta/activities/:id/claims/:token', element: <BetaClaims /> },
+  { path: 'beta/activities/:id/invitations', element: <BetaActivities overlay={<BetaInvitations />} /> },
+  { path: 'beta/activities/:id/invitations/:token', element: <BetaInvitations /> },
   { path: 'beta/me/songs', element: <BetaPersonalSongs /> },
   { path: 'beta/me', element: <BetaPersonal /> },
   { path: 'beta/me/music/details', element:<BetaMusicFields/> },

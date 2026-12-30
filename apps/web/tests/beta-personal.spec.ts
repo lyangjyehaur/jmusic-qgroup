@@ -196,7 +196,7 @@ test('personal history separates past signups, hides cancellations, and loads co
   await page.goto('/beta/me');
   const history=page.getByRole('region',{name:'活動足跡'});
   await expect(history).toContainText('過往報名 · 2 場');
-  await expect(history.getByRole('link')).toHaveCount(2);
+  await expect(history.locator('.past-entry a')).toHaveCount(2);
   await expect(history.getByRole('button')).toHaveCount(1);
   expect(requests).toBe(0);
   const company=history.getByRole('button',{name:'過去的歌會的同場同好'});
@@ -223,9 +223,9 @@ test('personal home uses the next registration and only loads another history pa
   await expect(page.locator('.beta-next-event')).toContainText('下一場歌會');
   const history=page.getByRole('region',{name:'活動足跡'});
   const more=history.getByRole('button',{name:'查看更多活動'});
-  await expect(history.getByRole('link')).toHaveCount(3);
-  await more.click();await expect(history.getByRole('link')).toHaveCount(13);
+  await expect(history.locator('.past-entry a')).toHaveCount(3);
+  await more.click();await expect(history.locator('.past-entry a')).toHaveCount(13);
   expect(pages).toEqual([1]);
-  await more.click();await expect(history.getByRole('link')).toHaveCount(14);
+  await more.click();await expect(history.locator('.past-entry a')).toHaveCount(14);
   expect(pages).toEqual([1,2]);
 });

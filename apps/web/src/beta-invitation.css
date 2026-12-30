@@ -1,0 +1,41 @@
+.beta-app .beta-invitation{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.beta-app .beta-invitation :is(.sheet,form,fieldset,.invite-fields,.invite-list li){display:grid;gap:15px;grid-template-columns:minmax(0,1fr);min-width:0}
+.beta-app .beta-invitation .sheet{padding:20px}
+.beta-app .beta-invitation fieldset{border:0;padding:0;margin:0}
+.beta-app .beta-invitation .sheet h2{color:var(--ink);font-size:17px;line-height:1.5;font-weight:650;margin:0}
+.beta-app .beta-invitation :is(p,small,dt){color:var(--muted);line-height:1.6;font-size:14px}
+.beta-app .beta-invitation .invite-note{padding:12px 14px;background:var(--soft);border-radius:12px;font-size:13px}
+.beta-app .beta-invitation [role=alert]{color:var(--danger,#b74436)}
+.beta-app .beta-invitation :is(.invite-fields>label:not(.beta-consent),.private-link label,form>label:not(.beta-consent)){display:grid;gap:7px;font-weight:550;font-size:14px}
+.beta-app .beta-invitation :is(input:not([type=checkbox]),textarea){width:100%;padding:12px;border-radius:12px;border:1px solid var(--edge);color:var(--ink);background:var(--soft);font:inherit;font-weight:400;font-size:16px;resize:vertical}
+.beta-app .beta-invitation :is(input,textarea):focus{outline:2px solid var(--active);outline-offset:2px}
+.beta-app .beta-invitation .beta-consent{align-items:flex-start;line-height:1.6;min-height:44px;font-size:14px}
+.beta-app .beta-invitation .beta-select{width:100%;min-height:46px}
+.beta-app .beta-invitation .beta-select span{white-space:normal;text-align:left;overflow-wrap:anywhere}
+.beta-app .beta-invitation .btn{min-height:44px}
+.beta-app .beta-invitation .quiet{min-height:36px;color:var(--active);font-size:14px}
+.beta-app .beta-invitation .row{flex-wrap:wrap;gap:6px}
+.beta-app .beta-invitation .row .icon{width:16px}
+.beta-app .beta-invitation .invite-list{padding-block:0;gap:0}
+.beta-app .beta-invitation .invite-list li{padding-block:16px;gap:6px}
+.beta-app .beta-invitation .invite-list li+li,.beta-app .beta-invitation .invite-guest+.invite-guest{border-top:1px solid var(--edge)}
+.beta-app .beta-invitation .invite-guest+.invite-guest{padding-top:16px}
+.beta-app .beta-invitation .invite-list small{font-size:13px}
+.beta-app .beta-invitation dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 16px;font-size:15px}
+.beta-app .beta-invitation dd{margin:0;white-space:pre-wrap}
+.beta-app .beta-invitation .invite-status{background:var(--green);color:var(--active);padding:4px 8px;border-radius:8px;font-size:13px}
+@media(max-width:420px){.beta-app .beta-invitation .sheet{padding:16px}.beta-app .beta-invitation .invite-list{padding-block:0}}
+
+.beta-app .beta-invite-dialog .beta-invitation {gap:16px}
+.beta-app .beta-invitation .invite-event {font-size:14px;line-height:1.45}
+.beta-app .beta-invitation .invite-summary {display:grid;gap:4px;padding:13px 15px;background:var(--soft);border-radius:14px}
+.beta-app .beta-invitation .invite-list {list-style:none;padding:0;margin:0;min-width:0}
+.beta-app .beta-invitation .invite-list .row>* {min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-invitation .private-link .row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.beta-app .beta-invitation .private-link a {white-space:normal;justify-content:start;text-align:left}
+.beta-app .beta-invitation .private-link .btn {white-space:nowrap}
+.beta-app .beta-invitation summary {cursor:pointer;font-size:14px;font-weight:550;line-height:36px}
+.beta-app .beta-invitation .invite-guest summary {color:var(--muted)}
+.beta-app .beta-invitation .invite-actions {display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:var(--soft)}
+.beta-app .beta-invitation .invite-actions button {flex:1;min-height:42px;padding:6px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:14px;cursor:pointer}
+.beta-app .beta-invitation .invite-actions button[aria-pressed=true] {color:var(--ink);background:var(--surface);font-weight:600}

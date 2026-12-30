@@ -1,0 +1,7 @@
+.beta-app .beta-records{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.beta-app .record-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.beta-app .beta-records small,.beta-app .beta-records .icon{color:var(--muted);font-size:13px}
+.beta-app .beta-records .record-count{padding:4px;flex-wrap:wrap;gap:6px}
+.beta-app .beta-records .personal-row{padding-block:16px}
+.beta-app .beta-records .personal-row strong{font-size:16px}
+.beta-app .beta-records .personal-row:hover strong{color:var(--active)}

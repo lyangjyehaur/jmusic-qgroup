@@ -1,6 +1,5 @@
 import { test, expect } from './fixtures';
 import type { BrowserContext, Page } from '@playwright/test';
-import { expectControlValue } from './kimi-controls';
 const origin = 'http://127.0.0.1:' + (process.env.REBUILD_TEST_PORT ?? 5082), key = 'qgroup:ui-version:v1';
 async function login(context: BrowserContext, id = 'alice') {
   await context.addCookies([{name:'kanban_session',value:'fixture-' + id,url:origin,httpOnly:true,sameSite:'Lax'}]);
@@ -8,19 +7,19 @@ async function login(context: BrowserContext, id = 'alice') {
 async function optIn(page: Page) { await page.addInitScript(key => localStorage.setItem(key,'beta'), key); }
 
 for (const [action, suffix, region] of [
-  ['join','?view=roster&mode=signup','名冊管理'],
-  ['conditions','?view=roster&mode=conditions','名冊管理'],
+  ['join','?view=join','活動報名'],
+  ['conditions','?view=roster&mode=conditions','活動安排'],
   ['settlement','?view=settlement','結算'],
   ['finance','?view=finance','收付款'],
   ['report','?preset=report&view=finance#finance-operation','收付款'],
-  ['onsite','?preset=onsite&view=roster&mode=attendance','名冊管理'],
+  ['onsite','?preset=onsite&view=roster&mode=attendance','核對出席'],
 ] as const) test('remembered Beta opens bot ' + action + ' at the intended page without writes', async ({page,context}) => {
   await login(context); await optIn(page);
   const writes: string[] = []; page.on('request', r => { if (!['GET','HEAD'].includes(r.method())) writes.push(r.url()); });
   await page.goto('/guide'); await page.goto('/?event=listen&action=' + action);
   await expect(page).toHaveURL('/beta/activities/listen' + suffix);
   await expect(page.getByRole('region',{name:region,exact:true})).toBeVisible();
-  if (action === 'report') await expectControlValue(page.locator('#finance-command'),'report');
+  if (action === 'report') await expect(page.getByLabel('金額（人民幣）',{exact:true})).toBeVisible();
   await page.goBack(); await expect(page).toHaveURL('/guide'); expect(writes).toEqual([]);
 });
 
@@ -32,7 +31,7 @@ test('canonical arrangement targets keep person and history when manually return
   const legacy = page.getByRole('link',{name:'舊版',exact:true});
   await expect(legacy).toHaveAttribute('href','/activities/listen/conditions?person=missing&page=2');
   await legacy.click(); await expect(page).toHaveURL('/activities/listen/conditions?person=missing&page=2');
-  expect(await page.evaluate(key => localStorage.getItem(key),key)).toBeNull();
+  expect(await page.evaluate(key => localStorage.getItem(key),key)).toBe('legacy');
   await page.goto('/?event=listen&action=finance'); await expect(page).toHaveURL('/activities/listen/finance');
 });
 
@@ -46,7 +45,7 @@ test('remembered Beta preserves the existing party draft and all unreviewed entr
   await expect(page.getByLabel('稱呼',{exact:true})).toHaveValue('原同行草稿');
   // The existing draft remains guarded when leaving the form.
   page.on('dialog',dialog=>void dialog.accept());
-  for(const path of ['/?event=listen&action=manage','/?event=listen&action=claim','/activities/listen?view=rooms&view=songs']) {
+  for(const path of ['/?event=listen&action=management','/?event=listen&claim=bad','/activities/listen?view=rooms&view=songs']) {
     await page.goto(path); await expect(page.locator('.beta-header')).toHaveCount(0);
   }
   await page.goto('/?event=listen&action=join&action=finance');

@@ -99,9 +99,9 @@ test.describe('music preview',()=>{
       await expect(row).toContainText('候補第 1 位');
       await expect(row.getByRole('button')).toHaveCount(0);
       // Music access is separate from an organizer's roster responsibilities.
-      await expect(row.getByRole('link')).toHaveCount(2);
+      await expect(row.getByRole('link')).toHaveCount(1);
       await expect(row.getByRole('link',{name:'管理 小白 的報名',exact:true})).toHaveAttribute('href','/beta/activities/listen?person=managed-listen&view=roster');
-      await expect(row.getByRole('link',{name:'核對 小白 的安排',exact:true})).toHaveAttribute('href','/beta/activities/listen?person=managed-listen&view=roster&mode=conditions');
+      await expect(row.getByRole('link',{name:'核對 小白 的安排',exact:true})).toHaveCount(0);
       await expect(row.getByRole('link',{name:/成分/})).toHaveCount(0);
       await expect(row.locator('.music-affordance')).toHaveCount(0);
       await expect(page.getByRole('dialog',{name:'音樂成分'})).toHaveCount(0);
@@ -298,7 +298,7 @@ test.describe('music preview',()=>{
   test('shows only my level for my own music without an extra profile read',async({page,context})=>{
     await music(context,'alice');
     await page.goto('/beta/activities/listen');
-    const person=page.locator('#participants').getByRole('button').filter({has:page.locator('.participant-name small',{hasText:'我'})});
+    const person=page.locator('#participants .beta-participant-row').filter({has:page.locator('.participant-name small',{hasText:'我'})}).getByRole('button',{name:/^查看 .+ 的成分$/});
     await expect(person).toBeVisible();
     let reads=0;
     await page.route('**/api/v2/me/music',async route=>{reads++;await route.continue();});

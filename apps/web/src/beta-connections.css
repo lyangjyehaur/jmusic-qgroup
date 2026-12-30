@@ -123,3 +123,15 @@
 @media(--app-beta-playlist-phone){
  .beta-app .beta-playlist .beta-song-filters:has(button:nth-child(6)) button{padding-inline:var(--beta-space-px-4)}
 }
+.beta-app .profile-event .beta-select{max-width:100%;min-width:0;width:100%;margin:4px 0}
+.beta-app .profile-event .beta-select>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.beta-app .profile-event .shared-set{border-top:1px solid var(--edge);padding-top:12px}
+.beta-app .profile-event .shared-set .duet-box{padding:0;border:0}
+.beta-app .profile-event .duet-track{min-height:44px}
+.beta-app .connection-profile .all-picks{width:100%;min-height:44px;font-size:14px;color:var(--active)}
+.beta-app .connection-profile .discovery-section-title .segments button{min-height:40px}
+.beta-app .interest-connections .peer-match{display:flex;align-items:center;gap:4px;min-height:44px;min-width:0;overflow-wrap:anywhere;font-size:13px;color:var(--muted);text-align:right}
+.beta-app .interest-connections .peer-match .icon{flex:none;width:14px}
+@media(max-width:849px){
+ .beta-app .connection-grid[data-shared]>aside{order:-1}
+}

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createMusicSearchRank } from '@qgroup/domain';
 import { BetaButton, BetaSegments } from './beta-ui';
-import { useNextGathering } from './beta-interest-connections';
+import { Disc3,MonitorPlay } from 'lucide-react';
+import { useGatherings } from './beta-interest-connections';
 import { useConnectionRoster,useAnimeConnections } from './beta-event-connections';
 import { BetaBack } from './beta-shell';
 import { betaPersonalReturn } from './beta-personal-navigation';
@@ -30,20 +31,30 @@ function Suggestions({viewer}:{viewer:Member}) {
   const location=useLocation();
   const {sort,change}=useMusicMatchSort();
   const [params,setParams]=useSearchParams();
-  const next=useNextGathering(viewer);
-  const event=params.get('event')||next?.id||'',only=!!event&&(params.has('event')?params.get('scope')!=='all':params.get('scope')==='event');
+  const {feed,upcoming,recent}=useGatherings(viewer);
+  const explicit=params.get('event'),scope=params.get('scope');
+  const choices=scope==='recent'?recent:upcoming;
+  const event=explicit||choices.find(e=>e.id===params.get('at'))?.id||choices[0]?.id||'';
+  const only=explicit?scope!=='all':scope==='recent'||scope==='event';
   const back=betaPersonalReturn(location.state?.betaFrom,'/beta/activities/'+encodeURIComponent(event));
   const roster=useConnectionRoster(viewer,only?event:'');
-  const ids=new Set(roster.isSuccess?roster.data.participants.filter(p=>p.status==='confirmed'&&p.attendance!=='absent').map(p=>p.connection?.profileId):[]);
+  const present=roster.isSuccess&&roster.isFetchedAfterMount?roster.data.participants.filter(p=>p.status==='confirmed'&&p.attendance!=='absent'&&!p.accessState&&!p.participationNeedsReview):[];
+  const ids=new Set(present.some(p=>p.isMe)?present.map(p=>p.connection?.profileId):[]);
   const anime=useAnimeConnections(viewer);
 
   const q=params.get('q')??'';
   const take=Number(params.get('take')),limit=Number.isSafeInteger(take)&&take>=24?Math.min(take,10000) :24;
-  function update(key:string,value:string){const next=new URLSearchParams(params);if(key!=='take')next.delete('take');if(value)next.set(key,value);else next.delete(key);setParams(next,{replace:true,preventScrollReset:true,state:location.state});}
+  function update(key:string,value:string){const next=new URLSearchParams(params);if(key!=='take')next.delete('take');
+    if(key==='scope'&&!explicit){
+      const first=value==='recent'?recent[0]:value==='event'?upcoming[0]:undefined;
+      if(first)next.set('at',first.id);else next.delete('at');
+    }
+    if(value)next.set(key,value);else next.delete(key);setParams(next,{replace:true,preventScrollReset:true,state:location.state});}
   const query=useQuery({queryKey:['private',viewer.scope,'music-matches',viewer.musicEpoch,sort,'exclude-removed','connections'],
     queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/matches',{signal,query:{sort,excludeRemoved:'1',connections:'1'}}),
     refetchOnMount:'always',refetchInterval:30000});
-  const ready=query.isSuccess&&query.isFetchedAfterMount&&(!only||roster.isSuccess);
+  const pendingScope=only&&!explicit&&(feed.isPending||feed.hasNextPage);
+  const ready=query.isSuccess&&query.isFetchedAfterMount&&!pendingScope&&(!only||!event||roster.isSuccess&&roster.isFetchedAfterMount);
   useBetaListPosition(ready,viewer.scope);
   const {matches=[],sparseMatches=[]}=query.data??{};
   const {regular,limited,rank}=useMemo(()=>{
@@ -53,33 +64,46 @@ function Suggestions({viewer}:{viewer:Member}) {
     const project=({member,shared,stats,upcoming}:typeof matches[number])=>{
       const titles=shows.get(member.id)?.map(item=>item.title)??[];
       return {id:member.id,name:member.name,avatar:member.avatarUrl,upcoming,count:stats.sharedCount+titles.length,
-        aliases:[...shared.map(pick=>pick.name),...titles]};
+        aliases:[...shared.map(pick=>pick.name),...titles],music:shared.map(pick=>pick.name),titles};
     };
     const regular=matches.map(project),limited=sparseMatches.map(project);
     for(const person of sharedShows){
       const id=person.musicProfileId;
       if(!id||known.has(id)||!person.anime.length)continue;
-      regular.push({id,name:person.name,avatar:undefined,upcoming:undefined,count:person.anime.length,aliases:person.anime.map(item=>item.title)});
+      regular.push({id,name:person.name,avatar:undefined,upcoming:undefined,count:person.anime.length,music:[],titles:person.anime.map(item=>item.title),aliases:person.anime.map(item=>item.title)});
     }
     return {regular,limited,rank:createMusicSearchRank([...regular,...limited])};
   },[matches,sparseMatches,anime.data,anime.isSuccess]);
   const filter=(items:typeof regular)=>items.filter(row=>!only||ids.has(row.id)).map(row=>({row,rank:q?rank(row.id,q):0}))
     .filter(value=>Number.isFinite(value.rank)).sort((a,b)=>a.rank-b.rank).map(value=>value.row);
   const found=filter(regular),sparse=filter(limited),total=found.length+sparse.length;
-  const rows=(items:typeof regular)=>items.map(({id,name,avatar,count,aliases,upcoming})=>
+  const rows=(items:typeof regular)=>items.map(({id,name,avatar,count,music,titles,upcoming})=>
     <DiscoveryRow key={id} to={'/beta/people/'+encodeURIComponent(id)}
       art={<Avatar name={name} url={avatar} size={44}/>}
-      title={name} detail={aliases.slice(0,2).join(' · ')}
+      title={name} detail={<span className="peer-topics">
+        {!!music.length&&<span><Disc3 aria-hidden="true"/>{music.slice(0,titles.length?1:2).join(' · ')}</span>}
+        {!!titles.length&&<span><MonitorPlay aria-hidden="true"/>{titles.slice(0,music.length?1:2).join(' · ')}</span>}
+      </span>}
       aside={<>共同 {count} 項{upcoming&&<span className="duet-upcoming">即將同場</span>}</>}/>);
   return <div className="beta-discovery">
-    {params.has('event')&&<BetaBack to={back} label={null}>返回活動</BetaBack>}
-    {event&&<BetaSegments label="同好範圍" options={['全部',params.has('event')?'這場活動':'下一場活動']} index={only?1:0} onSelect={i=>update('scope',params.has('event')?(i?'':'all'):(i?'event':''))}/>}
+    {explicit&&<BetaBack to={back} label={null}>{back.startsWith('/beta/interests/')?'返回興趣':'返回活動'}</BetaBack>}
+    {explicit?<BetaSegments label="同好範圍" options={['全部','這場活動']} index={only?1:0} onSelect={i=>update('scope',i?'':'all')}/>:
+      (!!upcoming.length||!!recent.length||only)&&<BetaSegments label="同好範圍" options={['全部','即將同場','最近同場']} index={!only?0:scope==='recent'?2:1}
+        onSelect={i=>update('scope',i===2?'recent':i?'event':'')}/>}
+    {only&&!explicit&&!!event&&<div className="peer-event"><BetaSelect label="同場活動" disabled={choices.length===1}
+      options={choices.map(e=>[e.id,e.startsAt.slice(5,10)+' · '+e.title] as const)} value={event} onChange={id=>update('at',id)}/>
+      <Link className="peer-event-link" to={'/beta/activities/'+encodeURIComponent(event)} state={{betaFrom:location.pathname+location.search}}>查看活動</Link></div>}
+    {!only&&<nav className="peer-links" aria-label="社群工具">
+      <Link to="/beta/interests/music?section=community" state={{betaFrom:location.pathname+location.search}}>找搭子</Link>
+      <Link to="/beta/interests/music?section=community&tab=circles" state={{betaFrom:location.pathname+location.search}}>同好圈子</Link>
+    </nav>}
     <DiscoveryTools q={q} label="搜尋同好" placeholder="稱呼、共同喜好或 QQ" change={value=>update('q',value)}
       action={/^\d{5,20}$/.test(q.trim())?<Lookup viewer={viewer} query={q.trim()}/>:undefined}>
       <BetaSelect label="推薦排序" value={sort} disabled={false}
         options={[['rare','共同項優先'],['familiar','熟悉度優先']]} onChange={value=>change(value==='familiar'?'familiar':'rare')}/>
     </DiscoveryTools>
-    {only&&roster.error?<Failure error={roster.error} retry={()=>void roster.refetch()}/>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:
+    {only&&!explicit&&feed.error?<Failure error={feed.error} retry={()=>void feed.refetch()}/>:
+      pendingScope?<LoadingNotice>正在核對同場活動…</LoadingNotice>:only&&!event?<p className="discovery-empty" role="status">沒有符合的活動。</p>:only&&roster.error?<Failure error={roster.error} retry={()=>void roster.refetch()}/>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:
       !ready?<LoadingNotice>正在尋找同好…</LoadingNotice>:
       !query.data.mine.length&&!regular.length?<Link className="btn" to={betaMyMusic} state={{betaFrom:location.pathname+location.search}}>設定我的成分</Link>:
       !regular.length&&!limited.length?<p className="discovery-empty" role="status">目前沒有選擇相同詞條的同好。</p>:<>

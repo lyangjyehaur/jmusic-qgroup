@@ -33,6 +33,7 @@ test('direct replies preserve wants, returns focus, and filters answered songs w
   await expect(button(page,'想唱 第一首')).toHaveAttribute('aria-pressed','true');await expect(page.getByRole('status')).toContainText('已填 1 / 3');
   await page.getByRole('group',{name:'篩選歌曲',exact:true}).getByRole('button',{name:'待填',exact:true}).click();await expect(page.getByRole('heading',{name:'第一首',exact:true})).toHaveCount(0);
   await level(page,'第二首','不會').click();await expect(page.getByRole('heading',{name:'第二首',exact:true})).toHaveCount(0);
+  await expect(level(page,'第三首','會唱')).toBeFocused();
   await button(page,'回覆統計').click();await expect(page.locator('.beta-song-row')).toHaveCount(1);
   await button(page,'回覆統計').click();await button(page,'全部').click();
   await level(page,'第一首','會唱').click();await expect(level(page,'第一首','會唱')).toHaveAttribute('aria-pressed','false');
@@ -57,8 +58,8 @@ test('room workspace selects people in a search, assigns the batch once and revi
   await button(page,'多選').click();
   const rows=page.locator('.beta-room-person'),names=await rows.getByRole('checkbox').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')||n.getAttribute('aria-labelledby')));expect(names.length).toBeGreaterThan(1);
   const search=page.getByRole('textbox',{name:'搜尋分房人員',exact:true});await search.fill('小青');await page.getByRole('checkbox',{name:/選取目前顯示的/}).check();
-  const selected=await rows.count();expect(selected).toBeGreaterThan(0);await page.getByRole('combobox',{name:'將選取人員分配到',exact:true}).click();await page.getByRole('option',{name:'同房',exact:true}).click();await button(page,'分配 '+selected+' 人').click();
-  await expect(page.getByRole('combobox',{name:'將選取人員分配到',exact:true})).toHaveCount(0);await search.fill('');await page.getByRole('combobox',{name:'顯示人員',exact:true}).click();await page.getByRole('option',{name:'同房',exact:true}).click();await expect(rows).toHaveCount(selected);
+  const selected=await rows.count();expect(selected).toBeGreaterThan(0);await page.locator('.room-batch').getByRole('button',{name:'同房',exact:true}).click();
+  await expect(page.locator('.room-batch')).toHaveCount(0);await search.fill('');await page.getByRole('combobox',{name:'顯示人員',exact:true}).click();await page.getByRole('option',{name:'同房',exact:true}).click();await expect(rows).toHaveCount(selected);
   await button(page,'展開包間設定').click();await button(page,'移除包間 1').click();await expect(page.getByText('移除包間後，'+selected+' 人回到待分配。',{exact:true})).toBeVisible();await button(page,'取消').click();await expect(rows).toHaveCount(selected);
   await page.getByRole('checkbox',{name:'已核對包間人員與付款人，確認保存。',exact:true}).check();await button(page,'保存預分包間').click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
   const saved=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:await headers(context)})).json();expect(saved.rooms[0].person_ids).toHaveLength(selected);expect(new Set(saved.rooms.flatMap((r:{person_ids:string[]})=>r.person_ids)).size).toBe(selected);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -161,4 +162,62 @@ test('personal home opens only my known songs and restores that shortcut after r
   await expect(page.locator('.beta-next-event')).toBeVisible();
   release();
   await expect(shortcut).toBeFocused();
+});
+
+test('my current room opens a scoped song list without posting or using a guest identity',async({page,context})=>{
+  await login(context);await songs(context);await page.setViewportSize({width:320,height:700});
+  await page.route('**/activities/listen/roster*',async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),hasPlaylist:true}});
+  });
+  const member=(id:string)=>({id,name:id,status:'confirmed',missing:false,is_me:id==='self-listen',managed_guest:false});
+  await page.route('**/activities/listen/rooms/overview',async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),kind:'plan',has_self:true,my_room_id:'one',
+      rooms:[{id:'one',name:'紅組',payer_name:'小青',people:[member('self-listen'),member('peer')]}],unassigned:[]}});
+  });
+  await page.route('**/activities/listen/playlist',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    data.people.push({...member('peer'),canReply:false},{...member('outside'),canReply:false});
+    data.songs.forEach((song:{replies:unknown[]},i:number)=>{
+      song.replies=['self-listen',i?'outside':'peer'].map(attendeeId=>({attendeeId,wants:false,level:'yes',revision:1}));
+    });
+    await route.fulfill({response,json:data});
+  });
+  const writes:string[]=[];
+  page.on('request',r=>{if(r.method()!=='GET')writes.push(r.url());});
+  await page.goto('/beta/activities/listen?view=rooms');
+  await page.getByRole('link',{name:'同房一起唱'}).click();
+  await expect(page.locator('.beta-song-row')).toHaveCount(1);
+  await expect(page.locator('.beta-song-row')).toContainText('第一首');
+  await expect(page.getByRole('combobox',{name:'替誰填寫'})).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.reload();await expect(page.locator('.beta-song-row')).toHaveCount(1);
+  await button(page,'全部').click();await expect(page.locator('.beta-song-row')).toHaveCount(3);
+  await page.goBack();await expect(page).toHaveURL('/beta/activities/listen?view=rooms');
+  await expect(page.getByRole('link',{name:'同房一起唱'})).toBeVisible();
+  await page.unrouteAll({behavior:'wait'});
+  expect(writes).toEqual([]);
+});
+
+test('finished playlist can advance to a song and prepare a private copy before saving',async({page,context})=>{
+  await login(context);await songs(context);
+  await page.route('**/api/v2/activities/listen',async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),phase:'ended',lifecycle:'ended',estimatedOver:true}});
+  });
+  const writes:string[]=[];
+  page.on('request',req=>{if(req.method()==='POST'&&req.url().endsWith('/me/songs'))writes.push(req.url());});
+  await page.goto('/beta/activities/listen?view=songs');
+  await button(page,'第一首').click();
+  await button(page,'下一首').click();
+  await page.getByRole('dialog',{name:'第二首'}).getByRole('link',{name:'加入我的歌單'}).click();
+  await expect(page.locator('.library-pick')).toContainText('第二首');
+  await button(page,'設定會唱程度').click();
+  await expect(page.getByLabel('歌名',{exact:true})).toHaveValue('第二首');
+  await expect(page.getByLabel('歌手',{exact:true})).toHaveValue('測試歌手');
+  expect(writes).toHaveLength(0);
+  await button(page,'加入歌單').click();
+  await expect(page.locator('.library-pick')).toContainText('已在我的歌單');
+  expect(writes).toHaveLength(1);
 });

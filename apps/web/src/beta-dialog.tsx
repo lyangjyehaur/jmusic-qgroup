@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react';
+import { useSheetDrag } from './beta-sheet-drag';
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 
@@ -14,6 +15,7 @@ export function BetaDialog({title, children, onClose, closeLabel, footer, locked
   const [portalContainer,setPortalContainer]=useState<HTMLElement|null|undefined>(null);
   useEffect(()=>{setPortalContainer(container?container.current:undefined);},[container]);
   const [popup,setPopup]=useState<HTMLDivElement|null>(null);
+  const drag=useSheetDrag(popup,locked);
   useLayoutEffect(()=>{
     const viewport=window.visualViewport,el=popup;
     if(!viewport||!el)return;
@@ -38,7 +40,7 @@ export function BetaDialog({title, children, onClose, closeLabel, footer, locked
     <Dialog.Portal container={portalContainer}>
       <Dialog.Backdrop className="beta-backdrop"/>
       <Dialog.Popup ref={setPopup} aria-busy={locked||undefined} className={['beta-dialog',className].filter(Boolean).join(' ')} finalFocus={returnFocus}>
-        <div className="row beta-dialog-heading">
+        <div className="row beta-dialog-heading" {...drag}>
           <Dialog.Title>{title}</Dialog.Title>
           <Dialog.Close className="quiet circle" aria-label={closeLabel} disabled={locked}><X className="icon"/></Dialog.Close>
         </div>

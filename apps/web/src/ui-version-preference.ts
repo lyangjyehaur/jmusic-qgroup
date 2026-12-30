@@ -4,22 +4,30 @@ import { betaRosterDestination } from './beta-roster-navigation';
 
 export const UI_VERSION_KEY = 'qgroup:ui-version:v1';
 
-const reviewedActions = new Set(['detail','join','party','tentative','withdraw','conditions','finance','settlement','attendance','report','onsite']);
+// Direct tasks have their own focused entry even in a new QQ webview.
+// Reading links and ordinary /activities pages still honor the browser choice.
+const botTasks = new Set(['join','party','tentative','withdraw','conditions','attendance','report','onsite','invite','claim','copy','manage','todos']);
+const reviewedActions = new Set(['detail','finance','settlement',...botTasks]);
 const positiveInteger = (value: string) => /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 const singleQuery = (query: URLSearchParams, allowed: readonly string[]) => [...query.keys()].every(key => allowed.includes(key) && query.getAll(key).length === 1);
 function preferredAction(group: string, event: string, action: string) {
-  if (!reviewedActions.has(action)) return null;
+  if (!reviewedActions.has(action) || ['new','drafts','participation'].includes(event)) return null;
   const entry = legacyNavigation('/', '?' + new URLSearchParams({event, action}), '');
   if (entry?.kind !== 'redirect') return null;
   const url = new URL(entry.to, 'https://navigation.invalid');
-  return preferredBetaEntry(group + url.pathname, url.search, url.hash);
+  if (action === 'copy' || action === 'invite' || action === 'claim') return group + '/beta' + entry.to;
+  if (action === 'manage') return group + '/beta/activities/' + event + '/edit';
+  if (action === 'todos') return group + '/beta/inbox?tab=todo&event=' + event;
+  const target = preferredBetaEntry(group + url.pathname, url.search, url.hash);
+  // Only the bot's explicit join action opens the focused sheet. Keep /signup
+  // available for full forms, pending operations and explicit party presets.
+  return target && action === 'join' ? group + '/beta/activities/' + event + '?view=join' : target;
 }
 
 /** Only an explicit version switch changes this browser's preference. */
 export function rememberUiVersion(version: 'beta' | 'legacy') {
   try {
-    if (version === 'beta') localStorage.setItem(UI_VERSION_KEY, 'beta');
-    else localStorage.removeItem(UI_VERSION_KEY);
+    localStorage.setItem(UI_VERSION_KEY, version);
   } catch { /* Restricted storage must not prevent navigation. */ }
 }
 
@@ -39,6 +47,13 @@ export function preferredBetaEntry(pathname: string, search: string, hash: strin
   if ((path === '/' || path === '/index.html') && rootQuery.has('event')) {
     if (hash || !singleQuery(rootQuery, ['event','action'])) return null;
     return preferredAction(prefix, rootQuery.get('event')!, rootQuery.get('action') ?? 'detail');
+  }
+  if (!search && !hash) {
+    const reading = new Map([
+      ['/index.html','/activities'], ['/music','/interests/music'], ['/anime','/interests/anime'],
+      ['/people','/people'], ['/people/anime','/people?tab=anime'], ['/me','/me'], ['/live','/live'], ['/inbox','/inbox'],
+    ]).get(path.replace(/\/$/, ''));
+    if (reading) return prefix + '/beta' + reading;
   }
   const detail = /^\/activities\/([^/]+)(\/(?:share|conditions|finance|settlement|signup|registration|attendance))?\/?$/.exec(path);
   if (detail) {
@@ -95,9 +110,15 @@ export function preferredBetaEntry(pathname: string, search: string, hash: strin
 /** A new document gets the matching Beta shell; SPA legacy fallbacks remain usable. */
 export function redirectPreferredUi(): boolean {
   try {
-    if (localStorage.getItem(UI_VERSION_KEY) !== 'beta') return false;
     const target = preferredBetaEntry(location.pathname, location.search, location.hash);
     if (!target) return false;
+    const action = new URLSearchParams(location.search).get('action');
+    if (!action || !botTasks.has(action)) {
+      // Older clients stored no key for legacy. Everyone starts on Beta
+      // until they explicitly choose the old interface in this browser.
+      try { if (localStorage.getItem(UI_VERSION_KEY) === 'legacy') return false; }
+      catch { /* Private webviews can still open the default interface. */ }
+    }
     location.replace(target);
     return true;
   } catch { return false; }

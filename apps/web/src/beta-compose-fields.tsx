@@ -45,9 +45,10 @@ export function ComposeFields(p:Fields){
 }
 
 const hours=Array.from({length:24},(_,i)=>[String(i+1),String(i+1)+uiText(' 小時')] as const);
+import { durationOptions } from './beta-extension';
 export function DurationField({value,locked,onChange}:{value:string;locked:boolean;onChange:(hours:string)=>void}){
   return <div className="schedule-row"><span><Timer className="icon"/>持續時間</span>
-    <BetaSelect label="持續時間" value={value||uiText('請選擇')} disabled={locked} onChange={onChange} options={hours}/>
+    <BetaSelect label="持續時間" value={value||uiText('請選擇')} disabled={locked} onChange={onChange} options={durationOptions(value,hours)}/>
   </div>;
 }
 

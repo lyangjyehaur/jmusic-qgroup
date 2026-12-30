@@ -26,9 +26,9 @@
 | --- | --- | --- |
 | 本輪 | [活動詳情](../apps/web/src/activity-detail.tsx)、[共用草稿](../apps/web/src/activity-drafts.tsx) | 先前 Beta 略過調查切換後仍開空白表單。現從詳情「更多」或正式發起頁「再辦一次」帶入安排。日期、開始時間和期限重新指定，普通新建和不同來源的草稿分開。沿用既有可見性、費用文字合併、發布及錯誤恢復規則。 |
 | 本輪 | [活動足跡](../apps/web/src/beta-personal-history.tsx)、[列表返回](../apps/web/src/beta-list-navigation.ts) | 返回同場成員時保留全部展開狀態，重新讀完允許查看的名單再定位。提早記住已點選的卡片，避免其他資料未讀完時遺失返回點。 |
-| P2-D | [待辦種類](../apps/web/src/inbox-todo.ts)、[收件匣](../apps/web/src/beta-inbox.tsx) | 調查日期和時段本來就指向 Beta，本輪修正舊版標記。成團和結束已有 Beta 操作，待辦仍到舊版。下一輪在收件匣內按活動合併展示，分開本人與主辦責任。跳轉只預選，確認後才提交。保留延長、失敗重試及舊稿核對。 |
-| P2-D | [名冊](../apps/web/src/activity-roster.tsx)、[Beta 名冊](../apps/web/src/beta-activity-roster.tsx) | 代報認領、補報名邀請、管理分工仍使用舊版。先帶回從指定同行「邀請本人認領」，按報名 ID 定位。不可因同名選錯人，既有付款責任、有效期、權限、令牌及撤銷語意都要核對。 |
-| P2-D | [參加紀錄](../apps/web/src/participation.tsx) | 目前足跡是過往報名，不能算作出席。按需打開「我的參加紀錄」，沿用原統計 API、期間及活動類型篩選，返回保留篩選與位置。整體排名暫不放上個人首頁。 |
+| P2-D | [收件匣](../apps/web/src/beta-inbox.tsx) | 待辦按活動合併，區分本人和管理操作。成團、結束只預選並開啟核對視窗，延長從結束視窗轉到時間編輯。未解決的請求與舊稿仍由原控制器處理。 |
+| P2-D | [代報認領](../apps/web/src/activity-claims.tsx)、[補報名邀請](../apps/web/src/activity-invitations.tsx) | 名冊的「其他名冊操作」可建立邀請及核對申請。本人代報的同行可從活動名單按報名 ID 預選。分享連結保留所在群，接受邀請須核對安排及候補。認領保留原隊位與付款責任。管理分工仍使用舊版。 |
+| P2-D | [我的參加紀錄](../apps/web/src/beta-participation-records.tsx) | 從「我的」進入 `/beta/me/participation`。足跡仍顯示過往報名，參加次數由原統計 API 計算。期間、活動類型與頁碼保存在網址內，活動詳情可返回原紀錄。整體排名維持舊版。 |
 | 後續 | [活動歌單](../apps/web/src/activity-playlist.tsx)、[分房](../apps/web/src/beta-activity-rooms.tsx) | 複製其他活動的歌單已在共用歌單設定中，可補來源選擇器，保留網址輸入及只複製正式歌曲的規則。預分歷史仍到舊版，宜放在現有版本號旁按需查看。 |
 | 後續 | [全站搜尋](../apps/web/src/search.tsx)、[找搭子](../apps/web/src/music-shouts.tsx)、[圈子](../apps/web/src/music-circles.tsx) | 舊版跨活動、詞條、同好的搜尋值得保留，從現有搜尋展開即可。找搭子與圈子待興趣分支整合後評估，避免新增常駐導航。 |
 

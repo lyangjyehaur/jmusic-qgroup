@@ -12,9 +12,8 @@ export function betaFinanceDestination(path:string) {
 
 export function betaFinanceTodo(todo:InboxTodo) {
   if(!['settlement','reports','payment','refund','reconcile'].includes(todo.kind))return null;
-  const query=new URLSearchParams({view:todo.kind==='settlement'?'settlement':'finance'});
+  const query=new URLSearchParams({view:['settlement','payment','refund'].includes(todo.kind)?'settlement':'finance'});
   if(todo.kind==='settlement')query.set('edit','1');
-  if(todo.kind==='payment')query.set('preset','report');
   return '/beta/activities/'+encodeURIComponent(todo.eventId)+'?'+query;
 }
 

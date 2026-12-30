@@ -17,12 +17,13 @@ test('Beta inbox keeps real task destinations, unread pages and the personal ret
   const entry=page.getByRole('main').getByRole('link',{name:'收件匣',exact:true});
   await entry.click();
   await expect(page).toHaveURL('/beta/inbox');
-  await expect(tasks(page).getByRole('listitem')).toHaveCount(3);
-  await page.getByRole('button',{name:'查看全部 6 筆待辦'}).click();
+  await expect(tasks(page)).toHaveCount(0);
+  await expect(notices(page).getByRole('listitem')).toHaveCount(100);
+  await page.getByRole('button',{name:'待處理 6'}).click();
   await expect(tasks(page).getByRole('listitem')).toHaveCount(6);
   await expect(tasks(page).getByRole('link',{name:/處理退出申請/})).toHaveAttribute('href',/\?view=roster$/);
   await expect(tasks(page).getByRole('link',{name:/款項申報待核對/})).toHaveAttribute('href',/\/beta\/activities\/[^?]+\?view=finance$/);
-  await page.getByRole('button',{name:'全部',exact:true}).click();
+  await page.getByRole('button',{name:'通知 105',exact:true}).click();
   await expect(notices(page).getByRole('listitem')).toHaveCount(100);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByRole('button',{name:'未讀 105',exact:true}).click();
@@ -39,7 +40,7 @@ test('Beta inbox keeps real task destinations, unread pages and the personal ret
   await page.getByRole('button',{name:'收件匣',exact:true}).click();
   await expect(page.getByRole('button',{name:'未讀 5',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(target).toBeFocused();
-  await page.getByRole('button',{name:'待辦 6',exact:true}).click();
+  await page.getByRole('button',{name:'待處理 6',exact:true}).click();
   await expect(tasks(page).getByRole('listitem')).toHaveCount(6);
   await page.getByRole('button',{name:'返回',exact:true}).click();
   await expect(page).toHaveURL('/beta/me');
@@ -76,7 +77,7 @@ test('Beta inbox keeps event filtering, damaged originals and private recovery s
   await page.goto('/beta/inbox?event=listen');
   await expect(tasks(page).getByRole('listitem')).toHaveCount(6);
   await expect(page.getByRole('link',{name:'回到活動'})).toHaveAttribute('href','/beta/activities/listen');
-  await page.getByRole('button',{name:'待辦 6'}).click();
+  await page.getByRole('button',{name:'待處理 6'}).click();
   await expect(page).toHaveURL('/beta/inbox?event=listen&tab=todo');
   await page.getByRole('button',{name:'本機操作與恢復'}).click();
   await page.evaluate(scope=>{
@@ -95,7 +96,7 @@ test('personal agenda limits previews, links all tasks and returns to the same c
   await login(context);await page.setViewportSize({width:320,height:640});
   await page.goto('/beta/me');
   const all=page.locator('.beta-task-heading');
-  await expect(all).toContainText('待辦 · 6');
+  await expect(all).toContainText('待處理 · 6');
   const group=page.locator('.beta-task-row');
   await expect(group).toHaveCount(1);
   await expect(group).toHaveAttribute('href','/beta/inbox?event=listen&tab=todo');
@@ -111,4 +112,16 @@ test('personal agenda limits previews, links all tasks and returns to the same c
   await page.getByRole('link',{name:'活動草稿',exact:true}).click();
   await page.getByRole('button',{name:'我的',exact:true}).click();
   await expect(page.getByRole('link',{name:'活動草稿',exact:true})).toBeFocused();
+});
+
+test('withdrawal review opens over tasks and returns focus without leaving the inbox',async({page,context})=>{
+  await login(context);
+  await page.goto('/beta/inbox?tab=todo');
+  const trigger=tasks(page).getByRole('link',{name:/處理退出申請/});
+  await trigger.click();
+  const dialog=page.getByRole('dialog',{name:'處理退出申請'});
+  await expect(dialog.getByText('查看完整資料')).toBeVisible();
+  await expect(page).toHaveURL(/\/beta\/inbox/);
+  await dialog.getByRole('button',{name:'關閉待辦'}).click();
+  await expect(trigger).toBeFocused();
 });
