@@ -161,14 +161,16 @@ test('detail prompt reloads a superseded decision and needs a new tap',async({pa
 });
 
 test('arrangement todos and notices enter Beta review and return to the same inbox item',async({page,context})=>{
-  const id=await companion(context);await page.goto('/beta/inbox?tab=todo');const todo=page.getByRole('link',{name:/確認變更後的安排/});await expect(todo).toHaveAttribute('href',conditions(id));await todo.click();await expect(page.getByRole('heading',{name:'我的安排確認',exact:true})).toBeVisible();await button(page,'收件匣').click();await expect(page).toHaveURL('/beta/inbox?tab=todo');await expect(todo).toBeFocused();
-  await button(page,'全部').click();const notice=page.getByRole('region',{name:'站內通知',exact:true}).getByRole('link').filter({hasText:'安排變更'}).first();await expect(notice).toHaveAttribute('href',conditions(id));await notice.click();await expect(page.getByRole('heading',{name:'目前安排 · 第 2 版',exact:true})).toBeVisible();
-  await choose(page);await respond(page).click();await expect(page.getByText('安排確認已保存。',{exact:true})).toBeVisible();await button(page,'收件匣').click();await expect(page.getByText('目前沒有待辦事項。',{exact:true})).toBeVisible();await expect(notice).toBeFocused();
+  const id=await companion(context);await page.goto('/beta/inbox?tab=todo');const todo=page.getByRole('link',{name:/確認變更後的安排/});await expect(todo).toHaveAttribute('href',conditions(id));await todo.click();await expect(page.getByRole('heading',{name:'我的安排確認',exact:true})).toBeVisible();await button(page,'關閉待辦').click();await expect(page).toHaveURL('/beta/inbox?tab=todo');await expect(todo).toBeFocused();
+  await page.getByRole('button',{name:/^通知( \d+)?$/}).click();const notice=page.getByRole('region',{name:'站內通知',exact:true}).getByRole('link').filter({hasText:'安排變更'}).first();await expect(notice).toHaveAttribute('href',conditions(id));await notice.click();await expect(page.getByRole('heading',{name:'目前安排 · 第 2 版',exact:true})).toBeVisible();
+  await choose(page);await respond(page).click();await expect(page.getByText('安排確認已保存。',{exact:true})).toBeVisible();await button(page,'收件匣').click();await expect(notice).toBeFocused();
+  await button(page,'待處理').click();await expect(page.getByText('目前沒有待辦事項。',{exact:true})).toBeVisible();
 });
 
 test('an unknown legacy response recovers in Beta with the same person, payload and request key',async({page,context})=>{
   const id=await companion(context),requests:{key:string;body:unknown}[]=[];
   await page.route('**/api/v2/activities/'+id+'/attendees/*/conditions',async route=>{requests.push({key:route.request().headers()['idempotency-key']!,body:route.request().postDataJSON()});const response=await route.fetch();await route.fulfill({response,...(requests.length===1?{body:'{'}:{})});});
+  await page.addInitScript(()=>localStorage.setItem('qgroup:ui-version:v1','legacy'));
   await page.goto('/activities/'+id+'/conditions');await choose(page,'declined','原請求原因');await button(page,'提交安排確認').click();await expect(button(page,'重試安排回覆')).toBeVisible();const revision=(await current(context,id)).revision;
   page.on('dialog',dialog=>void dialog.accept());await page.goto('/beta/inbox');await page.getByRole('link',{name:'安排回覆',exact:true}).click();await expect(page).toHaveURL(conditions(id));await expectControlValue(page.getByLabel('原因（暫不同意時必填）',{exact:true}),'原請求原因');expect(requests).toHaveLength(1);
   await expect(button(page,'暫不同意新安排')).toBeDisabled();await button(page,'重試安排回覆').click();await expect(page.getByText('安排確認已保存。',{exact:true})).toBeVisible();expect(requests[1]).toEqual(requests[0]);expect((await current(context,id)).revision).toBe(revision);

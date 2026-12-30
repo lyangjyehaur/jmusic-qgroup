@@ -117,7 +117,8 @@ test('anime library filters preserve the originating work and the portrait poste
   const poster=page.locator('.discovery-detail-heading .discovery-poster');
   await expect(poster).toHaveCSS('height','132px');
   await page.getByRole('link',{name:'我的番劇',exact:true}).click();
-  await page.getByRole('searchbox').fill('anime');
+  await page.getByRole('button',{name:'搜尋我的番劇',exact:true}).click();
+  await page.getByRole('searchbox',{name:'搜尋我的番劇'}).fill('anime');
   for(const name of ['排序','觀看狀態篩選']){
     await page.getByRole('combobox',{name}).click();
     await page.getByRole('option').nth(1).click();
