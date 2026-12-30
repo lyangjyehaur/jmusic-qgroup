@@ -40,3 +40,7 @@
 .beta-app .task-attendee>button:first-child {flex:1;min-width:0;padding-inline:4px}
 .beta-app .task-attendee>button:last-child:not(:first-child) {min-height:44px;padding-inline:16px}
 .beta-app .task-attendee .attendance-present {color:var(--ink);font-weight:600}
+.beta-app .task-person-list .attendance-search{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.beta-app .task-person-list .attendance-search input{min-width:0;flex:1 1 106px;margin:0;font-size:16px}
+.beta-app .task-person-list .attendance-search .quiet{flex:none;min-height:44px;font-size:13px;background:var(--soft);border-radius:12px}
+.beta-app .task-person-list .attendance-search .quiet[aria-pressed=true]{color:var(--active);background:var(--green)}

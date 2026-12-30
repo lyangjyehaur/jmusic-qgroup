@@ -439,3 +439,29 @@
 .beta-app .beta-participant-row .participant-avatar{padding:3px;min-width:44px;min-height:44px;border-radius:50%;background:none}
 .beta-app .beta-participant-row .participant-avatar:hover{background:var(--soft)}
 .beta-app .beta-roster input[type=search]{width:100%;margin-top:12px}
+
+/* Keep the current task and its context together on short screens. */
+.beta-app .beta-detail-tools{display:inline-flex;align-items:center;gap:14px}
+.beta-app .beta-detail-tools .quiet{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-inline:4px;color:var(--ink)}
+.beta-app .beta-detail-tools .quiet .icon{width:16px}
+.beta-app .beta-detail .rsvp .signup-deadline{margin-bottom:0}
+.beta-app .rsvp .signup-options{display:flex;justify-content:space-between;gap:0 12px;flex-wrap:wrap;margin:4px 0 0}
+.beta-app .rsvp .signup-options .note-trigger{margin:0;min-height:44px}
+.beta-app .rsvp .signup-options+.big{margin:4px 0 0}
+.beta-app .rsvp .signup-info{border:0;margin:4px 0 -8px}
+.beta-app .rsvp .signup-info .signup-rules{width:100%}
+.beta-app .rsvp .signup-info .signup-rules summary{min-height:44px;justify-content:space-between}
+.beta-app .beta-detail .rsvp .note-controls button,.beta-app .beta-detail .beta-management>.quiet,.beta-app .beta-detail .beta-quick-trigger{min-height:44px}
+.beta-app .beta-detail .beta-quick-trigger{width:44px;flex-shrink:0}
+@media (--app-beta-mobile){
+ .beta-app main:has(.beta-detail)>.top{margin-top:-16px;margin-bottom:0}
+ .beta-app .beta-detail .info .beta-quick-title{margin-bottom:8px;gap:6px}
+ .beta-app .beta-detail .info>.detailrow{margin-block:5px;min-height:44px;gap:10px}
+ .beta-app .beta-detail .info>.detailrow .tile{width:36px;height:36px}
+ .beta-app .beta-detail .info>.detailrow .tile svg{width:19px;height:19px}
+ .beta-app .beta-detail .info .beta-host-line{margin-top:8px}
+ .beta-app .beta-detail .info,.beta-app .beta-detail .rsvp{padding-block:16px}
+ .beta-app .beta-detail .rsvp .signup-heading h2{font-size:16px}
+ .beta-app .beta-detail .info .beta-management{max-width:100%}
+ .beta-app .beta-join .beta-my-arrangements{margin-block:12px}
+}

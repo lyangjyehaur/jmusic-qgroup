@@ -406,9 +406,9 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
             onLeave={own.canWithdraw&&!locked?()=>{reviewExit.current=true;setDeferredReview('');setConfirm(true);}:undefined}/>
           </Suspense>:reviewLink)}
         {!editing&&!reviewRequired&&own.status==='tentative'&&own.canChange&&<Link className="btn big" to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'}))} state={{...conditionsState,companionFrom:data.id}}>確認參加</Link>}
-        {!join&&!editing&&!reviewRequired&&!own.withdrawalRequested&&own.status==='confirmed'&&self?.id===own.id&&
+        {!editing&&!reviewRequired&&!own.withdrawalRequested&&own.status==='confirmed'&&self?.id===own.id&&
           <>
-            <time className="beta-my-start" dateTime={event.startsAt}>{activityDisplayDate(event.startsAt,event.timezone)}</time>
+            {!join&&<time className="beta-my-start" dateTime={event.startsAt}>{activityDisplayDate(event.startsAt,event.timezone)}</time>}
             <MyArrangements viewer={viewer} event={event} personId={own.id}/>
           </>}
         {!editing&&companions.length>0&&<details className="beta-my-guests" open={join||undefined}>
@@ -487,19 +487,24 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
     }
     if(data.signupBlocker||data.selfRegistered||!selfOnly)return <>{join&&rules}<p>{data.signupBlocker||'請核對目前的報名資料。'}</p><Link className="quiet" to={betaRosterDestination(base+'/registration')} state={conditionsState}>查看我的報名</Link>{feedback}</>;
     return <>
-      <div className="beta-registration-heading">
+      <div className="beta-registration-heading signup-heading">
         <h2>{waiting?'目前已滿額':'參加活動'}</h2>
         {!!event.capacity&&!waiting&&event.capacity>event.confirmed&&<span className="beta-registration-name">剩餘 {event.capacity-event.confirmed} 個名額</span>}
       </div>
       {event.minimumParticipants>event.confirmed&&event.phase==='scheduled'&&<p>{event.minimumParticipants} 人成團，開始時人數不足會自動取消。</p>}
-      <p>報名截止於 {activityDisplayDate(event.deadline,event.timezone)}</p>
-      {showNote||draft.values.people[0]!.note?
-        <NoteInput value={draft.values.people[0]!.note} locked={locked} autoFocus={noteAutoFocus.current} onChange={note=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note}]}})}/>:
-        <BetaButton variant="plain" className="note-trigger" disabled={locked} onClick={()=>{noteAutoFocus.current=true;setShowNote(true);}}>
-          <MessageSquarePlus className="icon"/>新增備註
-        </BetaButton>}
+      <p className="signup-deadline">報名截止於 {activityDisplayDate(event.deadline,event.timezone)}</p>
+      {(showNote||draft.values.people[0]!.note)&&<NoteInput value={draft.values.people[0]!.note} locked={locked} autoFocus={noteAutoFocus.current} onChange={note=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note}]}})}/>}
+      <div className="beta-registration-tools signup-options">
+        <BetaButton variant="plain" className="note-trigger" disabled={locked} onClick={()=>{
+          if(showNote||draft.values.people[0]!.note){
+            if(draft.values.people[0]!.note)edit({values:{...draft.values,people:[{...draft.values.people[0]!,note:''}]}});
+            setShowNote(false);
+          }else{noteAutoFocus.current=true;setShowNote(true);}
+        }}>{showNote||draft.values.people[0]!.note?<><X className="icon"/>移除備註</>:<><MessageSquarePlus className="icon"/>新增備註</>}</BetaButton>
+        {companionLink}
+      </div>
       <BetaButton ref={signupFocus} className="big" disabled={locked} onClick={()=>void directSignup()}>{busy?'處理中…':waiting?'加入候補':'我要報名'}</BetaButton>
-      <div className="row signup-bottom">{rules}{companionLink}</div>
+      <div className="row signup-bottom signup-info">{rules}</div>
       {message&&<BetaButton variant="quiet" disabled={locked} onClick={()=>void rebase()}>讀取最新安排</BetaButton>}{feedback}</>;
   }
   const waitlistDialog=waitlistPreview&&<Modal title="確認加入候補" closeLabel="取消加入候補" onClose={()=>setWaitlistPreview(null)} footer={<><Button variant="secondary" onClick={()=>setWaitlistPreview(null)}>返回修改</Button><Button loading={busy} disabled={locked||stale} onClick={()=>void joinWaitlist()}>確認加入候補</Button></>}>

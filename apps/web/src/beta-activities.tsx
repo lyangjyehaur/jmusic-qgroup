@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { closedActivity, participationStage } from './beta-participation';
 import { betaRosterIntent } from './beta-roster-navigation';
 import { MyArrangements } from './beta-my-arrangements';
-import { Wallet, Navigation } from 'lucide-react';
+import { Share2,Wallet, Navigation } from 'lucide-react';
 import { FeeShortcut } from './beta-activity-fees';
 import { RepeatActivity } from './beta-repeat';
 import { ActivityNavigation } from './beta-activity-navigation';
@@ -109,16 +109,31 @@ function useEvent(viewer:Viewer,id:string,visible=true,refreshRoster=false) {
     queryFn:({signal})=>http.requestContract('GET /api/v2/activities/:id/roster',{params:{id},signal})});
   return {detail,roster};
 }
+// All cards share a single viewport observer. Unmounting the last card
+// releases its targets, including after a filter or account change.
+const cardListeners=new Map<Element,(near:boolean)=>void>();
+let cardObserver:IntersectionObserver|undefined;
+function watchCard(node:Element,change:(near:boolean)=>void){
+  if(typeof IntersectionObserver==='undefined'){change(true);return;}
+  cardObserver??=new IntersectionObserver(entries=>{
+    for(const entry of entries)cardListeners.get(entry.target)?.(entry.isIntersecting);
+  },{rootMargin:'130px'});
+  cardListeners.set(node,change);
+  cardObserver.observe(node);
+  return ()=>{
+    cardListeners.delete(node);
+    cardObserver?.unobserve(node);
+    if(!cardListeners.size){cardObserver?.disconnect();cardObserver=undefined;}
+  };
+}
 // Cap the stagger at the first few cards, including on days with many events.
 const entranceDelay=(index:number)=>index<5?index*26+'ms':undefined;
 
 function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:string;delay?:string}) {
   const node=useRef<HTMLAnchorElement>(null),[visible,setVisible]=useState(false);
   useEffect(()=>{
-    const observer=new IntersectionObserver(([entry])=>setVisible(!!entry?.isIntersecting),{rootMargin:'130px'});
-    observer.observe(node.current!);
-    return ()=>observer.disconnect();
-  },[]);
+    if(viewer.authenticated&&node.current)return watchCard(node.current,setVisible);
+  },[viewer.authenticated]);
   const {detail,roster}=useEvent(viewer,e.id,visible && viewer.authenticated);
   const owner=detail.data?.capabilities?.ownerName;
   const closed=closedActivity(e);
@@ -211,6 +226,8 @@ function Description({title,text,action,fold=false}:{title:string;text:string;ac
 }
 function Back({label}:{label:React.ReactNode}) {
   const from=betaPersonalReturn(useLocation().state?.betaFrom,base);
+  if(/^\/beta\/activities\/[^/]+\?view=join$/.test(from))return <BetaBack to={from} label={label}>返回報名</BetaBack>;
+  if(/^\/beta\/people(?:[?#]|$)/.test(from))return <BetaBack to={from} label={label}>同好</BetaBack>;
   if(/^\/beta\/(?:people|activities)\//.test(from))return <BetaBack to={from} label={label}>返回</BetaBack>;
   if(/^\/beta\/me\/participation(?:[?#]|$)/.test(from))return <BetaBack to={from} label={label}>參加紀錄</BetaBack>;
   if(from==='/beta/me')return <BetaBack to={from} label={label}>我的</BetaBack>;
@@ -264,7 +281,7 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
             <BetaRegistration join viewer={viewer} event={event} waiting={full(event)} self={self}/>}
         </div>
       </section>
-      <Link className="quiet join-detail" to={base+'/'+encodeURIComponent(id)}>查看活動詳情<ChevronRight className="icon"/></Link>
+      <Link className="quiet join-detail" state={{betaFrom:location.pathname+location.search}} to={base+'/'+encodeURIComponent(id)}>查看活動詳情<ChevronRight className="icon"/></Link>
     </div>;
   }
   if(focused)return <div className="beta-party-page beta-focused-task">
@@ -274,7 +291,13 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
     <div className="beta-party-event"><strong>{event.title}</strong><span>{d.label} · {d.range}{event.location&&' · '+event.location}</span></div>
     <BetaWorkspaceLoader key={viewer.scope+id+focused} kind={view==='finance'?'finance':'roster'} people={roster.data?.participants} capabilities={caps} eventId={id} viewer={viewer}/>
   </div>;
-  return <><Back label={activityCategoryLabel(event.category)}/>
+  return <><Back label={<span className="beta-detail-tools">
+    <span>{activityCategoryLabel(event.category)}</span>
+    {view==='overview'&&!record&&!onsite&&<Link className="quiet" aria-label="分享活動" to={base+'/'+encodeURIComponent(id)+'/share'}
+      state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>
+      <Share2 className="icon" aria-hidden/>分享
+    </Link>}
+  </span>}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
     <ActivityNavigation view={view} share={onsite||record?base+'/'+encodeURIComponent(id)+'/share':undefined} showFees={!!(caps?.hasSettlement||caps?.canManageSettlement)} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
     {view==='overview'&&<div className="beta-detail" data-stage={stage}>
@@ -298,14 +321,14 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
           {event.description&&<Description title="活動說明" text={event.description}/>}
           {event.feePolicy&&<Description title="原費用約定" text={event.feePolicy}/>}
         </details>}
-        {history}{!record&&!onsite&&<div className="row beta-info-links"><Link className="quiet" to={base+'/'+encodeURIComponent(id)+'/share'} state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享活動</Link></div>}
+        {history}
       </section>
       {!record&&(event.description||!onsite&&event.capabilities?.canEditArrangements)&&<div className="sheet beta-description">
         <Description fold={fold} title="活動說明" text={event.description} action={shortcut('description')}/>
       </div>}
       </div>
       <aside className="side">
-        {(stage!=='elapsed'||detail.error||showFee)&&<section className="sheet rsvp" aria-live="polite">
+        {(!panel&&!covered||closed||detail.error||showFee)&&(stage!=='elapsed'||detail.error||showFee)&&<section className="sheet rsvp" aria-live="polite">
           {detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:
            closed?<>{stage!=='elapsed'&&<h2>{closed.title}</h2>}{event.cancellationReason&&<p>{event.cancellationReason}</p>}</>:
            panel||covered?null:viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={self}/>:

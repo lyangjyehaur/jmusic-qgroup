@@ -69,6 +69,7 @@ function useCommunityParams(){
   function update(name:string,value:string){
     const next=new URLSearchParams(params);
     if(name==='tab'){next.delete('offset');next.delete('minLink');}
+    if(name==='tab'||name==='minLink')next.delete('circle');
     if(value)next.set(name,value);else next.delete(name);
     set(next,{state:location.state,replace:true,preventScrollReset:true});
   }
@@ -110,15 +111,16 @@ function Posts({viewer,history}:{viewer:Member;history:boolean}){
   </>;
 }
 
-function CircleMembers({members}:{members:{id:string;name:string;avatarUrl?:string|undefined}[]}){
-  const [all,setAll]=useState(false);
+function CircleMembers({members,group}:{group:string;members:{id:string;name:string;avatarUrl?:string|undefined}[]}){
+  const {params,update}=useCommunityParams();
+  const all=params.get('circle')===group;
   const location=useLocation();
   return <>
     <div className="circle-members">{(all?members:members.slice(0,6)).map(m=>
       <Link key={m.id} to={profile(m.id)} state={{betaFrom:location.pathname+location.search}}>
         <Avatar name={m.name} size={30} url={m.avatarUrl}/><span>{m.name}</span>
       </Link>)}</div>
-    {members.length>6&&<BetaButton variant="quiet" aria-expanded={all} onClick={()=>setAll(!all)}>{all?'收起':'查看全部 '+members.length+' 人'}</BetaButton>}
+    {members.length>6&&<BetaButton variant="quiet" aria-expanded={all} onClick={()=>update('circle',all?'':group)}>{all?'收起':'查看全部 '+members.length+' 人'}</BetaButton>}
   </>;
 }
 function Circles({viewer}:{viewer:Member}){
@@ -136,13 +138,13 @@ function Circles({viewer}:{viewer:Member}){
     <small>與圈內任一人的音樂成分嚴格重合達到門檻，就會連入同一圈。</small>
     {query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:!query.isSuccess||!query.isFetchedAfterMount?<LoadingNotice>正在讀取圈子…</LoadingNotice>:<>
       {!query.data.clusters.length&&<p role="status">目前沒有符合門檻的圈子。</p>}
-      {query.data.clusters.map(c=><section className="sheet circle-set" key={c.members[0]?.id}>
+      {query.data.clusters.map((c,i)=><section className="sheet circle-set" key={c.members[0]?.id}>
         <div className="circle-topics">{c.tags.slice(0,3).map(t=>t.entries.length===1?
           <Link key={t.name} state={source} to={entry(t.entries[0]!.id)}>{t.name}</Link>:<b key={t.name}>{t.name}</b>)}<small>{c.size} 人</small></div>
-        <CircleMembers members={c.members}/>
+        <CircleMembers group={String(i)} members={c.members}/>
       </section>)}
       {!!query.data.singleMembers.length&&<details className="sheet circle-set"><summary>未連入圈子 · {query.data.singles} 人</summary>
-        <CircleMembers members={query.data.singleMembers}/></details>}
+        <CircleMembers group="single" members={query.data.singleMembers}/></details>}
     </>}
   </section>;
 }

@@ -25,7 +25,7 @@ function Suggestions({viewer}:{viewer:Member}) {
   const location=useLocation();
   const {sort,change}=useMusicMatchSort();
   const [params,setParams]=useSearchParams(),input=useRef<HTMLInputElement>(null);
-  const {upcoming,recent}=useGatherings(viewer);
+  const {feed,upcoming,recent}=useGatherings(viewer);
   const explicit=params.get('event'),scope=params.get('scope');
   const choices=scope==='recent'?recent:upcoming;
   const event=explicit||choices.find(e=>e.id===params.get('at'))?.id||choices[0]?.id||'';
@@ -48,7 +48,8 @@ function Suggestions({viewer}:{viewer:Member}) {
   const query=useQuery({queryKey:['private',viewer.scope,'music-matches',viewer.musicEpoch,sort,'exclude-removed','connections'],
     queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/matches',{signal,query:{sort,excludeRemoved:'1',connections:'1'}}),
     refetchOnMount:'always',refetchInterval:30000});
-  const ready=query.isSuccess&&query.isFetchedAfterMount&&(!only||!event||roster.isSuccess&&roster.isFetchedAfterMount);
+  const pendingScope=only&&!explicit&&(feed.isPending||feed.hasNextPage);
+  const ready=query.isSuccess&&query.isFetchedAfterMount&&!pendingScope&&(!only||!event||roster.isSuccess&&roster.isFetchedAfterMount);
   useBetaListPosition(ready,viewer.scope);
   const {matches=[],sparseMatches=[]}=query.data??{};
   const {regular,limited,rank}=useMemo(()=>{
@@ -80,7 +81,7 @@ function Suggestions({viewer}:{viewer:Member}) {
       </span>}
       aside={<>共同 {count} 項{upcoming&&<span className="duet-upcoming">即將同場</span>}</>}/>);
   return <div className="beta-discovery">
-    {params.has('event')&&<BetaBack to={back} label={null}>返回活動</BetaBack>}
+    {explicit&&<BetaBack to={back} label={null}>{back.startsWith('/beta/interests/')?'返回興趣':'返回活動'}</BetaBack>}
     <div className="row">
       <h1>同好</h1>
       <BetaSelect label="推薦排序" value={sort} disabled={false}
@@ -90,7 +91,8 @@ function Suggestions({viewer}:{viewer:Member}) {
       (!!upcoming.length||!!recent.length||only)&&<BetaSegments label="同好範圍" options={['全部','即將同場','最近同場']} index={!only?0:scope==='recent'?2:1}
         onSelect={i=>update('scope',i===2?'recent':i?'event':'')}/>}
     {only&&!explicit&&!!event&&<div className="peer-event"><BetaSelect label="同場活動" disabled={choices.length===1}
-      options={choices.map(e=>[e.id,e.startsAt.slice(5,10)+' · '+e.title] as const)} value={event} onChange={id=>update('at',id)}/></div>}
+      options={choices.map(e=>[e.id,e.startsAt.slice(5,10)+' · '+e.title] as const)} value={event} onChange={id=>update('at',id)}/>
+      <Link className="peer-event-link" to={'/beta/activities/'+encodeURIComponent(event)} state={{betaFrom:location.pathname+location.search}}>查看活動</Link></div>}
     {!only&&<nav className="peer-links" aria-label="社群工具">
       <Link to="/beta/interests/music?section=community" state={{betaFrom:location.pathname+location.search}}>找搭子</Link>
       <Link to="/beta/interests/music?section=community&tab=circles" state={{betaFrom:location.pathname+location.search}}>同好圈子</Link>
@@ -100,7 +102,8 @@ function Suggestions({viewer}:{viewer:Member}) {
         onKeyDown={event=>{if(event.key==='Escape'&&!event.nativeEvent.isComposing&&q){event.preventDefault();clear();}}}/>
       {q&&<BetaButton variant="icon" aria-label="清除搜尋" onClick={clear}><X className="icon"/></BetaButton>}
     </div>
-    {only&&!event?<p className="discovery-empty" role="status">沒有符合的活動。</p>:only&&roster.error?<Failure error={roster.error} retry={()=>void roster.refetch()}/>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:
+    {only&&!explicit&&feed.error?<Failure error={feed.error} retry={()=>void feed.refetch()}/>:
+      pendingScope?<LoadingNotice>正在核對同場活動…</LoadingNotice>:only&&!event?<p className="discovery-empty" role="status">沒有符合的活動。</p>:only&&roster.error?<Failure error={roster.error} retry={()=>void roster.refetch()}/>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:
       !ready?<LoadingNotice>正在尋找同好…</LoadingNotice>:
       !query.data.mine.length&&!regular.length?<Link className="btn" to={betaMyMusic} state={{betaFrom:location.pathname+location.search}}>設定我的成分</Link>:
       !regular.length&&!limited.length?<p className="discovery-empty" role="status">目前沒有選擇相同詞條的同好。</p>:<>

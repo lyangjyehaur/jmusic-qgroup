@@ -125,3 +125,23 @@ test('anime library filters preserve the originating work and the portrait poste
   await page.getByRole('button',{name:'返回',exact:true}).click();
   await expect(page).toHaveURL(entry);
 });
+
+test('dock retains the last interest and its filter without replaying action parameters',async({page})=>{
+  await page.goto('/beta/interests/anime?q=Eve&preset=finish');
+  const dock=page.getByRole('navigation',{name:'主導航'});
+  await dock.getByRole('link',{name:'活動',exact:true}).click();
+  await expect(page).toHaveURL('/beta/activities');
+  await dock.getByRole('link',{name:'興趣'}).click();
+  await expect(page).toHaveURL('/beta/interests/anime?q=Eve');
+  await expect(page.getByRole('searchbox',{name:'搜尋番劇'})).toHaveValue('Eve');
+});
+
+test('mobile keyboard hides the dock only while editing with a reduced viewport',async({page})=>{
+  await page.goto('/beta/interests/music');
+  const dock=page.getByRole('navigation',{name:'主導航'});
+  await page.getByRole('searchbox',{name:'搜尋音樂'}).focus();
+  await page.setViewportSize({width:390,height:400});
+  await expect(dock).toBeHidden();
+  await page.setViewportSize({width:390,height:720});
+  await expect(dock).toBeVisible();
+});

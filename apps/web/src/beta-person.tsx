@@ -36,7 +36,7 @@ function SharedSongs({viewer,event,from,profile}:{profile:string;viewer:Member;e
   if(songs.isError)return <Failure error={songs.error} retry={()=>void songs.refetch()}/>;
   if(!songs.isSuccess)return <LoadingNotice>正在讀取同場歌單…</LoadingNotice>;
   if(!songs.data.enabled||!songs.data.songs.some(s=>s.status==='selected'))return <p className="duet-muted">這場活動尚無歌曲。</p>;
-  return <div className="shared-set"><small className="duet-muted">{event.title}</small><PairSongs data={songs.data} self={self.id} pair={pair.id} from={from}/></div>;
+  return <div className="shared-set"><PairSongs data={songs.data} self={self.id} pair={pair.id} from={from}/></div>;
 }
 
 const statuses=Object.fromEntries(animeStatuses);
@@ -56,7 +56,7 @@ function Person({viewer,id}:{viewer:Member;id:string}){
   const own=useQuery({queryKey:['private',viewer.scope,'music',viewer.musicEpoch],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/me/music',{signal})});
   const isSelf=own.data?.id===id;
   const comparison=useQuery({queryKey:['private',viewer.scope,'profile-card-comparison',viewer.musicEpoch,id,'exclude-removed'],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/profiles/:id/comparison',{signal,params:{id},query:{excludeRemoved:'1'}}),refetchOnMount:'always',refetchInterval:30000,enabled:!!profile.data&&!profile.error&&own.isSuccess&&!isSelf,gcTime:0});
-  useBetaListPosition(profile.isSuccess&&profile.isFetchedAfterMount&&(isSelf||comparison.isFetchedAfterMount&&comparison.isSuccess),viewer.scope+':'+viewer.musicEpoch);
+  useBetaListPosition(profile.isSuccess&&profile.isFetchedAfterMount&&(isSelf||comparison.isFetchedAfterMount&&comparison.isSuccess),viewer.scope+':'+viewer.musicEpoch,true);
   if(own.error)return <Failure error={own.error} retry={()=>void own.refetch()}/>;
   if(profile.isPending||!profile.isFetchedAfterMount)return <LoadingNotice>正在讀取成分…</LoadingNotice>;
   if(profile.error)return <Failure error={profile.error} retry={()=>void profile.refetch()}/>;
@@ -67,11 +67,11 @@ function Person({viewer,id}:{viewer:Member;id:string}){
   const sourceId=origin.get('event')||origin.get('at');
   const ordered=[...upcoming,...past];
   const event=ordered.find(e=>e.id===params.get('gathering'))??ordered.find(e=>sourceId===e.id||source.split(/[?#]/)[0]==='/beta/activities/'+encodeURIComponent(e.id))??ordered[0];
-  return <><section className="sheet"><div className="discovery-detail-heading"><Avatar name={person.name} url={person.avatarUrl} size={60}/><div><h1>{person.name}</h1>{comparison.isFetchedAfterMount&&!comparison.error&&comparison.data&&<p className="discovery-detail-meta">共同音樂 {comparison.data.stats.sharedCount} 項{shared?.anime.length?' · '+shared.anime.length+' 部番劇':''}{upcoming.length>0&&<span className="duet-upcoming">下一場 · {upcoming[0]!.title}</span>}</p>}</div></div>
+  return <><section className="sheet"><div className="discovery-detail-heading"><Avatar name={person.name} url={person.avatarUrl} size={60}/><div><h1>{person.name}</h1>{comparison.isFetchedAfterMount&&!comparison.error&&comparison.data&&<p className="discovery-detail-meta">共同音樂 {comparison.data.stats.sharedCount} 項{shared?.anime.length?' · '+shared.anime.length+' 部番劇':''}</p>}</div></div>
     {person.note&&<p className="discovery-detail-note">{person.note}</p>}
     {(person.contactQQ||person.gender)&&<details><summary>成分資料</summary><dl>{person.gender&&<div><dt>性別</dt><dd>{person.gender}</dd></div>}{person.contactQQ&&<div><dt>QQ</dt><dd><BetaContact qq={person.contactQQ}/></dd></div>}</dl></details>}
   </section>
-  <div className="connection-grid"><div>
+  <div className="connection-grid" data-shared={!!event||undefined}><div>
   {!isSelf&&<section className="sheet"><div className="discovery-section-title">
     <h2>共同喜好</h2>
     <BetaSegments label="共同喜好分類" options={['音樂','番劇']} index={shows?1:0} onSelect={index=>{
@@ -93,22 +93,32 @@ function Person({viewer,id}:{viewer:Member;id:string}){
     </>:<>
     {comparison.isSuccess&&comparison.isFetchedAfterMount&&<BetaButton variant="quiet" aria-expanded={compare} onClick={toggleComparison}>{compare?'收起比較':'比較成分'}</BetaButton>}
   {comparison.isPending||!comparison.isFetchedAfterMount?<LoadingNotice>正在讀取共同喜好…</LoadingNotice>:comparison.error?<Failure error={comparison.error} retry={()=>void comparison.refetch()}/>:<>
-    {comparison.data.shared.length?<><div className="discovery-degrees discovery-columns" aria-hidden="true"><span>我</span><span>對方</span></div><Picks items={comparison.data.shared} shared/></>:<p role="status">沒有共同選擇的詞條。</p>}
+    {comparison.data.shared.length?<><div className="discovery-degrees discovery-columns" aria-hidden="true"><span>我</span><span>對方</span></div><Picks items={compare||params.has('full')?comparison.data.shared:comparison.data.shared.slice(0,5)} shared/>
+      {!compare&&comparison.data.shared.length>5&&<BetaButton className="all-picks" variant="quiet" aria-expanded={params.has('full')} onClick={()=>{
+        const next=new URLSearchParams(params);
+        if(next.has('full'))next.delete('full');else next.set('full','1');
+        setParams(next,{replace:true,preventScrollReset:true,state:location.state});
+      }}>{params.has('full')?'收起':'全部 '+comparison.data.shared.length+' 項共同音樂'}</BetaButton>}</>:<p role="status">沒有共同選擇的詞條。</p>}
     {compare&&<><p className="duet-muted">音樂匹配度 {comparison.data.stats.matchPercent}%</p><h2>只有我選擇</h2><Picks items={comparison.data.onlyMine} side="mine"/><h2>只有對方選擇</h2><Picks items={comparison.data.onlyTheirs}/></>}
   </>}</>}</section>}
   {(!compare&&!shows||isSelf)&&<section className="sheet"><details><summary>音樂成分 · {person.selections.length} 項</summary><ul className="discovery-picks">{person.selections.map(pick=><li key={pick.entryId}><Link to={'/beta/interests/music/'+encodeURIComponent(pick.entryId)} state={{betaFrom:location.pathname+location.search+location.hash}}>{pick.name}</Link><Degree who={isSelf?'我':'對方'} level={pick.level}/></li>)}</ul></details></section>}
   </div>
-  {!isSelf&&<aside>
-
-    {person.sharedActivities&&<section className="sheet duet-box"><h2>共同活動</h2>
-      {ordered.length>1&&<BetaSelect value={event!.id} label="查看同場歌單" disabled={false} options={ordered.map(e=>[e.id,activityDisplayDate(e.startsAt,e.timezone)+' · '+e.title] as const)} onChange={value=>{
-        const next=new URLSearchParams(params);next.set('gathering',value);setParams(next,{replace:true,preventScrollReset:true,state:location.state});
-      }}/>}
-      {event&&<SharedSongs key={event.id} viewer={viewer} profile={id} event={event} from={from}/>}
-      {events.length?ordered.map(e=><Link key={e.id} className="duet-track" to={'/beta/activities/'+encodeURIComponent(e.id)} state={{betaFrom:from}}>
-        <CalendarDays className="icon"/><span><b>{e.title}</b><small>{activityDisplayDate(e.startsAt,e.timezone)} · {e.past?'已結束':'已報名'}</small></span><ChevronRight className="icon"/>
-      </Link>):<p className="duet-muted">目前沒有可查看的共同活動。</p>}
-    </section>}
+  {!isSelf&&event&&<aside>
+    <section className="sheet duet-box profile-event">
+      <div className="row"><h2>共同活動</h2><small>{ordered.length} 場</small></div>
+      {ordered.length>1&&<BetaSelect value={event.id} label="查看同場歌單" disabled={false}
+        options={ordered.map(e=>[e.id,activityDisplayDate(e.startsAt,e.timezone)+' · '+e.title] as const)}
+        onChange={value=>{
+          const next=new URLSearchParams(params);next.set('gathering',value);
+          setParams(next,{replace:true,preventScrollReset:true,state:location.state});
+        }}/>}
+      <Link className="duet-track" to={'/beta/activities/'+encodeURIComponent(event.id)} state={{betaFrom:from}}>
+        <CalendarDays className="icon"/><span><b>{ordered.length===1?event.title:'查看活動'}</b>
+          <small>{ordered.length===1&&activityDisplayDate(event.startsAt,event.timezone)+' · '}{event.past?'已結束':'已報名'}</small>
+        </span><ChevronRight className="icon"/>
+      </Link>
+      <SharedSongs key={event.id} viewer={viewer} profile={id} event={event} from={from}/>
+    </section>
   </aside>}
   </div></>;
 }

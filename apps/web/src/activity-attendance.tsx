@@ -79,6 +79,7 @@ export function ActivityAttendanceContent({viewer,id,beta=false,finishLink}:{vie
 function Editor({viewer,initial,beta=false,finishLink}:{viewer:Member;initial:z.infer<typeof ActivityAttendance>;beta?:boolean;finishLink?:string|undefined}){
   const [data,setData]=useState(initial),s=useDraft(viewer,data,beta),client=useQueryClient(),stale=s.draft.revision!==data.revision;
   useEffect(()=>{if(beta){setData(initial);s.reset();}},[beta,initial]);
+  const [onlyPending,setOnlyPending]=useState(false);
   const [filter,setFilter]=useState(''),[marking,setMarking]=useState(''),location=useLocation();
   const person=data.people.find(person=>person.id===s.draft.personId),onsite=s.draft.mode==='onsite',excess=!!data.capacity&&data.confirmed+s.draft.people.length>data.capacity;
   const blocked=onsite?!data.canAdd:!data.canObserve||!person,ready=(beta||s.confirm)&&(!onsite||(s.conditions&&(!excess||s.excess)&&(!data.waiting||s.queue)));
@@ -120,7 +121,9 @@ function Editor({viewer,initial,beta=false,finishLink}:{viewer:Member;initial:z.
       const draft={...empty(data.revision),personId:p.id,attendance:input.data.attendance,note:p.note};
       void send(draft,{kind:'observe',key:crypto.randomUUID(),personId:p.id,input:input.data},true);
     }
-    const visible=data.people.filter(p=>p.name.toLowerCase().includes(filter.trim().toLowerCase()));
+    const pending=data.people.filter(p=>p.status==='confirmed'&&p.attendance==='unknown');
+    const needle=filter.trim().normalize('NFKC').toLowerCase();
+    const visible=(onlyPending?pending:data.people).filter(p=>p.name.normalize('NFKC').toLowerCase().includes(needle));
     const extra=(field:'arrivedAt'|'leftAt',label:string)=><div className="task-time">
       <span>{label}</span><BetaDateField kind="datetime" label={label} zone="Asia/Taipei" clearable placeholder="選填"
         value={d[field]} fallback={localTime(data.serverTime)} disabled={s.locked}
@@ -165,8 +168,14 @@ function Editor({viewer,initial,beta=false,finishLink}:{viewer:Member;initial:z.
       </>:<>
         {data.observationBlocker&&<WarningNotice>{data.observationBlocker}</WarningNotice>}
         {(!d.personId||marking)?<div className="task-person-list">
-          {(data.people.length>8||filter)&&<BetaInput type="search" aria-label="搜尋出席名單" placeholder="搜尋姓名" value={filter} onChange={e=>setFilter(e.target.value)}/>}
-          {!!data.people.length&&!visible.length&&<p className="task-hint">找不到這個名字。</p>}
+          {(data.people.length>8||filter||pending.length||onlyPending)?<div className="attendance-search">
+            {(data.people.length>8||filter)&&<BetaInput type="search" aria-label="搜尋出席名單" placeholder="搜尋姓名" value={filter} onChange={e=>setFilter(e.target.value)}/>}
+            {!!data.confirmed&&<BetaButton variant="quiet" aria-pressed={onlyPending} disabled={s.locked}
+              onClick={()=>setOnlyPending(v=>!v)}>未核對 {pending.length}</BetaButton>}
+          </div>:null}
+          {!!data.people.length&&!visible.length&&<p role="status" className="task-hint">
+            {onlyPending&&!pending.length?'正式參加者都已核對。':onlyPending?'未核對名單中沒有符合的人。':'找不到這個名字。'}
+          </p>}
           {!data.people.length&&<EmptyNotice>目前沒有可核對出席的人員。</EmptyNotice>}
           {visible.map(p=><div className="task-attendee" key={p.id}>
             <BetaButton variant="plain" aria-label={'核對出席（'+p.name+'）'} disabled={s.locked} onClick={()=>choose(p.id)}>

@@ -174,3 +174,28 @@ test('QQ join reuses an uncertain request after reopening the group link',async(
   expect(attempts[0]!.key).toBeTruthy();
   expect(attempts[1]).toEqual(attempts[0]);
 });
+
+test.describe('mobile sheet',()=>{
+  test.use({hasTouch:true,viewport:{width:390,height:780}});
+  test('a short drag keeps an edit sheet open and a full drag closes via the focus guard',async({page,context})=>{
+    await login(context,'alice');
+    await page.goto('/beta/activities/listen');
+    const trigger=page.getByRole('button',{name:'修改標題',exact:true});
+    await trigger.click();
+    const dialog=page.getByRole('dialog',{name:'修改標題',exact:true});
+    await expect(dialog.getByRole('textbox')).toBeFocused();
+    const client=await context.newCDPSession(page);
+    const drag=async(shift:number)=>{
+      const box=(await dialog.locator('.beta-dialog-heading').boundingBox())!;
+      const x=box.x+35,y=box.y+15;
+      await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+shift}]});
+      await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    };
+    await drag(22);
+    await expect(dialog).toBeVisible();
+    await drag(100);
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+});

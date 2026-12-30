@@ -315,3 +315,34 @@
  .beta-app .beta-dialog:has(>.beta-dialog-actions)>.beta-dialog-heading,.beta-app .beta-dialog-actions{flex:none}
 }
 @keyframes beta-sheet-open{from{opacity:0;transform:translateY(calc(-100% + 16px))}to{opacity:1;transform:translateY(-100%)}}
+
+/* Page-level feedback uses the same surface as the surrounding task. */
+.beta-app .notice{display:flex;align-items:flex-start;gap:10px;max-width:100%;margin:12px 0;padding:12px 14px;border:0;border-radius:14px;box-shadow:none;background:var(--soft);color:var(--ink);font-size:14px;line-height:1.55}
+.beta-app .notice :is(.notice-content,.notice-message){min-width:0;overflow-wrap:anywhere}
+.beta-app .notice .notice-content{flex:1}
+.beta-app .notice .notice-icon{flex:none;margin-top:2px;width:18px;height:18px}
+.beta-app .notice.notice-loading,.beta-app .notice.notice-empty{padding-inline:0;align-items:center;color:var(--muted);background:transparent}
+.beta-app .notice.notice-warning .notice-icon{color:var(--gold)}
+.beta-app .notice.notice-error .notice-icon{color:var(--app-error)}
+.beta-app .notice .notice-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.beta-app .notice .notice-actions :is(button,.button){display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--edge);color:var(--ink);font-size:14px;font-weight:600}
+.beta-app main>.notice{max-width:680px;margin-inline:auto}
+.beta-app .beta-dialog> .beta-dialog-heading>.circle{width:44px;height:44px}
+.beta-app .beta-dialog-heading>.circle svg{width:18px}
+.beta-app :is(a,button,input,textarea,summary,[tabindex]):focus-visible{outline-offset:3px}
+.beta-app .beta-dialog :is(input,textarea,[contenteditable=true]){scroll-margin-block:18px}
+@media (--app-beta-mobile){
+  .beta-app[data-typing] .beta-nav{visibility:hidden;pointer-events:none}
+  .beta-app[data-typing] main{padding-bottom:calc(var(--keyboard-gap,0px) + 30px + env(safe-area-inset-bottom))}
+  .beta-app :is(input:not([type=checkbox],[type=radio],[type=file]),textarea):focus{font-size:max(16px,1em)}
+  .beta-app[data-dock] main :is(a,button,input,textarea,summary){scroll-margin-bottom:calc(90px + env(safe-area-inset-bottom))}
+  .beta-app .beta-dialog:not(.beta-finance-editor-dialog,.beta-room-editor-dialog,[data-short])>.beta-dialog-heading{touch-action:pan-x;user-select:none;position:relative}
+  .beta-app .beta-dialog:not(.beta-finance-editor-dialog,.beta-room-editor-dialog,[data-short])>.beta-dialog-heading::before{content:"";position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--muted);opacity:.35;border-radius:4px;width:34px;height:4px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .beta-app .beta-dialog{translate:0 var(--sheet-drag,0px);transition:translate .16s var(--e)}
+  .beta-app .beta-dialog[data-dragging]{transition:none}
+  .beta-app .beta-workspace-tabs~[role=tabpanel][data-active],.beta-app .community-content>:is(.posts,.circle-groups){animation:beta-rise .16s var(--e)}
+  .beta-app .notice-loading{animation:beta-notice-in .14s ease-out .12s backwards}
+}
+@keyframes beta-notice-in{from{opacity:0}to{opacity:1}}

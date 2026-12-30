@@ -2,7 +2,14 @@ import { useLayoutEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
 const positions=new Map<string,{y:number;href:string|undefined;index:number;returnId?:string}>();
-const matchingLinks=(href:string)=>Array.from(document.querySelectorAll<HTMLAnchorElement>('.beta-app a')).filter(link=>link.href===href);
+function matchingLinks(href:string){
+  const url=new URL(href);
+  if(url.origin!==location.origin)return [];
+  // The group-aware router has already encoded the base path on the anchor.
+  const selector=[url.href,url.pathname+url.search+url.hash].map(value=>'.beta-app a[href="'+CSS.escape(value)+'"]').join(',');
+  const exact=Array.from(document.querySelectorAll<HTMLAnchorElement>(selector));
+  return exact.length?exact:Array.from(document.querySelectorAll<HTMLAnchorElement>('.beta-app a')).filter(a=>a.href===href);
+}
 
 export function returningToClaimLink(scope:string,locationKey:string){
   const href=positions.get(scope+':'+locationKey)?.href;
@@ -64,11 +71,14 @@ export function useBetaListPosition(ready:boolean,scope:string,waitForLink=false
   // the departing link immediately, then wait for the list to restore it.
   useLayoutEffect(()=>{
     let target:{href:string;index:number;returnId?:string}|undefined;
-    const capture=(event:Event)=>{const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a'):null;if(link?.closest('.beta-app'))target={returnId:link.dataset.returnFocus,href:link.href,index:matchingLinks(link.href).indexOf(link)};};
+    const capture=(event:MouseEvent)=>{
+      if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a'):null;if(link?.closest('.beta-app')&&link.target!=='_blank')target={returnId:link.dataset.returnFocus,href:link.href,index:matchingLinks(link.href).indexOf(link)};};
     document.addEventListener('click',capture,true);
     return ()=>{
       document.removeEventListener('click',capture,true);
-      if(positions.size>40)positions.clear();
+      positions.delete(key);
+      if(positions.size>=40)positions.delete(positions.keys().next().value!);
       const active=document.activeElement;
       positions.set(key,{returnId:target?.returnId,y:window.scrollY,href:target?.href??(active instanceof HTMLAnchorElement?active.href:undefined),index:target?.index??(active instanceof HTMLAnchorElement?matchingLinks(active.href).indexOf(active):0)});
     };

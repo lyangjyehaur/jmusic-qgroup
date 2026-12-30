@@ -281,6 +281,11 @@ test('live hosts can mark one person in place, then review finish without ending
   await expect(button(page,'核對出席（小青）')).toContainText('出席');
   await expect(button(page,'標記 小藍 到場')).toBeEnabled();
   await expect(page.getByText('已到 1 / 正式 2',{exact:true})).toBeVisible();
+  await button(page,'未核對 1').click();
+  await expect(button(page,'核對出席（小青）')).toHaveCount(0);
+  await expect(button(page,'標記 小藍 到場')).toBeEnabled();
+  await button(page,'未核對 1').click();
+  await expect(button(page,'核對出席（小青）')).toBeVisible();
   expect((await current(context,id,'attendance')).people[0]).toMatchObject({attendance:'present',arrivedAt:null,leftAt:null});
   await page.getByRole('link',{name:'結束活動',exact:true}).click();
   await expect(button(page,'確認結束活動')).toBeEnabled();await button(page,'返回活動').click();

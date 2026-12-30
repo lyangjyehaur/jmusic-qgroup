@@ -6,6 +6,8 @@ import { BetaSurface } from './beta-dialog';
 import { BetaButton } from './beta-ui';
 import { betaActivities, betaMenu } from './beta-navigation';
 import './beta-shell.css';
+import { useBetaDestinations } from './beta-destinations';
+import { useBetaViewport } from './beta-viewport';
 import { useBetaDock } from './beta-dock';
 import { BetaAccountMenu } from './beta-account-menu';
 import { BetaVersionLabel, PWAUpdateNotice } from './pwa';
@@ -16,14 +18,14 @@ export function BetaBack({to,children,label}:{to:string;children:ReactNode;label
   return <div className="row top"><BetaButton variant="quiet" onClick={back}><ArrowLeft className="icon"/>{children}</BetaButton>{label&&<div className="beta-back-label">{label}</div>}</div>;
 }
 
-function BetaNavigation({menu}:{menu:typeof betaMenu}) {
+function BetaNavigation({menu,destination}:{menu:typeof betaMenu;destination:ReturnType<typeof useBetaDestinations>}) {
   const {pathname,search,hash}=useLocation();
   const dock=useBetaDock(pathname);
   if(menu.primary.length<2)return null;
-  const category=menu.categories.find(item=>item.to===pathname);
+
   return <nav ref={dock} className="beta-nav" aria-label="主導航">
     {menu.primary.map(({key,label,icon:Icon,to})=>
-      <NavLink key={key} to={key==='interests'&&category?category.to:to} state={key==='me'?{betaFrom:pathname+search+hash}:undefined} end>
+      <NavLink key={key} to={destination(to,key==='interests')} state={key==='me'?{betaFrom:pathname+search+hash}:undefined} end>
         <Icon className="icon" aria-hidden="true"/>{label}
       </NavLink>)}
   </nav>;
@@ -33,6 +35,8 @@ export function BetaShell({children,legacy,actions,categoryAction,legacyInMenu=f
   children:ReactNode; legacy:string; actions?:ReactNode; legacyInMenu?:boolean; categoryAction?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu; accountDisabled?:boolean; hideAccount?:boolean;
 }) {
   const surface=useRef<HTMLDivElement>(null), main=useRef<HTMLElement>(null);
+  const destination=useBetaDestinations(menu);
+  useBetaViewport(surface);
   const {pathname,hash}=useLocation();
   const navigation=useNavigationType();
   const rootPage=menu.primary.some(item=>item.to===pathname)||menu.categories.some(item=>item.to===pathname);
@@ -53,13 +57,13 @@ export function BetaShell({children,legacy,actions,categoryAction,legacyInMenu=f
           <Link className="beta-brand" to={betaActivities}><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><g transform="rotate(-14 16 16)" fill="currentColor"><rect x="2" y="11" width="4.2" height="11" rx="2.1"/><rect x="8" y="5" width="4.2" height="23" rx="2.1"/><rect x="14" y="1" width="4.2" height="30" rx="2.1"/><rect x="20" y="7" width="4.2" height="19" rx="2.1"/><rect x="26" y="12" width="4.2" height="9" rx="2.1"/></g></svg>群聚</Link>
           <span className="tag"><BetaVersionLabel/>{!legacyInMenu&&<> · <Link title="切換至舊版" to={legacy} onClick={uiVersionSwitch('legacy')} onAuxClick={uiVersionSwitch('legacy')}>舊版</Link></>}</span>
         </div>
-        {showNav&&<BetaNavigation menu={menu}/>}
+        {showNav&&<BetaNavigation menu={menu} destination={destination}/>}
         <div className="beta-header-actions">{actions}{!hideAccount&&<BetaAccountMenu disabled={accountDisabled} legacy={legacyInMenu?legacy:undefined}/>}</div>
       </header>
       <PWAUpdateNotice beta/>
-      <main id="main" ref={main} tabIndex={-1} key={pathname} className={focusPage?'nav-in':undefined}>
+      <main id="main" ref={main} tabIndex={-1} key={pathname} className={focusPage&&navigation!=='POP'?'nav-in':undefined}>
         {showCategories&&<div className="row beta-category-bar"><nav className="beta-categories" aria-label="興趣類別">
-          {menu.categories.map(item=><NavLink key={item.key} to={item.to} end>{item.label}</NavLink>)}
+          {menu.categories.map(item=><NavLink key={item.key} to={destination(item.to)} end>{item.label}</NavLink>)}
         </nav>{categoryAction}</div>}
         {children}
       </main>

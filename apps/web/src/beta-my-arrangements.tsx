@@ -24,7 +24,7 @@ export function MyArrangements({event,viewer,personId,record=false,hasPlaylist=t
   const id=event.id,stage=participationStage(event);
   const [params]=useSearchParams(),location=useLocation();
   const target=(view:'rooms'|'songs')=>location.pathname+'?'+activityViewQuery(params,view);
-  const state=betaChildState(location.state);
+  const state=params.get('view')==='join'?{betaFrom:location.pathname+location.search}:betaChildState(location.state);
   const rooms=useRoomOverview(viewer,id,!record);
   const music=useEventSongs(viewer,id,hasPlaylist);
   const access=useConnectionRoster(viewer,id);
@@ -46,6 +46,7 @@ export function MyArrangements({event,viewer,personId,record=false,hasPlaylist=t
   const wanted=mine.filter(r=>r?.wants).length;
   const answered=mine.filter(r=>r&&r.level!=='unknown').length;
   const fill=!record&&list&&!list.locked&&!list.blocker&&list.people.some(p=>p.id===personId&&p.canReply)&&answered<songs.length;
+  const liveWants=!record&&stage==='live'&&connected&&wanted>0;
   if(!plan?.rooms.length&&!songs.length)return null;
   return <div className="beta-my-arrangements" role="group" aria-label={record?'活動紀錄':'我的安排'}>
     {!!plan?.rooms.length&&<Link to={target('rooms')} state={state}>
@@ -55,10 +56,10 @@ export function MyArrangements({event,viewer,personId,record=false,hasPlaylist=t
       </>:'查看分房'}</span>
       <ChevronRight className="icon" aria-hidden/>
     </Link>}
-    {!!songs.length&&<Link to={songTarget(fill&&stage!=='live'?'unanswered':undefined)} state={state}>
+    {!!songs.length&&<Link to={songTarget(liveWants?'mine':fill&&stage!=='live'?'unanswered':undefined)} state={state}>
       <ListMusic className="icon" aria-hidden/>
       <span><small>{wanted?uiText('想唱 ')+wanted+uiText(' 首'):fill?uiText('已填 ')+answered+' / '+songs.length:songs.length+uiText(' 首歌')}</small>
-        <strong>{record?'本次歌單':fill&&stage!=='live'?'填寫歌單':'查看歌單'}</strong></span>
+        <strong>{record?'本次歌單':liveWants?'我的想唱':fill&&stage!=='live'?'填寫歌單':'查看歌單'}</strong></span>
       <ChevronRight className="icon" aria-hidden/>
     </Link>}
     {!!together.length&&<div className="beta-together">
