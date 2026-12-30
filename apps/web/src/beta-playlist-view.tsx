@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ChartNoAxesColumn, Check, Copy, ChevronDown, Ellips
 import { useQuery } from '@tanstack/react-query';
 import { scopedHttp } from './http';
 import { duets, roomSingers } from './beta-duets';
-import { useWorkspaceSelf, WorkspaceAvatar } from './beta-workspace-loader';
+import { useSongPhase, useWorkspaceSelf, WorkspaceAvatar } from './beta-workspace-loader';
 import { BetaDialog } from './beta-dialog';
 import { BetaButton, BetaInput } from './beta-ui';
 import { BetaSelect } from './beta-fields';
@@ -141,6 +141,7 @@ export function BetaPlaylistView({viewer,data,authenticated,own,person,mode,setM
   const canAnswer=person&&(!(pair||sameRoom)||person.id===self);
   const displayed=matched.map((song,index)=>({song,index})).filter(({song:s})=>(filter==='nobody'?s.counts.yes+s.counts.partial===0:filter==='known'?replied(s)?.level==='yes':filter==='mine'?!!replied(s)?.wants:filter==='unanswered'?(!replied(s)||replied(s)?.level==='unknown'):true)
     &&normalize(s.title+' '+s.artist+' '+s.version).includes(normalize(query)));
+  const nextTrack=track&&displayed.find(row=>row.index>matched.indexOf(track))?.song;
   const jump=useRef<{id:string;index:number}|null>(null);
   useEffect(()=>{
     if(!jump.current||busy||disabled)return;
@@ -153,6 +154,7 @@ export function BetaPlaylistView({viewer,data,authenticated,own,person,mode,setM
     (button||heading.current)?.focus({preventScroll:true});
     button?.scrollIntoView({block:'nearest'});
   },[displayed,busy,disabled,filter]);
+  const phase=useSongPhase(), live=phase==='ongoing', finished=phase==='ended';
   const filters:readonly (readonly [string,string])[]=[['all','全部'],...(person?[['unanswered','待填'],['mine','想唱'],['together','一起唱'],['known','會唱']] as const:[]),['nobody','沒人會唱']];
   useEffect(()=>{if(removing&&!data.songs.some(s=>s.id===removing.id)){removeTrigger.current=heading.current;setRemoving(null);}},[data.songs,removing]);
   function changeMode(value:string){
@@ -207,10 +209,14 @@ export function BetaPlaylistView({viewer,data,authenticated,own,person,mode,setM
               {pair?<BetaButton variant="quiet" className="duet-chip" onClick={()=>setFilter('all')} aria-label="取消兩人篩選">
                 {partner&&<WorkspaceAvatar person={partner} size={24}/>}{partner?'和'+partner.name+'都會唱':'兩人都會唱'} · {matched.length} 首<X className="icon"/>
               </BetaButton>:<div className="beta-song-filters"  role="group" aria-label="篩選歌曲">
-                {filters.map(([value,text])=><BetaButton key={value} variant="plain" aria-label={value==='known'?'我會唱':undefined} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{text}{value==='unanswered'&&selected.length>answered&&<small aria-hidden="true"> {selected.length-answered}</small>}</BetaButton>)}
+                {filters.filter(([value])=>!person||value===filter||value==='all'||value==='mine'||value==='together'||value===(finished?'known':'unanswered')).sort(([a],[b])=>live?Number(b==='mine')-Number(a==='mine'):0).map(([value,text])=><BetaButton key={value} variant="plain" aria-label={value==='known'?'我會唱':undefined} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{text}{value==='unanswered'&&selected.length>answered&&<small aria-hidden="true"> {selected.length-answered}</small>}</BetaButton>)}
+                {person&&<PopupMenu title={<Ellipsis className="icon"/>} label="更多歌曲篩選"><div className="beta-song-menu">
+                  {filters.filter(([value])=>value==='nobody'||value===(finished?'unanswered':'known')).map(([value,text])=>
+                    <BetaButton key={value} variant="quiet" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value==='known'?'我會唱':text}</BetaButton>)}
+                </div></PopupMenu>}
               </div>}
               <div className="song-layout">
-              {!pair&&(room||sameRoom)&&<BetaButton variant="quiet" className="song-room-toggle" aria-pressed={sameRoom}
+              {!pair&&(room||sameRoom)&&<BetaButton variant="quiet" className="song-room-toggle" data-live={live||undefined} aria-pressed={sameRoom}
                 onClick={()=>{if(!sameRoom)setMode('mine');setFilter(sameRoom?'all':'room');}}>同房一起唱{room&&<small aria-hidden="true">{room.songs.length}</small>}</BetaButton>}
               {person&&!duet&&activeMode==='mine'&&<BetaButton variant="quiet" className="beta-song-stats-toggle" aria-label="精簡歌曲列表" aria-pressed={compact} title={compact?'逐首填寫':'精簡歌曲列表'} onClick={toggleLayout}>
                 {compact?<ListChecks className="icon"/>:<Rows3 className="icon"/>}<span>{compact?'逐首填寫':'精簡'}</span></BetaButton>}
@@ -230,7 +236,7 @@ export function BetaPlaylistView({viewer,data,authenticated,own,person,mode,setM
               <div className="beta-song-identity">
                 {arranging&&<span className="beta-song-position" aria-label={'第 '+(index+1)+' 首'}>{String(index+1).padStart(2,'0')}</span>}
                 {cover(song)}
-                <div><h3>{arranging?song.title:<BetaButton variant="plain" aria-haspopup="dialog" onClick={e=>openTrack(e.currentTarget)}>{song.title}</BetaButton>}</h3>
+                <div><h3>{arranging?song.title:<BetaButton variant="plain" id={'song-title-'+song.id} aria-haspopup="dialog" onClick={e=>openTrack(e.currentTarget)}>{song.title}</BetaButton>}</h3>
                   {(compact||song.artist||song.version||song.durationMs!=null)&&<p>{[song.artist,song.version,sameRoom?'同房 '+song.replies.filter(r=>room?.ids.has(r.attendeeId)&&r.attendeeId!==self&&r.level==='yes').length+' 人會唱':compact?counts.yes+' 人會唱':song.durationMs==null?'':Math.floor(song.durationMs/60000)+':'+String(Math.floor(song.durationMs/1000)%60).padStart(2,'0')].filter(Boolean).join(' · ')}</p>}
                 </div>
               </div>
@@ -267,7 +273,12 @@ export function BetaPlaylistView({viewer,data,authenticated,own,person,mode,setM
       </PlaylistSections>
     </>}
     {track&&<BetaDialog className="song-popup" title={track.title} closeLabel="關閉歌曲回覆" locked={busy} returnFocus={songTrigger} onClose={()=>setExpanded(null)}
-      footer={<BetaButton disabled={busy} onClick={()=>setExpanded(null)}>完成</BetaButton>}>
+      footer={<>{nextTrack&&<BetaButton variant="quiet" disabled={busy} onClick={()=>{
+          const button=document.getElementById('song-title-'+nextTrack.id);
+          if(button)songTrigger.current=button;
+          setExpanded(nextTrack.id);
+        }}>下一首</BetaButton>}
+        <BetaButton disabled={busy} onClick={()=>setExpanded(null)}>完成</BetaButton></>}>
       <div className="beta-song-identity">{cover(track)}<div>{[track.artist,track.version].filter(Boolean).join(' · ')}</div></div>
       {feedback}
       {(data.blocker||data.locked)&&<WarningNotice>{data.blocker||'歌單已鎖定，暫停投稿與回覆。'}</WarningNotice>}
@@ -279,6 +290,7 @@ export function BetaPlaylistView({viewer,data,authenticated,own,person,mode,setM
           {[...levels].reverse().map(([value,label])=><BetaButton variant="plain" key={value} disabled={disabled}
             aria-pressed={(replied(track)?.level??'unknown')===value} onClick={()=>reply(track,{level:value})}>{value==='unknown'?'待填':label}</BetaButton>)}
         </div></>}
+      {finished&&authenticated&&!busy&&<Link className="quiet save-track" state={{betaFrom:location.pathname+location.search}} to={'/beta/me/songs?'+new URLSearchParams({event:data.id,track:track.id})}><Plus className="icon"/>加入我的歌單</Link>}
       <Replies song={track} people={data.people}/>
     </BetaDialog>}
     {removing&&<BetaDialog title="移除歌曲" closeLabel="關閉移除歌曲" locked={busy} returnFocus={removeTrigger} onClose={()=>setRemoving(null)}>

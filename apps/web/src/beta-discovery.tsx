@@ -56,7 +56,7 @@ export function InterestList<T extends CatalogItem>({items,label,popularLabel,pl
   function clear(){update('q','');input.current?.focus();}
   return <div className="beta-discovery">
     {heading&&<h1 className="sr-only">{label}</h1>}
-    <div className="discovery-tools">
+    <div className="discovery-tools" data-extra={tools&&showPopularity?true:undefined}>
       <div className="discovery-search">
         <Search className="icon" aria-hidden="true"/>
         <BetaInput ref={input} aria-label={'搜尋'+label} type="search" placeholder={placeholder} value={q}

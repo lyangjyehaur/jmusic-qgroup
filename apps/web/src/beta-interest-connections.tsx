@@ -10,17 +10,20 @@ import type {Member} from './member-access';
 import {Avatar} from './beta-avatar';
 import {scopedHttp} from './http';
 
-export function useNextGathering(viewer:Member){
+export function useGatherings(viewer:Member){
  const feed=useBetaActivityFeed(viewer,1,'','all');
- if(!feed.isSuccess||feed.hasNextPage)return;
- return feed.data.pages.flatMap(p=>p.events).filter(e=>attending(e)&&e.myRegistration==='confirmed')
-  .sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt))[0];
+ const all=feed.isSuccess&&!feed.hasNextPage?feed.data.pages.flatMap(p=>p.events).filter(e=>e.myRegistration==='confirmed'&&e.phase!=='cancelled'&&e.phase!=='draft'):[];
+ all.sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+ return {upcoming:all.filter(attending),recent:all.filter(e=>!attending(e)).reverse()};
+}
+export function useNextGathering(viewer:Member){
+ return useGatherings(viewer).upcoming[0];
 }
 
 export function InterestConnections({viewer,topic}:{viewer:Member;topic:'music'|'anime'}){
  const next=useNextGathering(viewer);
  const roster=useConnectionRoster(viewer,next?.id??'');
- const participants=roster.isSuccess?roster.data.participants.filter(p=>p.connection&&p.status==='confirmed'&&p.attendance!=='absent'):[];
+ const participants=roster.isSuccess?roster.data.participants.filter(p=>!p.accessState&&!p.participationNeedsReview&&p.connection&&p.status==='confirmed'&&p.attendance!=='absent'):[];
  const enabled=!!participants.length;
  const music=useQuery({queryKey:['private',viewer.scope,'music-matches',viewer.musicEpoch,'rare','exclude-removed','connections'],
    enabled:enabled&&topic==='music',gcTime:0,retry:false,refetchInterval:30000,

@@ -5,6 +5,7 @@ import { BetaButton, BetaInput, BetaTextarea } from './beta-ui';
 import { betaRosterDestination } from './beta-roster-navigation';
 import { betaChildState } from './beta-navigation';
 import { useBetaActionFocus } from './beta-action-focus';
+import { useReviewState } from './beta-review-state';
 import { reportOperationFailure } from './operation-failure';
 import { invalidateActivityLists } from './activity-list-cache';
 import './kimi/generated/activity.css';
@@ -55,14 +56,14 @@ export function ActivityRegistrationPage({manage=false}:{manage?:boolean}){
 function Loader({viewer,id,manage}:{viewer:Member;id:string;manage:boolean}){
   return <ActivityRegistrationContent viewer={viewer} id={id} manage={manage}/>;
 }
-export function ActivityRegistrationContent({viewer,id,manage,stayOnComplete=false,onDone}:{onDone?:(()=>void)|undefined;viewer:Member;id:string;manage:boolean;stayOnComplete?:boolean}){
+export function ActivityRegistrationContent({viewer,id,manage,stayOnComplete=false,onDone,requestPerson}:{requestPerson?:string;onDone?:(()=>void)|undefined;viewer:Member;id:string;manage:boolean;stayOnComplete?:boolean}){
   const query=useQuery({queryKey:['private',viewer.scope,'activity-registration',id],
     queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/registration',{params:{id}}),
     refetchOnMount:onDone?'always':true,refetchOnWindowFocus:false});
   // The detail cache may predate a new invitation. Seed the editor only once
   // its target has been checked, without remounting it on later refreshes.
   if(query.isPending||(onDone&&query.isFetching&&!query.isFetchedAfterMount))return <LoadingNotice>正在讀取報名資料…</LoadingNotice>;
-  return query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage} stayOnComplete={stayOnComplete} onDone={onDone}/>;
+  return query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage} stayOnComplete={stayOnComplete} onDone={onDone} requestPerson={requestPerson}/>;
 }
 export function ActivitySelfRegistration({viewer,initial,waiting=false}:{viewer:Member;initial:Context;waiting?:boolean}) {
   return <Editor viewer={viewer} initial={initial} manage={false} quick waiting={waiting}/>;
@@ -138,11 +139,12 @@ function NoteInput({value,locked,onChange,autoFocus=true}:{value:string;locked:b
       value={value} onChange={e=>onChange(e.target.value)}/>
   </label>;
 }
-function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComplete=false,onDone}:{onDone?:(()=>void)|undefined;beta?:BetaOptions;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean;stayOnComplete?:boolean}){
+function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComplete=false,onDone,requestPerson}:{requestPerson?:string;onDone?:(()=>void)|undefined;beta?:BetaOptions;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean;stayOnComplete?:boolean}){
   const navigate=useNavigate(),inActivity=useActivityAction(),location=useLocation();
   const conditionsHref=(suffix='')=>{const path='/activities/'+encodeURIComponent(initial.id)+'/conditions'+suffix;return beta||stayOnComplete?betaRosterDestination(path):path;};
   const conditionsState=beta||stayOnComplete?betaChildState(location.state):undefined;
-  const [search]=useSearchParams(),client=useQueryClient(),storageKey=registrationKey(viewer.scope,initial.id,beta?'beta-self':manage?'manage':'signup');
+  const [routeSearch]=useSearchParams(),search=requestPerson?new URLSearchParams({person:requestPerson,preset:'approve'}):routeSearch;
+  const client=useQueryClient(),storageKey=registrationKey(viewer.scope,initial.id,beta?'beta-self':manage?'manage':'signup');
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[partial,setPartial]=useState(false),[preview,setPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
   const tentative=stayOnComplete&&!manage&&search.get('preset')==='tentative';
   const withdrawal=stayOnComplete&&manage&&search.get('preset')==='withdraw';
@@ -183,6 +185,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
   },needsRestore:raw=>!isClean(Draft.parse(JSON.parse(raw))),dirty:value=>!isClean(value),pending:value=>!!value.pending,
     // The dialog continues this same scoped draft; don't block its own entry.
     blocking:quick?({nextLocation})=>nextLocation.pathname!=='/activities/'+encodeURIComponent(data.id)+'/signup':undefined});
+  useReviewState(record);
   const {value:draft,replace:setDraft,active,busy,setBusy,readError,persist}=record;
   const locked=record.locked,stale=draft.revision!==data.revision;
   const signupFocus=useRef<HTMLButtonElement>(null),statusFocus=useRef<HTMLDivElement>(null),
@@ -204,7 +207,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
     }
     if(inActivity&&!stayOnComplete&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked')void navigate('/activities/'+encodeURIComponent(data.id),{replace:true});
   },[onDone,tentative,inActivity,stayOnComplete,completionMessage,record.busy,record.saving,record.dirty,record.blocker.state,navigate,data.id]);
-  const selected=data.people.find(person=>person.id===draft.personId),availableActions=actions(selected),available=manage?availableActions.includes(draft.action):!data.signupBlocker;
+  const selected=data.people.find(person=>person.id===draft.personId),availableActions=actions(selected).filter(a=>!requestPerson||a==='approve'||a==='reject'),available=manage?availableActions.includes(draft.action):!data.signupBlocker;
   const reasonRequired=!!selected&&(selected.requiresReason||(draft.action==='withdraw'&&selected.needsWithdrawalRequest)||['approve','reject'].includes(draft.action));
   const mixed=!!preview?.allocation.some(person=>person.status==='confirmed')&&preview.allocation.some(person=>person.status==='waiting');
   useEffect(()=>{setConfirm(false);setPartial(false);setPreview(null);setWaitlistPreview(null);},[record.epoch,data.revision]);
@@ -608,6 +611,8 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
     </div>;
   }
   const exitOnly=withdrawal&&(!selected||draft.action==='withdraw'||!selected.canWithdraw);
+  if(requestPerson&&!record.loading&&!draft.pending&&!otherPerson&&(!selected?.canDecide||!selected.withdrawalRequested))
+    return <p role="status">申請已更新，請重新核對。</p>;
   if(onDone&&manage&&(otherPerson||!selected&&!record.loading&&!draft.pending))return <>
     {otherPerson?<WarningNotice>有另一位參加者的未完成操作。<Link className="quiet" to={betaRosterDestination('/activities/'+encodeURIComponent(data.id)+'/registration?preset=recover')}>核對原稿</Link></WarningNotice>:
       !completionMessage&&<EmptyNotice>這筆報名已不在可管理的名單內。</EmptyNotice>}

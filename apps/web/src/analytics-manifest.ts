@@ -758,6 +758,8 @@ export const analyticsManifest = {
     "people",
     "privacy",
     "privacy-review-note",
+    "publish-count",
+    "publish-rule",
     "registration-action",
     "registration-name",
     "registration-note",

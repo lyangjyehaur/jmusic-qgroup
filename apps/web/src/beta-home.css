@@ -83,3 +83,8 @@
 .beta-app .personal-history .my-records{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;color:var(--active);font-size:14px;padding-inline:0}
 .beta-app .personal-history .my-records:not(:first-child){border-top:1px solid var(--edge);border-radius:0}
 .beta-app .beta-home div.personal-history{padding-block:4px}
+.beta-app .home-next-links[data-onsite] a{background:var(--green);color:var(--active)}
+.beta-app .home-next-links[data-onsite] a:has(span){flex-basis:100%;order:-1}
+.beta-app .home-settings .sheet{box-shadow:none;background:transparent;border-color:var(--edge)}
+.beta-app .home-settings .beta-personal-link{font-size:13px;color:var(--muted);min-height:44px}
+.beta-app .home-settings .beta-personal-link:is(:hover,:focus-visible){color:var(--ink)}

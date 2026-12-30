@@ -42,3 +42,12 @@ it('groups only adjacent messages by Taipei calendar day and event without reord
   expect(list.map(r=>r.continued)).toEqual([false,true,false,false,false]);
   expect(list.filter(r=>r.heading)).toHaveLength(2);
 });
+
+it('folds only adjacent updates within ten minutes, keeping decisions and read boundaries visible',()=>{
+  const rows=['finance_updated','finance_updated','finance_updated','finance_updated','withdrawal_request','withdrawal_request'].map((kind,id)=>({
+    eventId:'a',kind,id,createdAt:new Date(Date.UTC(2026,11,4,7,30-[0,7,12,13,14,15][id]!)).toISOString(),readAt:id>=3?'read':null,
+  }));
+  const list=noticeTimeline(rows);
+  expect(list.map(r=>r.size)).toEqual([2,1,1,1,1,1]);
+  expect(list.map(r=>r.group)).toEqual(['0','0','2','3','4','5']);
+});

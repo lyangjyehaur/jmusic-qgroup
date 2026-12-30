@@ -17,6 +17,7 @@ import { songLink } from './beta-duets';
 import type { Member } from './member-access';
 import { Link } from './router';
 
+import {useTodoReview} from './beta-todo-review';
 const source={betaFrom:betaMe};
 export function PersonalInbox({viewer}:{viewer:Member}){
   const notices=useQuery({queryKey:['private',viewer.scope,'notification-count'],retry:false,refetchInterval:30000,
@@ -46,12 +47,12 @@ function AgendaLinks({viewer,event}:{viewer:Member;event:z.infer<typeof ListedAc
   const fill=canFill&&participationStage(event)!=='live';
   const map=['today','live'].includes(participationStage(event))&&event.location.trim();
   if(!plan?.rooms.length&&!selected.length&&!map)return null;
-  return <div className="home-next-links">
+  return <div className="home-next-links" data-onsite={!!map||undefined}>
     {map&&<a href={'https://uri.amap.com/search?keyword='+encodeURIComponent(map)} target="_blank" rel="noopener noreferrer" aria-label="在高德地圖搜尋地點"><Navigation className="icon" aria-hidden/>地圖</a>}
     {!!plan?.rooms.length&&<Link to={base+'?view=rooms'} state={source}>
       <DoorOpen className="icon" aria-hidden/><span>{room?(plan.kind==='plan'?'預分 · ':'包間 · ')+room.name+' · '+room.people.filter(p=>!p.missing).length+' 人':'查看分房'}</span>
     </Link>}
-    {!!selected.length&&<Link to={songLink(id)+(fill?'&mix=unanswered':'')} state={source}>
+    {!!selected.length&&<Link to={songLink(id)+(fill?'&mix=unanswered':mine.length?'&mix=mine':'')} state={source}>
       <ListMusic className="icon" aria-hidden/>{fill?'待填 '+unanswered+' 首':mine.length?'想唱 '+mine.length+' 首':'查看歌單'}
     </Link>}
   </div>;
@@ -60,6 +61,7 @@ function AgendaLinks({viewer,event}:{viewer:Member;event:z.infer<typeof ListedAc
 export function PersonalAgenda({viewer,feed,upcoming,ready}:{
   viewer:Member;feed:ReturnType<typeof useBetaActivityFeed>;upcoming:z.infer<typeof ListedActivity>[];ready:boolean;
 }){
+  const review=useTodoReview(viewer);
   const next=upcoming[0];
   const tasks=useQuery({queryKey:['private',viewer.scope,'inbox-todos',null],retry:false,refetchInterval:30000,
     queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/me/todos',{query:{event:undefined},signal})});
@@ -67,7 +69,7 @@ export function PersonalAgenda({viewer,feed,upcoming,ready}:{
   const stage=next&&participationStage(next);
   const rows=tasks.isSuccess?tasks.data.todos.filter(todo=>!isBacklog(todo)):[];
   const pending=!ready&&!feed.isError;
-  if(!next&&!rows.length&&!pending&&!tasks.isPending&&!feed.error&&!tasks.error)return null;
+  if(!review.dialog&&!next&&!rows.length&&!pending&&!tasks.isPending&&!feed.error&&!tasks.error)return null;
   return <section className="sheet beta-agenda" aria-label="我的日程">
     {next&&time&&<Link className="beta-next-event" to={betaActivities+'/'+encodeURIComponent(next.id)} state={source}>
       <CalendarLeaf event={next}/>
@@ -93,11 +95,12 @@ export function PersonalAgenda({viewer,feed,upcoming,ready}:{
         const {label,to:destination,legacy}=describeBetaTodo(todo);
         const grouped=count>1;
         const href=grouped?'/beta/inbox?'+new URLSearchParams({event:todo.eventId,tab:'todo'}):destination;
-        return <Link className="beta-task-row" key={todo.eventId} to={href} state={source}>
+        return <Link className="beta-task-row" onClick={e=>{if(!grouped)review.open(e,todo);}} key={todo.eventId} to={href} state={source}>
           <span><strong>{label}</strong><small>{todo.title}</small></span>
           {grouped?<small className="task-count">共 {count} 項</small>:legacy&&<small>舊版</small>}<ChevronRight className="icon" aria-hidden/>
         </Link>;
       })}
     </div>}
+    {review.dialog}
   </section>;
 }

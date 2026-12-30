@@ -53,3 +53,13 @@
   .beta-app .discovery-record::before,.beta-app .beta-category-bar .beta-categories a::after{transition:none}
   .beta-app .discovery-row:hover .discovery-record::before{transform:none}
 }
+.beta-app .peer-topics{display:grid;gap:3px}
+.beta-app .peer-topics span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.beta-app .peer-topics svg{width:14px;height:14px;vertical-align:-2px;margin-right:5px}
+.beta-app .peer-event .beta-select,.beta-app .duet-box .beta-select{width:100%;min-width:0}
+.beta-app .shared-set{border-bottom:1px solid var(--edge);padding:12px 0}
+.beta-app .discovery-tools[data-extra]{display:flex;flex-wrap:wrap}
+.beta-app .discovery-tools[data-extra]>.discovery-search{flex:1 1 250px}
+.beta-app .discovery-tools[data-extra]>.beta-select{flex:1 1 112px;min-width:0;max-width:100%}
+.beta-app .peer-links{display:flex;gap:18px;align-items:center;margin:-10px 0}
+.beta-app .peer-links a{display:inline-flex;min-height:44px;align-items:center;color:var(--active);font-size:14px}

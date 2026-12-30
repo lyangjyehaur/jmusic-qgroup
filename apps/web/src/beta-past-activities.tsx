@@ -5,7 +5,9 @@ import { ActivityLifecycleDraft } from './activity-lifecycle-record';
 import { ApiError } from './api';
 import { authHttp } from './auth-session';
 import { BetaDialog } from './beta-dialog';
-import { BetaCheckbox } from './beta-fields';
+import { useBetaActivityFeed } from './beta-activity-feed';
+import { wallDate } from './activity-schedule';
+import { BetaCheckbox,BetaSelect } from './beta-fields';
 import { describeBetaTodo } from './beta-operation-navigation';
 import { emptyLedger, guardActivity, type TidyAction } from './beta-organize';
 import { BetaButton, BetaSegments } from './beta-ui';
@@ -87,6 +89,22 @@ async function applyOne(viewer:Member,review:Review,action:TidyAction,active:()=
   return '';
 }
 
+function MonthPicker({viewer,rows,busy,month,change}:{viewer:Member;rows:InboxTodo[];busy:boolean;month:string;change:(month:string,dates:Map<string,string>)=>void}){
+  const feed=useBetaActivityFeed(viewer,2,'','all');
+  const dates=new Map<string,string>();
+  for(const page of feed.data?.pages??[])for(const event of page.events){
+    let day=event.startsAt.slice(0,10);
+    try{if(event.timezone&&/(?:Z|[+-]\d\d:\d\d)$/.test(event.startsAt))day=wallDate(event.startsAt,event.timezone).slice(0,10);}catch{/* Preserve local date. */}
+    dates.set(event.id,day);
+  }
+  const months=[...new Set(rows.map(item=>dates.get(item.eventId)?.slice(0,7)??''))].filter(Boolean).sort().reverse();
+  if(feed.error)return <BetaButton variant="quiet" onClick={()=>void feed.refetch()}>重新讀取月份</BetaButton>;
+  if(!months.length&&!month)return null;
+  return <BetaSelect label="活動月份" value={month} disabled={busy||feed.hasNextPage}
+    options={[[ '', '所有月份' ],...months.map(m=>[m,m.replace('-',' 年 ')+' 月'] as const)]}
+    onChange={m=>change(m,dates)}/>;
+}
+
 export function PastActivities({viewer,rows,from,show,expanded,onRefresh}:{
   viewer:Member;rows:InboxTodo[];from:string;show:boolean;expanded:boolean;onRefresh:()=>void;
 }){
@@ -98,7 +116,9 @@ export function PastActivities({viewer,rows,from,show,expanded,onRefresh}:{
   const finish=rows.filter(row=>row.kind==='finish').reverse();
   const archive=rows.filter(row=>row.kind==='settlement').reverse();
   const action=mode??(finish.length?'finish':'archive');
-  const list=action==='finish'?finish:archive;
+  const [month,setMonth]=useState(''),[dates,setDates]=useState(new Map<string,string>());
+  const section=action==='finish'?finish:archive;
+  const list=month?section.filter(row=>dates.get(row.eventId)?.startsWith(month)):section;
   const selectedItems=list.filter(item=>selected.includes(item.eventId));
   const approved=review.filter(row=>!row.blocked);
   const label=action==='finish'?'確認結束':'無需結算並歸檔';
@@ -147,7 +167,14 @@ export function PastActivities({viewer,rows,from,show,expanded,onRefresh}:{
     {result&&<p role="status">{result}</p>}
     {open&&!!rows.length&&<>
       <BetaSegments label="整理類別" options={['待結束 '+finish.length,'待結算 '+archive.length]} index={action==='finish'?0:1}
-        onSelect={index=>{if(!running.current){setMode(index?'archive':'finish');setSelected([]);setResult('');}}}/>
+        onSelect={index=>{if(!running.current){setMode(index?'archive':'finish');setMonth('');setSelected([]);setResult('');}}}/>
+      <div className="row past-month">
+        <MonthPicker viewer={viewer} rows={section} month={month} busy={busy} change={(m,map)=>{setDates(map);setMonth(m);setSelected([]);}}/>
+        <BetaButton variant="quiet" disabled={busy||!list.length} onClick={()=>{
+          setMode(action);setSelected(selectedItems.length?[]:list.slice(0,10).map(i=>i.eventId));
+        }}>{selectedItems.length?'清除選取':list.length>10?'選取前 10 場':'選取全部'}</BetaButton>
+      </div>
+      {month&&!list.length&&<p role="status">這個月已整理完畢。</p>}
       <div className="row past-action">
         <small>{selectedItems.length===10?'每次最多 10 場':selectedItems.length?'已選 '+selectedItems.length+' 場':'選擇要整理的場次'}</small>
         <BetaButton disabled={busy||!selectedItems.length} onClick={()=>void prepare()}>{busy&&!review.length?progress:label}</BetaButton>

@@ -6,17 +6,23 @@ import { displayLocale } from './language';
 const day = new Intl.DateTimeFormat(displayLocale(),{timeZone:'Asia/Taipei',year:'numeric',month:'short',day:'numeric'});
 const clock = new Intl.DateTimeFormat(displayLocale(),{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 
-export function noticeTimeline<T extends {eventId:string;createdAt:string}>(rows:T[]){
+export function noticeTimeline<T extends {id?:string|number;kind?:string;eventId:string;createdAt:string;readAt?:string|null}>(rows:T[]){
   let previousDay='',previousEvent='';
-  return rows.map(item=>{
+  let start=0;
+  const sizes=new Map<number,number>();
+  return rows.map((item,index)=>{
     const date=new Date(item.createdAt),valid=Number.isFinite(date.getTime());
     const dateLabel=valid?day.format(date):'時間未知';
     const heading=dateLabel!==previousDay?dateLabel:'';
     const continued=!heading&&previousEvent===item.eventId;
     previousDay=dateLabel;
     previousEvent=item.eventId;
-    return {item,heading,continued,time:valid?clock.format(date):''};
-  });
+    const head=rows[start]!;
+    if(!continued||!valid||!['conditions_changed','settlement_updated','finance_updated','admin_event_updated'].includes(item.kind??'')||
+      head.kind!==item.kind||!!head.readAt!==!!item.readAt||Math.abs(Date.parse(head.createdAt)-date.getTime())>600000)start=index;
+    sizes.set(start,index-start+1);
+    return {item,heading,continued,group:String(rows[start]!.id),time:valid?clock.format(date):''};
+  }).map((row,index)=>({...row,size:sizes.get(index)??1}));
 }
 
 export type TidyAction='finish'|'archive';

@@ -246,3 +246,13 @@
  .beta-app .beta-playlist .beta-song-toolbar .beta-song-filters{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:100%}
  .beta-app .beta-playlist .beta-song-toolbar .beta-song-filters button{white-space:nowrap;flex:1 0 auto;min-height:40px;padding-inline:9px}
 }
+.beta-app .room-peer{display:grid;align-content:center;min-height:44px;color:var(--ink);overflow-wrap:anywhere}
+.beta-app .room-peer span{font-size:12px;color:var(--active);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.beta-app .room-batch{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.beta-app .room-batch button{min-height:44px;background:var(--soft);color:var(--active);max-width:100%;overflow-wrap:anywhere}
+.beta-app .room-batch button:disabled{opacity:.52}
+.beta-app .beta-playlist .song-room-toggle[data-live]{background:var(--soft);color:var(--active)}
+.beta-app .library-pick,.beta-app .save-track{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-height:44px;color:var(--active)}
+.beta-app .library-pick{padding:16px;justify-content:space-between;overflow-wrap:anywhere}
+.beta-app .beta-playlist .beta-song-filters button{min-height:44px}
+@media(max-width:480px){.beta-app .beta-playlist .beta-song-filters button{padding-inline:6px}}

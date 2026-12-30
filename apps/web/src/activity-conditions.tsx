@@ -2,6 +2,7 @@ import { BetaDialog } from './beta-dialog';
 import { ArrangementChanges } from './beta-arrangement-changes';
 import { InactivePageContext } from './inactive-page';
 import type { OperationMessageSetter } from './operation-message';
+import { useReviewState } from './beta-review-state';
 import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
@@ -61,14 +62,14 @@ export function ActivityConditionsPage(){
   const {id=''}=useParams(),session=useSession();
   return <><PageIntro title="安排版本與確認"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/share?kind=conditions'}>分享目前安排</Link></div>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:!session.data?<LoadingNotice>正在確認帳號…</LoadingNotice>:<ActivityConditionsContent key={session.data.scope+':'+id} viewer={session.data} id={id}/>}</>;
 }
-export function ActivityConditionsContent({viewer,id,beta=false}:{viewer:Viewer;id:string;beta?:boolean}){
+export function ActivityConditionsContent({viewer,id,beta=false,currentOnly=false}:{viewer:Viewer;id:string;beta?:boolean;currentOnly?:boolean}){
   const client=useQueryClient(),location=useLocation();
-  const [search,setSearch]=useSearchParams(),page=Math.max(1,Math.min(10000,Number(search.get('page'))||1));
+  const [search,setSearch]=useSearchParams(),page=currentOnly?1:Math.max(1,Math.min(10000,Number(search.get('page'))||1));
   const query=useQuery({queryKey:['private',viewer.scope,'activity-conditions',id,page],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/conditions', { params: { id: id }, query: { page } }),refetchOnWindowFocus:false});
   if(query.isPending)return <LoadingNotice>正在讀取活動安排…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
   const data=query.data;
-  const preferred=search.get('person')??'';
+  const preferred=currentOnly?'':search.get('person')??'';
   const history=beta?data.history.filter(value=>value.version!==data.current.version):data.history;
   function changePage(next:number){
     if(!beta){setSearch({page:String(next)});return;}
@@ -76,7 +77,7 @@ export function ActivityConditionsContent({viewer,id,beta=false}:{viewer:Viewer;
     setSearch(query,{state:betaChildState(location.state),preventScrollReset:true});
   }
   return <><Version compact={beta} value={data.current} heading={uiText("目前安排")}/>{viewer.authenticated&&<ConsentEditor key={viewer.scope+':'+id+(beta?':'+preferred:'')} viewer={viewer} initial={data} preferred={preferred} beta={beta} update={fresh=>{client.setQueryData<Conditions>(['private',viewer.scope,'activity-conditions',id,page],prior=>prior?{...prior,...(page===fresh.page?fresh:{}),current:fresh.current,revision:fresh.revision,people:fresh.people,canRespond:fresh.canRespond}:prior);}}/>}
-    {(!beta||history.length>0||page>1||data.hasMore)&&<section aria-label="安排歷史"><Heading level={2}>安排歷史</Heading>{history.map(value=><Disclosure key={value.version}  title={<>第 {value.version} 版 · {value.summary}</>}><Version value={value} heading={uiText("保存的安排")}/></Disclosure>)}{!history.length&&!beta&&<EmptyNotice>尚未發布安排版本。</EmptyNotice>}<div className="pagination">{page>1&&<Button variant="secondary" onClick={()=>changePage(page-1)}>上一頁</Button>}{data.hasMore&&<Button variant="secondary" onClick={()=>changePage(page+1)}>下一頁</Button>}</div></section>}</>;
+    {!currentOnly&&(!beta||history.length>0||page>1||data.hasMore)&&<section aria-label="安排歷史"><Heading level={2}>安排歷史</Heading>{history.map(value=><Disclosure key={value.version}  title={<>第 {value.version} 版 · {value.summary}</>}><Version value={value} heading={uiText("保存的安排")}/></Disclosure>)}{!history.length&&!beta&&<EmptyNotice>尚未發布安排版本。</EmptyNotice>}<div className="pagination">{page>1&&<Button variant="secondary" onClick={()=>changePage(page-1)}>上一頁</Button>}{data.hasMore&&<Button variant="secondary" onClick={()=>changePage(page+1)}>下一頁</Button>}</div></section>}</>;
 }
 function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Member;initial:Conditions;preferred:string;update:(data:Conditions)=>void;beta?:boolean}){
   const reasonId=useId();
@@ -89,6 +90,7 @@ function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Memb
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed,parse:raw=>{
     const value=Draft.parse(JSON.parse(raw));return !value.personId&&!value.reason&&!value.pending&&value.decision==='accepted'?seed():value;
   },needsRestore:raw=>{const value=Draft.parse(JSON.parse(raw));return !!value.personId||!!value.reason||value.decision!=='accepted';},dirty:value=>!!value.personId&&(!beta||value.personId!==defaultPerson(data))||!!value.reason||value.decision!=='accepted',pending:value=>!!value.pending,blocking:beta?({currentLocation,nextLocation})=>!betaConditionsPaging(currentLocation,nextLocation):true});
+  useReviewState(record);
   const {value:draft,replace:setDraft,active,busy,setBusy,readError,persist}=record;
   const locked=record.locked,stale=draft.revision!==data.revision||draft.conditionsVersion!==data.current.version;
   useEffect(()=>{setConfirm(false);},[record.epoch]);

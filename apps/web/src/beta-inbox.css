@@ -49,3 +49,8 @@
 .beta-app .past-review{padding:0;list-style:none;overflow-wrap:anywhere}
 .beta-app .past-review li{border-top:1px solid var(--edge);padding:12px 0}
 .beta-app .past-review small{display:block;margin-top:4px;color:var(--muted)}
+.beta-app .beta-inbox .inbox-timeline li[hidden]{display:none}
+.beta-app .beta-inbox .notice-fold{margin-left:16px;font-size:13px;color:var(--active)}
+.beta-app .beta-inbox .past-month{margin:10px 0 0;flex-wrap:wrap}
+.beta-app .past-month .quiet{font-size:13px;color:var(--active)}
+.beta-app .beta-past .past-action{background:var(--card);border-radius:12px;gap:6px}

@@ -318,7 +318,7 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
     </div>}
     {panel&&<BetaWorkspaceLoader key={viewer.scope+id+location.search} kind="roster" capabilities={caps} eventId={id} viewer={viewer}/>}
     {view==='rooms'&&<BetaWorkspaceLoader key={viewer.scope+id+'rooms'} kind="rooms" people={roster.data?.participants} eventId={id} viewer={viewer}/>}
-    {view==='songs'&&<div className="beta-playlist"><BetaWorkspaceLoader key={viewer.scope+id+'songs'} kind="songs" people={roster.data?.participants} eventId={id} viewer={viewer}/></div>}
+    {view==='songs'&&<div className="beta-playlist"><BetaWorkspaceLoader key={viewer.scope+id+'songs'} kind="songs" phase={event.lifecycle==='ended'||event.archived?'ended':event.phase} people={roster.data?.participants} eventId={id} viewer={viewer}/></div>}
     {(view==='settlement'||view==='finance'||view==='history'||view==='roster')&&<BetaWorkspaceLoader key={viewer.scope+id+view} kind={view} capabilities={caps} eventId={id} viewer={viewer}/>}
     </ActivityNavigation>{quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
       quick={{field:quickField,hasParticipants:event.confirmed+event.waiting+event.tentative>0,returnFocus:quickTrigger,onClose:closeQuick,onSaved:()=>void savedQuick()}}/>}</>;

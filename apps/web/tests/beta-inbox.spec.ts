@@ -113,3 +113,15 @@ test('personal agenda limits previews, links all tasks and returns to the same c
   await page.getByRole('button',{name:'我的',exact:true}).click();
   await expect(page.getByRole('link',{name:'活動草稿',exact:true})).toBeFocused();
 });
+
+test('withdrawal review opens over tasks and returns focus without leaving the inbox',async({page,context})=>{
+  await login(context);
+  await page.goto('/beta/inbox?tab=todo');
+  const trigger=tasks(page).getByRole('link',{name:/處理退出申請/});
+  await trigger.click();
+  const dialog=page.getByRole('dialog',{name:'處理退出申請'});
+  await expect(dialog.getByText('查看完整資料')).toBeVisible();
+  await expect(page).toHaveURL(/\/beta\/inbox/);
+  await dialog.getByRole('button',{name:'關閉待辦'}).click();
+  await expect(trigger).toBeFocused();
+});

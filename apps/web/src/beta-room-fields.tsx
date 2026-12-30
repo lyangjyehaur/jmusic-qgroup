@@ -70,10 +70,14 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
           {batch?<BetaCheckbox label={'選取目前顯示的 '+visible.length+' 人'} value={!!visible.length&&visible.every(p=>selected.includes(p.id))} disabled={disabled||!visible.length} onChange={checked=>setSelected(ids=>checked?[...new Set([...ids,...visible.map(p=>p.id)])]:ids.filter(id=>!visible.some(p=>p.id===id)))}/>:<h3>人員安排</h3>}
           <BetaButton variant="quiet" disabled={disabled||!candidates.length} onClick={()=>{setBatch(!batch);setSelected([]);setDestination('');}}>{batch?'取消多選':'多選'}</BetaButton>
         </div>
-        {batch&&!!chosen.length&&<div className="beta-room-bulk-actions">
+        {batch&&!!chosen.length&&(rooms.length<=4?<div className="room-batch" role="group" aria-label={'分配 '+chosen.length+' 人'}>
+          <strong>將 {chosen.length} 人移至</strong>
+          {options.map(([id,label])=><BetaButton key={id} variant="quiet" disabled={disabled||chosen.every(p=>(roomFor(p)?.id??'')===id)}
+            onClick={()=>{assign(chosen,id);setSelected([]);setBatch(false);}}>{label}</BetaButton>)}
+        </div>:<div className="beta-room-bulk-actions">
           <BetaSelect label="將選取人員分配到" value={destination} options={options} disabled={disabled} onChange={setDestination}/>
           <BetaButton disabled={disabled} onClick={()=>{assign(chosen,destination);setSelected([]);setBatch(false);}}><Check className="icon"/>分配 {chosen.length} 人</BetaButton>
-        </div>}
+        </div>)}
         {lastMove&&layout===lastMove.after&&<div className="room-undo" role="status">
           <span>{lastMove.count} 人已移至{options.find(([id])=>id===lastMove.to)?.[1]}</span>
           <BetaButton variant="quiet" disabled={disabled} onClick={()=>{

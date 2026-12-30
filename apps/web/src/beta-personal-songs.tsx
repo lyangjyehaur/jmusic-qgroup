@@ -16,7 +16,28 @@ const filters = [['all', '全部歌曲'], ...levels] as const;
 
 const batch = 40;
 
-function SongList({ data, displayed, covers, locked, hasDraft, hasImport, feedback,
+import { useSearchParams } from './router';
+import { useEventSongs } from './beta-event-connections';
+import { Failure,LoadingNotice } from './shared';
+
+function FromActivity({viewer,prepare,data,locked,hasDraft,hasImport}:Pick<SongListProps,'viewer'|'prepare'|'data'|'locked'|'hasDraft'|'hasImport'>){
+  const [params]=useSearchParams(),event=params.get('event')??'',id=params.get('track');
+  const source=useEventSongs(viewer,event,!!event&&!!id);
+  if(!event||!id)return null;
+  if(source.isError)return <Failure error={source.error} retry={()=>void source.refetch()}/>;
+  if(!source.isSuccess||!source.isFetchedAfterMount&&source.isFetching)return <LoadingNotice>正在讀取歌曲…</LoadingNotice>;
+  const song=source.data.enabled&&source.data.id===event&&source.data.songs.find(s=>s.id===id&&s.status==='selected');
+  if(!song)return <p role="status">此歌曲已無法查看。</p>;
+  const {title,artist,version,sourceId,durationMs}=song;
+  const included=data.songs.some(s=>sourceId&&s.sourceId===sourceId||s.title===title&&s.artist===artist&&s.version===version);
+  return <section className="sheet library-pick">
+    <b>{[title,artist,version].filter(Boolean).join(' · ')}</b>
+    {included?<small role="status">已在我的歌單</small>:hasDraft||hasImport?<small>請先處理現有草稿。</small>:data.songs.length>=data.limit?<small>歌單已滿</small>:
+      <BetaButton disabled={locked} onClick={()=>prepare({title,artist,version,sourceId,durationMs})}>設定會唱程度</BetaButton>}
+  </section>;
+}
+
+function SongList({ viewer,prepare,data, displayed, covers, locked, hasDraft, hasImport, feedback,
   localSearch, setLocalSearch, filter, setFilter, openEditor, openImport, updateLevel, remove }: SongListProps) {
   // Search the whole library, but mount only the controls near the reader.
   const [visible, setVisible] = useState(batch);
@@ -31,6 +52,7 @@ function SongList({ data, displayed, covers, locked, hasDraft, hasImport, feedba
   }, [visible, displayed.length]);
 
   return <>
+    <FromActivity {...{viewer,prepare,data,locked,hasDraft,hasImport}}/>
     <div className="beta-library-actions">
       <small><LockKeyhole className="icon" aria-hidden="true"/>僅自己可見 · {data.songs.length} / {data.limit} 首</small>
       <BetaButton variant="quiet" disabled={locked} onClick={openImport} aria-label={hasImport ? '繼續匯入' : '匯入歌單'}>

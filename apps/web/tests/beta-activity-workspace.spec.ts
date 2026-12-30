@@ -213,8 +213,7 @@ test('room editor excludes departed unassigned candidates from search and batch 
   await page.getByRole('combobox',{name:'顯示人員',exact:true}).click();await page.getByRole('option',{name:'待分配',exact:true}).click();
   await expect(dialog.locator('.beta-room-person')).toHaveCount(1);
   await button(page,'多選').click();await page.getByRole('checkbox',{name:'選取目前顯示的 1 人',exact:true}).check();
-  await page.getByRole('combobox',{name:'將選取人員分配到',exact:true}).click();await page.getByRole('option',{name:'一房',exact:true}).click();
-  await button(page,'分配 1 人').click();await expect(dialog.locator('.beta-room-person')).toHaveCount(0);
+  await page.locator('.room-batch').getByRole('button',{name:'一房',exact:true}).click();await expect(dialog.locator('.beta-room-person')).toHaveCount(0);
   await button(page,'復原').click();await expect(dialog.locator('.beta-room-person')).toHaveCount(1);
   await dialog.locator('.beta-room-destinations').getByRole('button',{name:'一房',exact:true}).click();
   await expect(dialog.locator('.beta-room-person')).toHaveCount(0);
@@ -234,9 +233,9 @@ test('a roster refresh removes a departed batch selection without assigning it',
   });
   await page.goto('/beta/activities/listen?view=rooms');await button(page,'分配包間').click();await button(page,'多選').click();
   const dialog=page.getByRole('dialog',{name:'分配包間',exact:true});
-  await dialog.getByRole('checkbox',{name:'小白',exact:true}).check();await expect(button(page,'分配 1 人')).toBeVisible();
+  await dialog.getByRole('checkbox',{name:'小白',exact:true}).check();await expect(page.getByRole('group',{name:'分配 1 人'})).toBeVisible();
   removed=true;await page.clock.runFor(60001);
-  await expect(dialog.locator('.beta-room-person')).toHaveCount(2);await expect(button(page,'分配 1 人')).toHaveCount(0);
+  await expect(dialog.locator('.beta-room-person')).toHaveCount(2);await expect(page.getByRole('group',{name:'分配 1 人'})).toHaveCount(0);
   const plan=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:await headers(context)})).json();expect(plan.rooms).toEqual([]);
 });
 
