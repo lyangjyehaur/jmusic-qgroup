@@ -192,7 +192,6 @@
 .beta-app .card .host-slot::before,.beta-app .card .host-slot::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--edge)}
 .beta-app .card .host-slot::after{width:76px;height:10px;border-radius:5px}
 .beta-app .card .faces .face-slot{--d:23px;background:var(--soft);color:var(--muted)}
-.beta-app .card .faces .face-slot[data-empty]{visibility:hidden;order:-1}
 .beta-app .more-events{margin:0 auto}
 .beta-app .rsvp .quiet{width:100%;margin-top:var(--beta-gap-5)}
 .beta-app .rsvp label{display:block;margin-top:var(--app-space-3)}

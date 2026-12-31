@@ -29,6 +29,31 @@ test('legacy homepage links directly to Beta after opting out',async({page,conte
   await expect(entry).toHaveCount(0);
 });
 
+test('a short roster leaves no blank avatar slots before the first face or the count', async ({page,context})=>{
+  await login(context,'alice');
+  // The list can report more signups than the roster has distinct, non-host portraits.
+  await page.route(/\/api\/v2\/activities\?/,async route=>{
+    const response=await route.fetch(),data=await response.json();
+    for(const event of data.events)if(event.id==='listen')event.confirmed=4;
+    await route.fulfill({response,json:data});
+  });
+  await page.goto('/beta/activities');
+  const card=page.locator('.card[href$="/activities/listen"]');
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.locator('.faces + .count')).toHaveText(/^4.*人參加/);
+  await expect(card.locator('.faces .avatar')).toHaveCount(1);
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:760});
+    const spacing=await card.locator('.bottom .flex').evaluate(row=>{
+      const face=row.querySelector('.avatar')!.getBoundingClientRect();
+      return {left:face.left-row.getBoundingClientRect().left,gap:row.querySelector('.count')!.getBoundingClientRect().left-face.right};
+    });
+    expect(spacing.left).toBeLessThanOrEqual(2);
+    expect(spacing.gap).toBeGreaterThan(0);
+    expect(spacing.gap).toBeLessThanOrEqual(9);
+  }
+});
+
 test('beta keeps the signup, waiting list and withdrawal on the event page', async ({page, context}) => {
   await login(context, 'alice');
   await page.setViewportSize({width: 360, height: 760});

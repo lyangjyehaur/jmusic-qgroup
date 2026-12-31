@@ -85,14 +85,15 @@ function calendar(event:ActivityView) {
 }
 
 function Faces({people,detail,total}:{people:Participants|undefined;detail:ActivityView|undefined;total:number}) {
-  const faces=people&&detail?cardFaces(people,detail.capabilities?.ownerName,detail.ownerAvatarUrl):null;
   if(!total)return null;
-  return <span className="faces" aria-hidden="true">{Array.from({length:Math.min(total,4)},(_,index)=>{
-    if(faces?.length===0&&index===0)return <span key="group" className="avatar face-slot"><UsersRound size={14}/></span>;
-    const person=faces?.[index];
-    return person?<Avatar key={person.id} size={23} name={person.name} url={person.avatarUrl}/>:
-      <span key={'slot'+index} className="avatar face-slot" data-empty={!!faces||undefined}/>;
-  })}</span>;
+  const faces=people&&detail?cardFaces(people,detail.capabilities?.ownerName,detail.ownerAvatarUrl):null;
+  return <span className="faces" aria-hidden="true">
+    {faces===null ? Array.from({length:Math.min(total,4)},(_,index)=>
+      <span key={index} className="avatar face-slot"/>) :
+      faces.length ? faces.map(person=>
+        <Avatar key={person.id} size={23} name={person.name} url={person.avatarUrl}/>) :
+        <span className="avatar face-slot"><UsersRound size={14}/></span>}
+  </span>;
 }
 function Badge({event:e,closed}:{event:Event;closed:ReturnType<typeof closedActivity>}) {
   if(closed)return <span className="badge">{closed.badge}</span>;
@@ -160,7 +161,7 @@ function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:stri
     {viewer.authenticated && <div className="meta host">{owner ? <><Avatar size={18} url={detail.data?.ownerAvatarUrl} name={owner}/><span>{owner} 發起</span></>:!detail.isError&&<span className="host-slot" aria-hidden="true"/>}</div>}
     <div className="meta"><MapPin className="icon"/><span>{e.location||'地點待定'}</span></div>
     <div className="row bottom"><span className="flex">
-      {!detail.isError&&!roster.isError&&<Faces people={roster.data?.participants} detail={detail.data} total={e.confirmed}/>}
+      {viewer.authenticated&&!detail.isError&&!roster.isError&&<Faces people={roster.data?.participants} detail={detail.data} total={e.confirmed}/>}
       <span className="count">{count(e)}</span>
     </span>
       <span className="action">{action}<ChevronRight className="icon"/></span>
