@@ -39,9 +39,9 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "f81f3d2e07fb433ef5f155782b681dfe47e7cd0f41739a20775137a873161ba4",
-    "apps/api/src/app.ts": "69182b9036a87c18efd479916f836e8e06488cbc3625027db6be267390f8fcac",
+    "apps/api/src/app.ts": "882cebd3d848340fe611d67a2974dfd657dc85638784d405bbcee20830a8543d",
     "apps/api/src/appearance.ts": "a38a78ca4474b90355f22e8c24128be8c05cb464bd9fa8a193c710fcf1c62d7a",
-    "apps/api/src/auth.ts": "45a9150cff0f047a674001f3166a74a01c07e716329b3f4ba854e9f562f3d050",
+    "apps/api/src/auth.ts": "6efe2ef1e628509737d3aeeb2b7137c0e0b961f11aab17c631aebcf98e5d7e96",
     "apps/api/src/blocked-visits.ts": "946e140aca42df93e594b26b797dd781d68a1816a41c876b7e2f9ec2ea349ba5",
     "apps/api/src/bot-deliveries.ts": "9b833ad60e6ea16477bd53e01a2ac745e94c8567a3df74b0a03a28bf18cf7e76",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
@@ -100,7 +100,7 @@
     "apps/api/src/request-log.ts": "0cbf426a57fbc83780afd626809d630542830f043616bbe9364278ae70b73a57",
     "apps/api/src/room-plan-command.ts": "68c8eb5e16c4193d426e99a1c85a4e9c2977afa9700cf316896bdbb97c8624c6",
     "apps/api/src/search.ts": "83956e1d3cc1a43d9c36b9e5468d6d4dfcd780fa2eae2a6206dbcd0ef7f78ba3",
-    "apps/api/src/security.ts": "f11e8d352adbeedb2246597ec8f5814c2cbf31bca7dc262f9d5cff1419545ecb",
+    "apps/api/src/security.ts": "da362d1c60e4c5a6ff398056e9a871de3e713941d98d7dfb398f43010db62804",
     "apps/api/src/settlement-calculation.ts": "1d616bc0d857aae83ad81b3c1e3d2733b256617ca8d181a4d570172cf826ab2c",
     "apps/api/src/settlement-command.ts": "33a67b62760cbe6077f9eecfca6ae998fb94eb551e08105718e217568b3031d1",
     "apps/api/src/settlement-context.ts": "874930dfa42a322679c1ed0e4f0774185e00f7e8b7bd9026bca0de460d90ae41",
@@ -129,12 +129,12 @@
     "packages/contracts/src/http-queries.ts": "1eb27d9b2274ccfc48180b688b49ea252587cfcae6b08dad0aff894f94231320",
     "packages/contracts/src/http/client.ts": "3231c1bb58ada0f813c9f8a44aa2864dfeead8a69f7ad1079474be9630ca9652",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "0bfde4545b76b7a325c4308170deafa9f5a03edcbf1eb5969583f89e8d2f2e28",
+    "packages/contracts/src/http/operations.generated.ts": "e64487221461c44a07decd16f413e6d6cafa266eba359c6b5a4e9bb27a0a8122",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "6c3fa37cc59d292e32259e4f93502dbfdf8ea700d87a3d1bd9647e5874d6dda1",
+    "packages/contracts/src/http/responses.ts": "105d5bfe7e5082483cbc688f6868290f44eb65ded500bc26ed94012f878421e4",
     "packages/contracts/src/http/transport.ts": "24ab9f9551ffcecb6125c85f2ac20a685a1af27a085271284b4e0fee567c178f",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
-    "packages/contracts/src/index.ts": "2d59282d2a729553ddd5c75ed6d916ccae7c5d023509119eb1c2b6e216567f83",
+    "packages/contracts/src/index.ts": "8bcb7265bd2460f14d38ff167627bf8c211f2477b6af3e194841ecb08932a764",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -222,7 +222,7 @@
     "apps/api/src/group-anime.ts": "52119f7072bda93b09be10498e924927bb7c82ac024dbc2c395a644fab3f2d4e",
     "apps/api/src/group-appearance.ts": "496d3aa25e7cfdd208f53fcb07dbb8e8552d7324f41c13d36a8e470c92432a38",
     "apps/api/src/group-application-services.ts": "7cdce6d216ccc6c3e94e9b5e3182ac97853432bddf1d5c64c3c8e44c0a85e62a",
-    "apps/api/src/group-application.ts": "98f491119995449f5cbe470b5b3a0e746d5cf2213513651f9288b7b54d62ea71",
+    "apps/api/src/group-application.ts": "ff4e9d33ac24d4e1fed44552dc8974df289c4d44c82acb6b4614b323e49d273a",
     "apps/api/src/group-backups.ts": "67f9e7e72861f9c773e6d6957c1f75b229b6bbba3b98e9d30271bad3c91daba0",
     "apps/api/src/group-bot-deliveries.ts": "4030a6d42aec98838f84003deaad8e8818e2b2c7491db7b0223e2780e5eb6c8a",
     "apps/api/src/group-bot-delivery-plan.ts": "54008583ba599b068fb62adc05fccbca3500627f04118f2331999a0b64d950e3",
@@ -278,7 +278,7 @@
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "6463293cb94ca16c3efac20758c1a4136462cd1b2eeec57b3649c94772eec9f9",
     "apps/api/src/group-original-administration.ts": "fc372b07ae7f4fc01e0a17cd2ab38a7f8ebaadbb66f822013423c2a9f5944321",
-    "apps/api/src/group-original-admission-scope.ts": "4addedc3a37368b7552cc48ea5b8fa0a8663771c916432ab8f7bd27a0f951091",
+    "apps/api/src/group-original-admission-scope.ts": "74e204978da8ba55241941691cc84c45bf4ed0b31dbde9b258e637afee4fa60a",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "f34c6aa2c6cf695909fabae7e3abc84151b93b0fe0305413fbfc8131683bf106",
@@ -347,7 +347,7 @@
     "apps/api/src/retained-erasure-journal.ts": "240e9eed58454e6d936807834db958ba2c6ff97a7bbb0ede5d1fdd26a4de44f9",
     "apps/api/src/scoped-group-name-webhook.ts": "b7ca24fc11080aff6a1b7e5b01d82ff4e613d58bd50b13ddd294d37030fd1dfc",
     "apps/api/src/settlement-publication-sources.ts": "88d07b69713dacd5e9649a97ce145c5540ec368a1b4e5a462615c49007f8f9a6",
-    "apps/api/src/start.ts": "602a9ba8aa50bc9c9d9c4d2060dea59609e8e4f7fc94137a79097571dffbe2bd",
+    "apps/api/src/start.ts": "05468807960574c396a2f7f780bb006a14502c78e4b7f10ad10e9e1d4c888690",
     "packages/contracts/src/activity-access.ts": "b59ddd9c2d1c6ca6ad6618db2edca88992c74a7cb413af2553ba6b2f647da365",
     "packages/contracts/src/activity-claims.ts": "726510b75f2cc093601d6a5a1cdd4bf8dd20b2fb6973703965a68718c0926716",
     "packages/contracts/src/activity-delegation.ts": "c4e46286ef7afeee47135558bb16d27c51087085a7d6b3e4f08289ce61adc7ad",
@@ -403,7 +403,10 @@
     "apps/api/src/group-planning-routes.ts": "c98e5bfe0214e6fe6783fbf4b0f126d0666ae5aa81ca1ce5e37b66586b051591",
     "packages/contracts/src/activity-plans.ts": "6a6affdf14e76fbafc36c00b254ea8355c8b5a5f95f549824e081fc0f6c5e8e8",
     "packages/database/src/activity-plans.ts": "284865d59eb08bfd771f7b0828e80fbef3306d6f9f579ea3f29f066a8774b4a7",
-    "apps/api/src/group-connections.ts": "62b98da9f0a4ce8bf51ef225d542b0f3f561cd1943d1ab7d48bfe5a866ded14f"
+    "apps/api/src/group-connections.ts": "62b98da9f0a4ce8bf51ef225d542b0f3f561cd1943d1ab7d48bfe5a866ded14f",
+    "apps/api/src/wechat-auth.ts": "da2efdcd3160976983c92b4f550e9424a6b84d078d8b26387329da1cd3f71337",
+    "apps/api/src/wechat-binding-page.ts": "7c4c962d76732d837e1ddb47ab119eacc5bac5494627e5e53412701049238d03",
+    "apps/api/src/wechat-provider.ts": "ed4077487991b800021a86a9fff79b62e852fc59e7c0369c3336ea406a34c735"
   },
   "operations": [
     {
@@ -3519,6 +3522,27 @@
       "additionalHeaders": []
     },
     {
+      "id": "GET /api/v2/activity-plans",
+      "file": "apps/api/src/group-planning-routes.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Require active group membership, current account scope, panel admission and group music access. The native path binds the immutable original group. No resource grants. Closed and previous rounds keep their own name visibility. Published history requires current event access."
+      ],
+      "dependencies": [
+        "apps/api/src/activity-plans.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-admission-hooks.ts",
+        "apps/api/src/group-inbox.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/activity-plans.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
       "id": "GET /api/v2/admin/appearance",
       "file": "apps/api/src/appearance.ts",
       "mode": "administrator-read",
@@ -3833,6 +3857,89 @@
         "apps/api/src/group-original-activity-command-receipts.ts",
         "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-bot.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/admin/live-notifications",
+      "file": "apps/api/src/live.ts",
+      "mode": "administrator-read",
+      "conditions": [
+        "Current administrator authority, account scope and panel blacklist are required. The response contains only the enabled flag and configuration revision.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/admin/live-rooms",
+      "file": "apps/api/src/live.ts",
+      "mode": "administrator-read",
+      "conditions": [
+        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
+        "Only enabled rooms with recently verified live state are visible to members; admin reads include unknown and disabled rooms.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/admin/live-rooms/:roomId/cover",
+      "file": "apps/api/src/live.ts",
+      "mode": "administrator-read",
+      "conditions": [
+        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
+        "Cover reads recheck authority and persisted source after the upstream await; URLs and images are bounded and validated.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
       ],
       "additionalHeaders": []
     },
@@ -5403,6 +5510,38 @@
         "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/auth/wechat/binding",
+      "file": "apps/api/src/wechat-auth.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Exact short-lived request capability and pairing code; active existing member.",
+        "Identity already bound to another account is rejected."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/wechat-provider.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts"
+      ]
+    },
+    {
+      "id": "GET /api/v2/auth/wechat/status",
+      "file": "apps/api/src/wechat-auth.ts",
+      "mode": "scoped-device",
+      "conditions": [
+        "Exact visitor device and request UUID.",
+        "Only ready target nickname disclosed after account closure, blacklist and admission checks."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/wechat-provider.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts"
+      ]
     },
     {
       "id": "GET /api/v2/bot-delivery-results/:requestId",
@@ -8366,6 +8505,27 @@
         "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activity-plans",
+      "file": "apps/api/src/group-planning-routes.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Require active group membership, current account scope, panel admission and group music access. The native path binds the immutable original group. No resource grants. Closed and previous rounds keep their own name visibility. Published history requires current event access."
+      ],
+      "dependencies": [
+        "apps/api/src/activity-plans.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-admission-hooks.ts",
+        "apps/api/src/group-inbox.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/activity-plans.ts"
       ],
       "additionalHeaders": []
     },
@@ -12108,6 +12268,62 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/groups.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/live",
+      "file": "apps/api/src/live.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
+        "Only enabled rooms with recently verified live state are visible to members; admin reads include unknown and disabled rooms.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/live/:roomId/cover",
+      "file": "apps/api/src/live.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
+        "Cover reads recheck authority and persisted source after the upstream await; URLs and images are bounded and validated.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
       ],
       "additionalHeaders": []
     },
@@ -17042,6 +17258,28 @@
       "additionalHeaders": []
     },
     {
+      "id": "POST /api/v2/activity-plans",
+      "file": "apps/api/src/group-planning-routes.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Require active group membership, current account scope, panel admission and group music access. The native path binds the immutable original group. No resource grants. Closed and previous rounds keep their own name visibility. Published history requires current event access.",
+        "Verify origin, CSRF, idempotency key and group authority on each attempt. Only the active member edits their own ballot, only the organizer closes or promotes a round. Revisions protect promotion. Receipts contain only a plan id and a count. No automatic signup or bot delivery."
+      ],
+      "dependencies": [
+        "apps/api/src/activity-plans.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-admission-hooks.ts",
+        "apps/api/src/group-inbox.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/activity-plans.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
       "id": "POST /api/v2/admin/appearance",
       "file": "apps/api/src/appearance.ts",
       "mode": "administrator-write",
@@ -17216,6 +17454,145 @@
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/admin/live-notifications",
+      "file": "apps/api/src/live.ts",
+      "mode": "administrator-write",
+      "conditions": [
+        "Current administrator authority, Origin, device CSRF and administrator CSRF are required on writes and receipt replay. UUID receipts and notification revisions prevent duplicate or stale settings changes. Existing live rooms are not replayed when notifications are enabled.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/admin/live-rooms",
+      "file": "apps/api/src/live.ts",
+      "mode": "administrator-write",
+      "conditions": [
+        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
+        "Configuration writes require current Origin, device CSRF and administrator CSRF; addition rechecks authority after lookup; UUID receipts and config revisions prevent duplicate or stale mutations.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/admin/live-rooms/:roomId/delete",
+      "file": "apps/api/src/live.ts",
+      "mode": "administrator-write",
+      "conditions": [
+        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
+        "Configuration writes require current Origin, device CSRF and administrator CSRF; addition rechecks authority after lookup; UUID receipts and config revisions prevent duplicate or stale mutations.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/admin/live-rooms/:roomId/refresh",
+      "file": "apps/api/src/live.ts",
+      "mode": "administrator-write",
+      "conditions": [
+        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
+        "Configuration writes require current Origin, device CSRF and administrator CSRF; addition rechecks authority after lookup; UUID receipts and config revisions prevent duplicate or stale mutations.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/admin/live-rooms/:roomId/settings",
+      "file": "apps/api/src/live.ts",
+      "mode": "administrator-write",
+      "conditions": [
+        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
+        "Configuration writes require current Origin, device CSRF and administrator CSRF; addition rechecks authority after lookup; UUID receipts and config revisions prevent duplicate or stale mutations.",
+        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/live-store.ts",
+        "apps/api/src/live-monitor.ts",
+        "apps/api/src/live-covers.ts",
+        "apps/api/src/bilibili-provider.ts",
+        "apps/api/src/bilibili-protocol.ts",
+        "packages/contracts/src/live.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/live-notifications-store.ts",
+        "apps/api/src/live-feature.ts",
+        "apps/api/src/group-application.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-admin-binding.ts"
       ],
       "additionalHeaders": []
     },
@@ -18526,6 +18903,56 @@
         "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/auth/wechat/bind",
+      "file": "apps/api/src/wechat-auth.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Exact short-lived request capability and pairing code; explicit confirmation and current privacy consent.",
+        "Both identity and account binding uniqueness enforced; no account merge."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/wechat-provider.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts"
+      ]
+    },
+    {
+      "id": "POST /api/v2/auth/wechat/finish",
+      "file": "apps/api/src/wechat-auth.ts",
+      "mode": "device-write",
+      "conditions": [
+        "Original device, active request and existing bound target required.",
+        "Closure, blacklist and admission rechecked before atomic session rotation.",
+        "Receipt retry reuses live rotated session only; logged-out sessions cannot be revived."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/wechat-provider.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts"
+      ]
+    },
+    {
+      "id": "POST /api/v2/auth/wechat/start",
+      "file": "apps/api/src/wechat-auth.ts",
+      "mode": "device-write",
+      "conditions": [
+        "Visitor only; explicit confirmation and current privacy consent.",
+        "Request reserved before bounded provider exchange; same device and exact request signature required.",
+        "No account creation or nickname matching."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/wechat-provider.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts"
+      ]
     },
     {
       "id": "POST /api/v2/device-links/accept",
@@ -20439,6 +20866,30 @@
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activity-plans",
+      "file": "apps/api/src/group-planning-routes.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Require active group membership, current account scope, panel admission and group music access. The native path binds the immutable original group. No resource grants. Closed and previous rounds keep their own name visibility. Published history requires current event access.",
+        "Verify origin, CSRF, idempotency key and group authority on each attempt. Only the active member edits their own ballot, only the organizer closes or promotes a round. Revisions protect promotion. Receipts contain only a plan id and a count. No automatic signup or bot delivery."
+      ],
+      "dependencies": [
+        "apps/api/src/activity-plans.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-admission-hooks.ts",
+        "apps/api/src/group-inbox.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/activity-plans.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -25989,372 +26440,6 @@
         "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
-    },
-    {
-      "id": "GET /api/v2/live",
-      "file": "apps/api/src/live.ts",
-      "mode": "scoped-member",
-      "conditions": [
-        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
-        "Only enabled rooms with recently verified live state are visible to members; admin reads include unknown and disabled rooms.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "GET /api/v2/live/:roomId/cover",
-      "file": "apps/api/src/live.ts",
-      "mode": "scoped-member",
-      "conditions": [
-        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
-        "Cover reads recheck authority and persisted source after the upstream await; URLs and images are bounded and validated.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "GET /api/v2/admin/live-rooms",
-      "file": "apps/api/src/live.ts",
-      "mode": "administrator-read",
-      "conditions": [
-        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
-        "Only enabled rooms with recently verified live state are visible to members; admin reads include unknown and disabled rooms.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "GET /api/v2/admin/live-rooms/:roomId/cover",
-      "file": "apps/api/src/live.ts",
-      "mode": "administrator-read",
-      "conditions": [
-        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
-        "Cover reads recheck authority and persisted source after the upstream await; URLs and images are bounded and validated.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "POST /api/v2/admin/live-rooms",
-      "file": "apps/api/src/live.ts",
-      "mode": "administrator-write",
-      "conditions": [
-        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
-        "Configuration writes require current Origin, device CSRF and administrator CSRF; addition rechecks authority after lookup; UUID receipts and config revisions prevent duplicate or stale mutations.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "POST /api/v2/admin/live-rooms/:roomId/settings",
-      "file": "apps/api/src/live.ts",
-      "mode": "administrator-write",
-      "conditions": [
-        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
-        "Configuration writes require current Origin, device CSRF and administrator CSRF; addition rechecks authority after lookup; UUID receipts and config revisions prevent duplicate or stale mutations.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "POST /api/v2/admin/live-rooms/:roomId/delete",
-      "file": "apps/api/src/live.ts",
-      "mode": "administrator-write",
-      "conditions": [
-        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
-        "Configuration writes require current Origin, device CSRF and administrator CSRF; addition rechecks authority after lookup; UUID receipts and config revisions prevent duplicate or stale mutations.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "POST /api/v2/admin/live-rooms/:roomId/refresh",
-      "file": "apps/api/src/live.ts",
-      "mode": "administrator-write",
-      "conditions": [
-        "Current account scope and panel blacklist apply; member reads additionally require current group qualification. Administrator rescue retains the existing group-admission management exception.",
-        "Configuration writes require current Origin, device CSRF and administrator CSRF; addition rechecks authority after lookup; UUID receipts and config revisions prevent duplicate or stale mutations.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "GET /api/v2/admin/live-notifications",
-      "file": "apps/api/src/live.ts",
-      "mode": "administrator-read",
-      "conditions": [
-        "Current administrator authority, account scope and panel blacklist are required. The response contains only the enabled flag and configuration revision.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "POST /api/v2/admin/live-notifications",
-      "file": "apps/api/src/live.ts",
-      "mode": "administrator-write",
-      "conditions": [
-        "Current administrator authority, Origin, device CSRF and administrator CSRF are required on writes and receipt replay. UUID receipts and notification revisions prevent duplicate or stale settings changes. Existing live rooms are not replayed when notifications are enabled.",
-        "Requires an explicitly enabled live store. Group storage binds only the original group, requiring active original membership for member reads and original admin authority for management."
-      ],
-      "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/live-store.ts",
-        "apps/api/src/live-monitor.ts",
-        "apps/api/src/live-covers.ts",
-        "apps/api/src/bilibili-provider.ts",
-        "apps/api/src/bilibili-protocol.ts",
-        "packages/contracts/src/live.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts",
-        "apps/api/src/group-admission.ts",
-        "apps/api/src/live-notifications-store.ts",
-        "apps/api/src/live-feature.ts",
-        "apps/api/src/group-application.ts",
-        "apps/api/src/group-original-administration.ts",
-        "apps/api/src/group-original-admin-binding.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "GET /api/v2/activity-plans",
-      "file": "apps/api/src/group-planning-routes.ts",
-      "mode": "scoped-member",
-      "conditions": [
-        "Require active group membership, current account scope, panel admission and group music access. The native path binds the immutable original group. No resource grants. Closed and previous rounds keep their own name visibility. Published history requires current event access."
-      ],
-      "dependencies": [
-        "apps/api/src/activity-plans.ts",
-        "apps/api/src/group-activity-commands.ts",
-        "apps/api/src/group-admission-hooks.ts",
-        "apps/api/src/group-inbox.ts",
-        "apps/api/src/group-operation-access.ts",
-        "apps/api/src/group-original-admin-binding.ts",
-        "apps/api/src/group-routes.ts",
-        "apps/api/src/group-security.ts",
-        "apps/api/src/security.ts",
-        "packages/database/src/activity-plans.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "GET /api/v2/groups/:groupId/activity-plans",
-      "file": "apps/api/src/group-planning-routes.ts",
-      "mode": "scoped-member",
-      "conditions": [
-        "Require active group membership, current account scope, panel admission and group music access. The native path binds the immutable original group. No resource grants. Closed and previous rounds keep their own name visibility. Published history requires current event access."
-      ],
-      "dependencies": [
-        "apps/api/src/activity-plans.ts",
-        "apps/api/src/group-activity-commands.ts",
-        "apps/api/src/group-admission-hooks.ts",
-        "apps/api/src/group-inbox.ts",
-        "apps/api/src/group-operation-access.ts",
-        "apps/api/src/group-original-admin-binding.ts",
-        "apps/api/src/group-routes.ts",
-        "apps/api/src/group-security.ts",
-        "apps/api/src/security.ts",
-        "packages/database/src/activity-plans.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "POST /api/v2/activity-plans",
-      "file": "apps/api/src/group-planning-routes.ts",
-      "mode": "member-write",
-      "conditions": [
-        "Require active group membership, current account scope, panel admission and group music access. The native path binds the immutable original group. No resource grants. Closed and previous rounds keep their own name visibility. Published history requires current event access.",
-        "Verify origin, CSRF, idempotency key and group authority on each attempt. Only the active member edits their own ballot, only the organizer closes or promotes a round. Revisions protect promotion. Receipts contain only a plan id and a count. No automatic signup or bot delivery."
-      ],
-      "dependencies": [
-        "apps/api/src/activity-plans.ts",
-        "apps/api/src/group-activity-commands.ts",
-        "apps/api/src/group-admission-hooks.ts",
-        "apps/api/src/group-inbox.ts",
-        "apps/api/src/group-operation-access.ts",
-        "apps/api/src/group-original-admin-binding.ts",
-        "apps/api/src/group-routes.ts",
-        "apps/api/src/group-security.ts",
-        "apps/api/src/security.ts",
-        "packages/database/src/activity-plans.ts"
-      ],
-      "additionalHeaders": []
-    },
-    {
-      "id": "POST /api/v2/groups/:groupId/activity-plans",
-      "file": "apps/api/src/group-planning-routes.ts",
-      "mode": "member-write",
-      "conditions": [
-        "Require active group membership, current account scope, panel admission and group music access. The native path binds the immutable original group. No resource grants. Closed and previous rounds keep their own name visibility. Published history requires current event access.",
-        "Verify origin, CSRF, idempotency key and group authority on each attempt. Only the active member edits their own ballot, only the organizer closes or promotes a round. Revisions protect promotion. Receipts contain only a plan id and a count. No automatic signup or bot delivery."
-      ],
-      "dependencies": [
-        "apps/api/src/activity-plans.ts",
-        "apps/api/src/group-activity-commands.ts",
-        "apps/api/src/group-admission-hooks.ts",
-        "apps/api/src/group-inbox.ts",
-        "apps/api/src/group-operation-access.ts",
-        "apps/api/src/group-original-admin-binding.ts",
-        "apps/api/src/group-routes.ts",
-        "apps/api/src/group-security.ts",
-        "apps/api/src/security.ts",
-        "packages/database/src/activity-plans.ts"
-      ],
-      "additionalHeaders": [
-        "x-group-scope"
-      ]
     }
   ],
   "requireAllOperations": true,

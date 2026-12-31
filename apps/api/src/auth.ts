@@ -221,7 +221,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
       clearMusicClaims(db, device.tokenHash);
       for (const table of ['login_attempts', 'auth_requests', 'browser_accounts', 'browser_sessions', 'visitor_sessions']) db.prepare('DELETE FROM ' + table + ' WHERE token_hash=?').run(device.tokenHash);
     }).immediate();
-    reply.clearCookie('kanban_session', { path: '/', httpOnly: true, sameSite: 'lax' });
+    security.clearCookie(reply);
     return { ok: true };
   });
 }

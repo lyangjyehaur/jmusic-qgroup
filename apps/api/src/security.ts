@@ -9,9 +9,11 @@ import { DomainError } from '@qgroup/domain';
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 export const accountScope = (id: string) => hash('kanban-drafts-v1:' + id);
 export type Device = { tokenHash: string; scope: string } & ({ kind: 'member'; id: string; nickname: string } | { kind: 'visitor' });
-export function createSecurity(db: DB, origin: string, now: () => Date, secret = randomBytes(32).toString('hex'), admission?: GroupAdmission, admissionApplies:(request:FastifyRequest,attemptId?:string,userId?:string)=>boolean=()=>true) {
+export interface SessionCookie { name: string; path: string }
+export function createSecurity(db: DB, origin: string, now: () => Date, secret = randomBytes(32).toString('hex'), admission?: GroupAdmission, admissionApplies:(request:FastifyRequest,attemptId?:string,userId?:string)=>boolean=()=>true, sessionCookie: SessionCookie = { name: 'kanban_session', path: '/' }) {
+  if (!/^[a-zA-Z0-9_]+$/.test(sessionCookie.name) || !/^\/(?:[a-z0-9-]+\/)?$/.test(sessionCookie.path)) throw Error('Invalid session cookie');
   function read(request: FastifyRequest): Device | null {
-    const token = request.cookies.kanban_session;
+    const token = request.cookies[sessionCookie.name];
     if (!token || token.length > 512) return null;
     const tokenHash = hash(token);
     const row = db.prepare(`SELECT u.id,u.nickname FROM browser_sessions s JOIN users u ON u.id=s.user_id
@@ -21,7 +23,7 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
     return null;
   }
   function setCookie(reply: FastifyReply, token: string, visitor = false) {
-    reply.setCookie('kanban_session', token, { path: '/', httpOnly: true, sameSite: 'lax', secure: origin.startsWith('https:'), maxAge: visitor ? 86400 : 31536000 });
+    reply.setCookie(sessionCookie.name, token, { path: sessionCookie.path, httpOnly: true, sameSite: 'lax', secure: origin.startsWith('https:'), maxAge: visitor ? 86400 : 31536000 });
   }
   function ensure(request: FastifyRequest, reply: FastifyReply): Device {
     const existing = read(request);
@@ -69,6 +71,6 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
     if (!key) throw Error('Missing operation security key');
     return createHmac('sha256', key).update('qgroup-private-operation:' + value).digest('hex');
   };
-  return { groupAccess:(userId?:string,request?:FastifyRequest,attemptId?:string)=>!request||admissionApplies(request,attemptId,userId)?admission?.check(userId):undefined, assertAllowed, origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, privateSignature };
+  return { groupAccess:(userId?:string,request?:FastifyRequest,attemptId?:string)=>!request||admissionApplies(request,attemptId,userId)?admission?.check(userId):undefined, assertAllowed, origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, clearCookie:(reply:FastifyReply)=>reply.clearCookie(sessionCookie.name,{path:sessionCookie.path,httpOnly:true,sameSite:'lax',secure:origin.startsWith('https:')}), privateSignature };
 }
 export type Security = ReturnType<typeof createSecurity>;

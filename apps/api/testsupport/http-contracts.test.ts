@@ -1,8 +1,9 @@
 import { it,expect,vi } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app';
+import { createGroupApplication } from '../src/group-application';
 import { LiveStore } from '../src/live-store';
-import { openDatabase } from '@qgroup/database';
+import { openDatabase,migrateGroupIsolation } from '@qgroup/database';
 import { AuthResult,BotDeliveriesQuery,DeviceList,FinanceHistoryQuery,IssuedDeviceLink,Ok,PRIVACY_VERSION,Profile,SaveProfile,Session } from '@qgroup/contracts';
 import * as baseContracts from '@qgroup/contracts';
 import * as pathContracts from '@qgroup/contracts/http-paths';
@@ -22,9 +23,12 @@ vi.mock('fastify',async load=>{
 });
 const root=fileURLToPath(new URL('../../..',import.meta.url));
 it('matches every real v2 runtime operation and shared body to the generated contract index',async()=>{
- observed.clear();const db=openDatabase(':memory:'),store=new LiveStore(),app=createApp({live:{store,scheduling:false,provider:{snapshot:async()=>{throw Error('Contract registration must not fetch upstream');},connect:async()=>()=>{}}},db,origin:'https://fixture.invalid',musicTrendSampling:false,pairedBackupScheduling:false,adminCredentialHash:()=>'',publicAPIKeys:()=>''});
+ observed.clear();const db=openDatabase(':memory:'),groupDb=openDatabase(':memory:'),store=new LiveStore();
+ const options={live:{store,scheduling:false,provider:{snapshot:async()=>{throw Error('Contract registration must not fetch upstream');},connect:async()=>()=>{}}},origin:'https://fixture.invalid',musicTrendSampling:false,pairedBackupScheduling:false,activityFormationScheduling:false,adminCredentialHash:()=>'',publicAPIKeys:()=>''};
+ migrateGroupIsolation(groupDb,{sourceId:'unit-http-contracts',groupId:'g_'+'a'.repeat(32),name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},new Date('2026-12-30T08:00:00Z'));
+ const app=createApp({...options,db}),groupApp=createGroupApplication({...options,db:groupDb}).app;
  try{
-  await app.ready();const source=checkHttpOperations(root);
+  await app.ready();await groupApp.ready();const source=checkHttpOperations(root);
   expect([...observed].sort()).toEqual(Object.keys(HttpOperations).sort());expect(source).toHaveLength(observed.size);
   expect(source.filter(row=>row.body).map(row=>row.id).sort()).toEqual(Object.entries(HttpOperations).filter(([,row])=>'body' in row).map(([id])=>id).sort());expect(source.map(row=>row.id).sort()).toEqual([...observed].sort());
   expect(source.filter(row=>row.query).map(row=>row.id).sort()).toEqual(Object.entries(HttpOperations).filter(([,row])=>row.query).map(([id])=>id).sort());expect(source.every(row=>row.query===null||typeof row.query==='string')).toBe(true);
@@ -34,7 +38,7 @@ it('matches every real v2 runtime operation and shared body to the generated con
   expect(HttpOperations['GET /api/v2/admin/bot/deliveries'].query).toBe(BotDeliveriesQuery);
   expect(HttpOperations['GET /api/v2/activities/:id/finance'].query).toBe(FinanceHistoryQuery);
   expect(HttpOperations['PUT /api/v2/me/music'].body).toBe(SaveProfile);
- }finally{await app.close();store.close();db.close();}
+ }finally{await groupApp.close();await app.close();store.close();groupDb.close();db.close();}
 });
 it('exports all named schemas with wire semantics while retaining Zod refinement and server policy requirements',()=>{
  const catalog=sharedSchemaCatalog();expect(Object.keys(catalog.schemas).sort()).toEqual(Object.entries({...baseContracts,...pathContracts}).filter(([,schema])=>schema instanceof z.ZodType).map(([name])=>name).sort());

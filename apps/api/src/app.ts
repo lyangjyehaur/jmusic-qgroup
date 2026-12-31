@@ -1,3 +1,6 @@
+import {registerWechatAuth} from './wechat-auth';
+import type {WechatProvider} from './wechat-provider';
+import type {SessionCookie} from './security';
 import {attachLive,type LiveOptions} from './live-feature';
 import {registerGroupAdmissionHooks} from './group-admission-hooks';
 import {createApplicationHost,registerApplicationRequests,registerApplicationHealth,registerApplicationFrontend} from './http-application';
@@ -97,7 +100,7 @@ import { ScopedGroupNameWebhook, type ScopedGroupNameWebhookConfig } from './sco
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { live?:LiveOptions; groupAdmission?:GroupAdmissionOptions; playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { wechat?:WechatProvider; wechatPublicPath?:string; sessionCookie?:SessionCookie; live?:LiveOptions; groupAdmission?:GroupAdmissionOptions; playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
@@ -105,7 +108,7 @@ export function createApp(options: AppOptions) {
   const origin = new URL(options.origin).origin;
   const admission = createGroupAdmission(db, options.groupAdmission, now);
   if (options.groupAdmission && options.qq?.clientId !== options.groupAdmission.clientId) throw Error('Group admission requires the bound QQ login application');
-  const security = createSecurity(db, origin, now, options.csrfSecret, admission);
+  const security = createSecurity(db, origin, now, options.csrfSecret, admission, undefined, options.sessionCookie);
   const journal = options.erasureJournal ?? defaultErasureJournal(db);
   const privacy = createPrivacy(db, journal);
   const backups = createPairedBackups(db, journal, now, admission.snapshot);
@@ -165,6 +168,7 @@ export function createApp(options: AppOptions) {
     registerApplicationRequests(app,privacy.guard);
     registerApplicationHealth(app,options,REBUILD_SCHEMA_VERSION);
     registerAuth(app, db, security, now, options.qq, musicClaims, recordBlockedLogin, !!options.live);
+    registerWechatAuth(app,db,security,now,options.wechat,options.wechatPublicPath);
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     if(options.live)attachLive(app,options.live,security,admin,now);

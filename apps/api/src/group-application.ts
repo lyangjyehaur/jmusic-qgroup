@@ -1,3 +1,6 @@
+import {registerWechatAuth} from './wechat-auth';
+import type {WechatProvider} from './wechat-provider';
+import type {SessionCookie} from './security';
 import {DomainError} from '@qgroup/domain';
 import {attachLive,type LiveOptions} from './live-feature';
 import {registerBlockedVisits} from './blocked-visits';
@@ -24,6 +27,7 @@ import {registerPublicAPI} from './public-api';
 import {createOriginalPublicSource} from './group-original-public-source';
 
 export interface GroupAppOptions extends HttpApplicationOptions,GroupRouteOptions,GroupServiceOptions {
+ wechat?:WechatProvider; wechatPublicPath?:string; sessionCookie?:SessionCookie;
  live?:LiveOptions;
  groupAdmission?:GroupAdmissionOptions;
  now?:()=>Date;csrfSecret?:string;qq?:QQProvider;publicAPIKeys?:()=>string;animePosterFetcher?:typeof fetch;animePosterTransform?:(filename:string)=>Promise<Buffer>;
@@ -33,9 +37,9 @@ export interface GroupAppOptions extends HttpApplicationOptions,GroupRouteOption
  * construction never migrates it or starts a network listener. */
 export function createGroupApplication(options:GroupAppOptions){
  const {db}=options;assertGroupSchema(db);
- const now=options.now??(()=>new Date()),origin=new URL(options.origin).origin,admission=createGroupAdmission(db,options.groupAdmission,now),applies=originalAdmissionScope(db);
+ const now=options.now??(()=>new Date()),origin=new URL(options.origin).origin,admission=createGroupAdmission(db,options.groupAdmission,now),applies=originalAdmissionScope(db,options.sessionCookie?.name);
  if(options.groupAdmission&&(options.qq?.clientId!==options.groupAdmission.clientId||!originalGroupSource(db)))throw Error('Group admission requires the original source and bound QQ login application');
- const security=createSecurity(db,origin,now,options.csrfSecret,admission,applies),services=createGroupApplicationServices(db,security,now,{...options,membershipSnapshot:admission.snapshot}),app=createApplicationHost({...options,originalMusicAccess:request=>{if(originalAdmin)originalActivityAccessMusicGate(db,originalAdmin.binding,security,request);}});
+ const security=createSecurity(db,origin,now,options.csrfSecret,admission,applies,options.sessionCookie),services=createGroupApplicationServices(db,security,now,{...options,membershipSnapshot:admission.snapshot}),app=createApplicationHost({...options,originalMusicAccess:request=>{if(originalAdmin)originalActivityAccessMusicGate(db,originalAdmin.binding,security,request);}});
  const originalAdmin=createOriginalGroupAdministration(db,security,origin,now,options.adminCredentialHash,()=>services.backups);
  const recordBlockedLogin=registerBlockedVisits(app,db,security,now);
  registerGroupAdmissionHooks(app,db,security,admission,{applies,adminAuthority:async request=>{if(!originalAdmin)throw Error('No original administration');await originalAdmin.binding.onRequest(request);originalAdmin.admin.authority(request);},publicAPIKeys:options.publicAPIKeys??(()=>process.env.KANBAN_PUBLIC_API_KEYS??'')});
@@ -46,6 +50,7 @@ export function createGroupApplication(options:GroupAppOptions){
   registerApplicationRequests(app,services.guard);
   registerApplicationHealth(app,options,GROUP_SCHEMA_VERSION);
   registerAuth(app,db,security,now,options.qq,services.musicClaims,recordBlockedLogin,!!options.live&&!!originalAdmin);
+  registerWechatAuth(app,db,security,now,options.wechat,options.wechatPublicPath);
   registerAccountDevices(app,db,security,now);
   registerPrivacyConsent(app,db,security,now);
   registerPersonalSongs(app,db,security,now,options.songSearch,options.songArtwork,options.playlistParser);

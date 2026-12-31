@@ -5,7 +5,7 @@ import {hash} from './security';
 
 /** The fixed original observer is never authority for a different group.
  * Explicit routes still enforce their own membership/resource proof. */
-export function originalAdmissionScope(db:DB){
+export function originalAdmissionScope(db:DB,cookieName='kanban_session'){
  const source=originalGroupSource(db);
  return (request:FastifyRequest,attemptId?:string,userId?:string)=>{
   if(!source)return false;
@@ -18,7 +18,7 @@ export function originalAdmissionScope(db:DB){
   // Writes check the current device; receipts verify their exact body-secret
   // proof after closure. The global blacklist fence still runs first.
   if(/^\/api\/v2\/account\/privacy(?:\/|$)/.test(path))return false;
-  const token=request.cookies.kanban_session,tokenHash=token?hash(token):'';
+  const token=request.cookies[cookieName],tokenHash=token?hash(token):'';
   if(attemptId){
    const proof=db.prepare(`SELECT group_id FROM group_login_admissions WHERE attempt_id=? AND token_hash=?
     UNION ALL SELECT group_id FROM music_claim_intents WHERE attempt_id=? AND current_token_hash=?`).all(attemptId,tokenHash,attemptId,tokenHash) as {group_id:string}[];

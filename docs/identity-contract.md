@@ -6,7 +6,7 @@ QQ OAuth 登入、回調、get_user_info 暱稱讀取及既有帳號綁定已實
 
 - `GET /api/me` 僅建立 24 小時訪客 session，不新增 users。公開活動可瀏覽，發起、報名及成員寫接口須已登入。
 - 預設 `allow_name_registration=false`：新帳號須完成 QQ 官方身分驗證，返回並明確確認後才建立；單純 callback 不建立帳號。稱呼可另外修改，不作身分依據。
-- `external_identities` 以 `(provider, client_id, subject)` 唯一對應站內 user；不同平台或應用的 OpenID 不混用。同一帳號可另行明確綁定不同平台。微信只預留資料結構，尚未實作 adapter 或入口。
+- `external_identities` 以 `(provider, client_id, subject)` 唯一對應站內 user；不同平台或應用的 OpenID 不混用。同一帳號可另行明確綁定不同平台。微信已有本機候選 adapter 與入口，尚未發布或通過真實授權；見下方微信小程序登入說明。
 - 管理後台 `/admin` 支援明確授予的帳號管理員權限；一般帳號、稱呼及活動協辦角色不授予後台權限。管理員登入站內帳號後可直接進入後台。首次授權及恢復仍可使用長隨機管理憑證登入；伺服器 `/etc/qgroup/admin.env` 僅保存 SHA256 摘要 `KANBAN_ADMIN_KEY_HASH`（root 0600），原始憑證僅交付管理員私下保存。輪替摘要會立即撤銷舊憑證管理 session。
 - 憑證管理 Cookie 為 HttpOnly、Secure、SameSite=Strict，有效一小時；帳號方式沿用站內登入 session，每次請求重新檢查當前帳號及管理員權限。寫入須同源、管理權限、CSRF 和對應設定版本；帳號 CSRF 綁定 session、帳號 ID 與授權版本，切換帳號、撤銷及重新授權後舊頁面的寫入失效。
 - 「用戶管理」以稱呼、完整站內帳號 ID、第三方綁定暱稱及註冊時間辨識帳號；可搜尋並分頁，每頁 20 筆，不傳回 OpenID、UnionID、Cookie 或憑證摘要。`GET /api/admin/users` 讀取列表，`POST /api/admin/users` 以 `user_id`、`is_admin` 和 `base_revision` 修改角色。
@@ -82,3 +82,15 @@ Migration 5 僅新增 browser_accounts、device_links、account_audit、attendee
 官方文件：[get_user_info](https://wiki.connect.qq.com/get_user_info)、[OAuth 授權流程](https://wiki.connect.qq.com/使用authorization_code获取access_token)、[網站審核規範](https://wiki.connect.qq.com/网站审核规范)。接口「已获取」不代表應用已上線；未通過審核時是否允許測試授權，以平台實際回應為準。正式放行、真實 QQ／手機回調及跨裝置找回需實際驗證。
 
 最近真實授權返回 100008「該網站尚未開通 QQ 帳號登入」；自動化測試使用模擬官方回應，只證明程式流程，不能視為真實 QQ 授權成功。
+
+## 微信小程序登入（本機候選，未發布）
+
+本輪發布範圍 `none`；若安排運行程式發布，候選影響為 `web` 的 API。新增接口不修改 schema 或 bot 投遞格式；正式發布仍須核對實際運行組合。
+
+- 小程序取得 `wx.login` code，由後端交換 OpenID。以 `(wechat, AppID, OpenID)` 辨識；不把 AppSecret、session_key 或 UnionID 傳回小程序，不用稱呼比對或建立新帳號。
+- `POST /api/v2/auth/wechat/start` 須確認及目前隱私版本。先保留裝置與請求編號，再交換一次登入碼；`GET /api/v2/auth/wechat/status` 只讓原裝置查詢短期結果。斷線後查詢原請求，不自動重新交換登入碼。
+- 首次登入由小程序提供 10 分鐘綁定連結與配對碼。使用者在網站登入既有帳號，核對帳號和配對碼後，明確呼叫 `POST /api/v2/auth/wechat/bind`。兩方向綁定衝突都拒絕，不合併或搬移資料。
+- `POST /api/v2/auth/wechat/finish` 再核對停用、黑名單及適用群資格，於同交易輪替 session、保留原裝置帳號授權並寫入審計。遺失回應可使用原請求取回仍有效的新 session；登出後不能藉舊請求恢復。
+- 隔離服務可指定獨立 session Cookie 名稱與 `/mini-preview/` 路徑，原網站預設維持 `kanban_session` 與 `/`。HTTPS 隔離入口、測試網站登入、真機及真實提供者尚未驗收；現有 5138 注入的測試身份不等於微信登入。
+
+候選來源位於本機 `codex/wechat-login-20261230`。驗證採模擬提供者與隔離資料；2026-12-21 資料副本不能作為最新正式資料的功能驗收。正式配置以 `REBUILD_WECHAT_APP_ID` 及私人 `REBUILD_WECHAT_APP_SECRET_FILE` 提供，未配置時接口明確回報不可用。後續必須先整合遠端 main、固定完整來源 SHA，再依發布規則安排隔離及正式操作。
