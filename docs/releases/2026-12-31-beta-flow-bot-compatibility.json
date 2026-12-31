@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "kind": "reviewed-bot-compatibility",
+  "apiCommit": "2edb077abd0c4d5693ff02bd8c5ef942025eda1e",
+  "botCommit": "44ba51f5f6524f3d6295005f188b12c157348e39",
+  "candidateBotFingerprint": "0979637362a34b8d49dfbf00ef5a1d72ce150739c9f526196aa6c7f8951a9c98",
+  "retainedBotFingerprint": "ede80b6fe58bf78d69f0abff53e9cf861a7d219a1c4b410d537749c26671bcdb",
+  "evidenceSHA256": "2d8a85b67728dacb53cb3be14de901e81aee8e009f1642f1b9f2461aec60a662",
+  "verifiedAt": "2026-12-31T10:56:56.306017+00:00",
+  "verification": {
+    "schemaUnchanged": true,
+    "outboxUnchanged": true,
+    "settingsUnchanged": true,
+    "retainedBotVerified": true,
+    "externalDeliveryDisabled": true,
+    "isolatedChecksPassed": true,
+    "coreCases": 58,
+    "browserCases": 30,
+    "actualUICases": 12,
+    "retainedBotCases": 52,
+    "rollbackReadCases": 3
+  },
+  "notes": "The activity list optionally returns member card summaries. Event details expose room and song availability. The bot links, registration writes, schema and delivery contracts are unchanged. Isolated checks compare retained bot replies before and after publication and previous API reads for survey states. Browser checks cover QQ signup, companion allocation and navigation. No messages were sent."
+}
