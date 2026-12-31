@@ -72,10 +72,7 @@
  .beta-app .beta-song-row[data-compact] .beta-song-summary .faces>:nth-child(n+2){display:none}
  .beta-app .beta-song-row[data-compact]:has(>.circle) .playlist-cover{display:none}
 }
-.beta-app .duet-preview .beta-dialog-heading h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.beta-app .duet-preview .beta-dialog-heading{position:absolute;right:18px;top:24px;z-index:var(--beta-layer-1)}
 .beta-app .duet-preview .beta-dialog-body{margin-top:0}
-.beta-app .duet-preview .music-person{padding-right:var(--beta-space-px-46)}
 .beta-app .duet-preview .music-person p{font-size:var(--beta-font-px-13)}
 .beta-app .duet-preview .music-scroll h3{color:var(--muted)}
 .beta-app .duet-preview .music-scroll .duet-box h3{color:var(--ink);font-size:var(--beta-font-px-16)}

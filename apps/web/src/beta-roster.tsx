@@ -13,7 +13,8 @@ import { betaLoginLink, betaChildState } from './beta-navigation';
 import { betaRosterDestination, betaRosterIntent } from './beta-roster-navigation';
 import { BetaDialog } from './beta-dialog';
 import { scopedHttp } from './http';
-import { uiText } from './language';
+import { musicLevelLabel } from './music-levels';
+import { MusicLevelIcon } from './beta-music-level-icon';
 import { Avatar } from './beta-avatar';
 import { onboardingPath } from './onboarding-path';
 import { useBetaReturn } from './beta-return';
@@ -21,7 +22,6 @@ import { betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';
 
 type Participant=z.infer<typeof ActivityRoster>['participants'][number];
 type Member=Extract<Viewer,{authenticated:true}>;
-const levels=[null,uiText('只聽過幾首'),uiText('聽過一些'),uiText('常聽'),uiText('本命')];
 const needsReview=(person:Participant)=>!!(person.accessState||person.participationNeedsReview);
 const musicBlocked=(person:Participant)=>person.musicAccessBlocked??needsReview(person);
 const accessLabels={removed:'已退群',restricted:'無看板權限',pending:'群資格待確認',unavailable:'暫時無法核對資格'};
@@ -33,9 +33,8 @@ function participantFromHash(hash:string) {
 function MusicDegree({level,who}:{level:number|undefined;who:'我'|'對方'}) {
   return <small className="music-degree" data-who={who==='我'?'me':'other'}>
     <span className="sr-only">{who}：</span>
-    <span className="music-degree-meter" aria-hidden="true">{[1,2,3,4].map(step=>
-      <i key={step} data-filled={level!==undefined&&step<=level?true:undefined}/>)}</span>
-    <span>{level===undefined?'未選擇':levels[level]}</span>
+    {level!==undefined&&<span className="music-degree-meter"><MusicLevelIcon level={level}/></span>}
+    <span>{level===undefined?'未選擇':musicLevelLabel(level)}</span>
   </small>;
 }
 
@@ -74,10 +73,10 @@ function MusicPreview({self,person,viewer,id,from,close,returnFocus}:{self?:stri
         <MusicDegree who="對方" level={pick.level}/>
       </div>:<MusicDegree who={ready?.isSelf?'我':'對方'} level={pick.level}/>}
     </li>)}</ul>;
-  return <BetaDialog className={connected?'duet-preview':undefined} title="音樂成分"  closeLabel="關閉成分" onClose={close} returnFocus={returnFocus}>
+  return <BetaDialog className={connected?'duet-preview':undefined} title="音樂成分" closeLabel="關閉成分" onClose={close} returnFocus={returnFocus} heading={
     <div className="music-person flex"><Avatar name={person.name} url={person.avatarUrl} size={46}/>
       <div><b>{person.name}</b>{connected&&<p>共同喜好 {shared.length} 項</p>}{ready?.name&&ready.name!==person.name&&<p>{ready.name}</p>}</div>
-    </div>
+    </div>}>
     {music.isFetching||music.isPending?<p role="status">正在讀取成分…</p>:music.isError?
       <><p role="alert">無法讀取成分，請重試。</p><BetaButton variant="secondary" onClick={()=>void music.refetch()}>重新讀取</BetaButton></>:
       data?.state==='viewer_unlinked'?<><p>先保存自己的成分，就能查看彼此的共同喜好。</p>

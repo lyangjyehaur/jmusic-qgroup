@@ -1,3 +1,4 @@
+import { useParticipantView } from './activity-action-context';
 import type { ReactNode, RefObject } from 'react';
 import type { FinanceView, Viewer } from '@qgroup/contracts';
 import type { z } from 'zod';
@@ -29,7 +30,7 @@ export function FeeShortcut({viewer,id,published,personId}:{viewer:Viewer;id:str
   const location=useLocation(),[params]=useSearchParams();
   const ledger=useActivityLedger(viewer,id,published&&viewer.authenticated);
   const s=published&&!ledger.error?ledger.data?.summary:undefined;
-  const review=s?.can_manage&&s.pending_count;
+  const review=!useParticipantView()&&s?.can_manage&&s.pending_count;
   // Payers can cover several guests. Only the attendee line is the viewer's share.
   const settlement=useQuery({queryKey:['private',viewer.scope,'settlement',id],
     enabled:published&&viewer.authenticated&&!!personId,staleTime:30000,retry:false,

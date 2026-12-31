@@ -107,18 +107,23 @@ export function preferredBetaEntry(pathname: string, search: string, hash: strin
   return (group?.[1] ?? '') + '/beta/activities' + (params.size ? '?' + params.toString() : '');
 }
 
+/** Use the same decision before the first paint and when the router starts. */
+export function preferredUiTarget(): string | null {
+  const {pathname,search='',hash=''}=location;
+  const target=preferredBetaEntry(pathname,search,hash);
+  if(!target)return null;
+  const action=new URLSearchParams(search).get('action');
+  if(action && botTasks.has(action))return target;
+  try { if(localStorage.getItem(UI_VERSION_KEY)==='legacy')return null; }
+  catch { /* Restricted webviews still use the default interface. */ }
+  return target;
+}
+
 /** A new document gets the matching Beta shell; SPA legacy fallbacks remain usable. */
 export function redirectPreferredUi(): boolean {
   try {
-    const target = preferredBetaEntry(location.pathname, location.search, location.hash);
-    if (!target) return false;
-    const action = new URLSearchParams(location.search).get('action');
-    if (!action || !botTasks.has(action)) {
-      // Older clients stored no key for legacy. Everyone starts on Beta
-      // until they explicitly choose the old interface in this browser.
-      try { if (localStorage.getItem(UI_VERSION_KEY) === 'legacy') return false; }
-      catch { /* Private webviews can still open the default interface. */ }
-    }
+    const target=preferredUiTarget();
+    if(!target)return false;
     location.replace(target);
     return true;
   } catch { return false; }

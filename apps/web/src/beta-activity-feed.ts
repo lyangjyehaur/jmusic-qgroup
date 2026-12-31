@@ -8,12 +8,12 @@ import { scopedHttp } from './http';
 export const past = (e:ActivityView) => e.archived || e.estimatedOver || ['ended','cancelled'].includes(e.phase);
 export const attending = (e:z.infer<typeof ListedActivity>)=>!past(e)&&e.phase!=='draft'&&!!e.myRegistration;
 
-export function useBetaActivityFeed(viewer:Viewer,tab:number,q:string,status:z.infer<typeof ActivitiesQuery>['status'],homeLimit?:number){
+export function useBetaActivityFeed(viewer:Viewer,tab:number,q:string,status:z.infer<typeof ActivitiesQuery>['status'],homeLimit?:number,enabled=true){
   const personal=tab===1||tab===2;
   const home=homeLimit!==undefined;
   const list=useInfiniteQuery({
     queryKey:['private',viewer.scope,'kimi-activities','beta',home?'home':tab,q,status],
-    initialPageParam:1,refetchInterval:60000,enabled:!personal||viewer.authenticated,
+    initialPageParam:1,refetchInterval:60000,enabled:enabled&&(!personal||viewer.authenticated),
     queryFn:async({pageParam:page,signal})=>{
       const http=scopedHttp(viewer);
       if(home){
@@ -35,7 +35,7 @@ export function useBetaActivityFeed(viewer:Viewer,tab:number,q:string,status:z.i
   const loadMore=homeLimit===undefined||!pages?.[0]?.agenda||
     pages.reduce((n,page)=>n+page.events.length,0)<homeLimit;
   useEffect(()=>{
-    if(loadMore&&personal&&list.hasNextPage&&!list.isFetching&&!list.isError)void list.fetchNextPage();
-  },[loadMore,personal,list.hasNextPage,list.isFetching,list.isError,list.fetchNextPage]);
+    if(enabled&&loadMore&&personal&&list.hasNextPage&&!list.isFetching&&!list.isError)void list.fetchNextPage();
+  },[enabled,loadMore,personal,list.hasNextPage,list.isFetching,list.isError,list.fetchNextPage]);
   return list;
 }

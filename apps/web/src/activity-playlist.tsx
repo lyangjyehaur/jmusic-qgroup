@@ -1,3 +1,4 @@
+import { useParticipantView } from './activity-action-context';
 import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
@@ -42,10 +43,14 @@ function SongCover({url}:{url?:string|null}){
 }
 
 export function ActivityPlaylistSection({eventId,viewer}:{eventId:string;viewer:Viewer}){
+  const participant=useParticipantView();
   const query=useQuery({queryKey:['private',viewer.scope,'playlist',eventId],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/playlist',{params:{id:eventId}})});
   if(query.isPending)return <LoadingNotice>正在讀取歌單…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
-  return <Playlist key={viewer.scope+':'+eventId} data={query.data} viewer={viewer}/>;
+  // The server treats administrator submissions as direct additions, not proposals.
+  const data=participant&&query.data.canManage?{...query.data,canManage:false,canSuggest:false,
+    songs:query.data.enabled?query.data.songs.map(song=>({...song,canRemove:false})):[]}:query.data;
+  return <Playlist key={viewer.scope+':'+eventId} data={data} viewer={viewer}/>;
 }
 
 function Playlist({data,viewer}:{data:Data;viewer:Viewer}){

@@ -1,3 +1,4 @@
+import { useParticipantView } from './activity-action-context';
 import { BetaDialog } from './beta-dialog';
 import { CompanionFields } from './beta-companion-fields';
 import { MyArrangements } from './beta-my-arrangements';
@@ -145,7 +146,9 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
   const conditionsState=beta||stayOnComplete?betaChildState(location.state):undefined;
   const [routeSearch]=useSearchParams(),search=requestPerson?new URLSearchParams({person:requestPerson,preset:'approve'}):routeSearch;
   const client=useQueryClient(),storageKey=registrationKey(viewer.scope,initial.id,beta?'beta-self':manage?'manage':'signup');
-  const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[partial,setPartial]=useState(false),[preview,setPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
+  const participant=useParticipantView();
+  const [source,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[partial,setPartial]=useState(false),[preview,setPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
+  const data=participant?{...source,people:source.people.filter(p=>p.isMe||p.managedByMe).map(p=>({...p,canDecide:false}))}:source;
   const tentative=stayOnComplete&&!manage&&search.get('preset')==='tentative';
   const withdrawal=stayOnComplete&&manage&&search.get('preset')==='withdraw';
   const party=stayOnComplete&&!manage&&search.get('preset')==='party';

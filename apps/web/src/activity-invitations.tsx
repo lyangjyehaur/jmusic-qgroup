@@ -1,3 +1,4 @@
+import { ManagementEntry } from './beta-management-entry';
 import {InvitationPage,PrivateLink} from './beta-invitation';
 import {BetaButton,BetaTextarea,BetaInput} from './beta-ui';
 import {BetaCheckbox} from './beta-fields';
@@ -52,7 +53,7 @@ export function ActivityInvitationsPage(){
 export function BetaInvitations(){
   const {id='',token}=useParams();
   return <InvitationPage title={token?'接受補報名邀請':'補報名邀請'}>
-    {viewer=>token?<InvitationRecipient key={token} id={id} token={token} viewer={viewer} beta/>:<InvitationLoader key={id} id={id} viewer={viewer} beta/>}
+    {viewer=>token?<InvitationRecipient key={token} id={id} token={token} viewer={viewer} beta/>:<ManagementEntry viewer={viewer} id={id}><InvitationLoader key={id} id={id} viewer={viewer} beta/></ManagementEntry>}
   </InvitationPage>;
 }
 function InvitationLoader({viewer,id,beta}:{viewer:Member;id:string;beta?:boolean}){

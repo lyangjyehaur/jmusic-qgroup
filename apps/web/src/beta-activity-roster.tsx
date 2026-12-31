@@ -1,3 +1,4 @@
+import { useParticipantView } from './activity-action-context';
 import { activityViewQuery } from './beta-activity-navigation';
 import { betaLifecycleMenuActions } from './beta-activity-lifecycle';
 import { BetaDialog } from './beta-dialog';
@@ -19,6 +20,7 @@ import './beta-history-roster.css';
 
 export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{eventId:string;viewer:Viewer;capabilities?:ActivityView['capabilities']}){
   const [search]=useSearchParams(),location=useLocation(),client=useQueryClient();
+  const participant=useParticipantView();
   const mode=betaRosterIntent(search),preset=search.get('preset');
   const base='/activities/'+encodeURIComponent(eventId);
   const close=useRegistrationReturn(eventId);
@@ -36,6 +38,7 @@ export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{e
   }
   if(mode!=='conditions'&&mode!=='attendance')return null;
   const conditions=mode==='conditions';
+  if(!conditions&&participant)return <p role="status">核對出席請先在頭像選單開啟管理模式。</p>;
   const legacy=base+'/conditions'+(search.get('person')?'?'+new URLSearchParams({person:search.get('person')!}):'');
   const finish=caps&&betaLifecycleMenuActions(caps.lifecycle).some(item=>item.action==='finish');
   const finishQuery=activityViewQuery(search,'overview');

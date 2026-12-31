@@ -20,6 +20,7 @@ for (const width of [320, 430, 769, 1440]) for (const density of ['comfortable',
   test(`pre-JS frame matches the mounted shell at ${width}px with ${density} density`, async ({ page }) => {
     await page.setViewportSize({ width, height: 932 });
     await page.addInitScript(value => localStorage.setItem('qgroup:appearance:v1', JSON.stringify(value)), { theme: 'dark', preset: 'blue', density, wallpapers: false });
+    await page.addInitScript(()=>localStorage.setItem("qgroup:ui-version:v1","legacy"));
     const releaseIndex = await hold(page, /\/assets\/index-[\w-]+\.js$/);
     const releaseSession = await hold(page, /\/api\/v2\/session(?:\?|$)/);
     const errors: string[] = [], violations: string[] = [], writes: string[] = [];

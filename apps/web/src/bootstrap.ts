@@ -19,7 +19,7 @@ async function start() {
   mountApp(createRoot(document.getElementById('root')!));
 }
 void start().catch(() => {
-  const status = document.querySelector('#initial-shell .page-loading-status');
+  const status = document.querySelector('#initial-shell ' + (document.documentElement.dataset.initialBeta==='true'?'.initial-beta':'.initial-legacy') + ' .page-loading-status');
   if (!status) return;
   status.setAttribute('role', 'alert');
   const hans = document.documentElement.lang === 'zh-Hans';

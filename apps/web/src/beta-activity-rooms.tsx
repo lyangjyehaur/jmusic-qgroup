@@ -1,3 +1,4 @@
+import { useParticipantView } from './activity-action-context';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Viewer } from '@qgroup/contracts';
@@ -14,6 +15,7 @@ import { ActivityRoomsEditorContent, type RoomEditorState } from './activity-roo
 import { LegacyLocalGuard } from './legacy-local-guard';
 
 export default function BetaActivityRooms({eventId,viewer,hasPlaylist}:{eventId:string;viewer:Viewer;hasPlaylist?:boolean}) {
+  const participant=useParticipantView();
   const client=useQueryClient();
   const [history,setHistory]=useState(false);
   const [editing,setEditing]=useState(false),[state,setState]=useState<RoomEditorState>('loading'),trigger=useRef<HTMLElement|null>(null);
@@ -27,8 +29,8 @@ export default function BetaActivityRooms({eventId,viewer,hasPlaylist}:{eventId:
     const next=new URLSearchParams(params);
     next.delete('edit');
     setParams(next,{replace:true,state:location.state,preventScrollReset:true});
-    if(viewer.authenticated&&query.isSuccess&&query.data.can_manage)setEditing(true);
-  },[params,query.isFetching,query.isFetchedAfterMount,query.isSuccess,query.data,viewer.authenticated,location.state,setParams]);
+    if(!participant&&viewer.authenticated&&query.isSuccess&&query.data.can_manage)setEditing(true);
+  },[participant,params,query.isFetching,query.isFetchedAfterMount,query.isSuccess,query.data,viewer.authenticated,location.state,setParams]);
   // Escape may arrive between the last keystroke and its IndexedDB commit.
   // Honour that request only after all local saves succeed.
   useEffect(()=>{
@@ -40,7 +42,7 @@ export default function BetaActivityRooms({eventId,viewer,hasPlaylist}:{eventId:
     <div className="beta-playlist-header">
       <h2>{query.data?.kind==='actual'?'實際包間':'預分包間'}{query.data&&query.data.version>0&&<small>第 {query.data.version} 版</small>}</h2>
       <div className="beta-workspace-actions">
-        {query.data?.can_manage&&viewer.authenticated&&<BetaButton ref={trigger} onClick={()=>{setState('loading');setEditing(true);}}>分配包間</BetaButton>}
+        {!participant&&query.data?.can_manage&&viewer.authenticated&&<BetaButton ref={trigger} onClick={()=>{setState('loading');setEditing(true);}}>分配包間</BetaButton>}
         <BetaActions label="更多包間操作">
           <BetaButton variant="quiet" disabled={query.isFetching} onClick={()=>void Promise.all([query.refetch(),client.invalidateQueries({queryKey:['private',viewer.scope,'activity-roster',eventId]})])}><RefreshCw className="icon"/>更新包間</BetaButton>
           <BetaButton variant="quiet" onClick={()=>setHistory(true)}>預分歷史</BetaButton>
@@ -55,7 +57,7 @@ export default function BetaActivityRooms({eventId,viewer,hasPlaylist}:{eventId:
     {history&&<BetaDialog title="預分歷史" closeLabel="關閉預分歷史" onClose={()=>setHistory(false)}>
       <RoomHistory key={viewer.scope+':'+eventId} id={eventId} viewer={viewer}/>
     </BetaDialog>}
-    {editing&&viewer.authenticated&&<BetaDialog className="beta-room-editor-dialog" title="分配包間" closeLabel="關閉包間安排" locked={state==='loading'||state==='submitting'} returnFocus={trigger}
+    {!participant&&editing&&viewer.authenticated&&<BetaDialog className="beta-room-editor-dialog" title="分配包間" closeLabel="關閉包間安排" locked={state==='loading'||state==='submitting'} returnFocus={trigger}
       onClose={()=>{if(state==='saving')setCloseRequested(true);else{setEditing(false);void refetch();}}}>
       <LegacyLocalGuard><ActivityRoomsEditorContent viewer={viewer} id={eventId} onEditorState={setState}/></LegacyLocalGuard>
     </BetaDialog>}

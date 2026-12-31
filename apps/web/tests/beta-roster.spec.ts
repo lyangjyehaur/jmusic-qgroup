@@ -164,6 +164,11 @@ test.describe('music preview',()=>{
     await person.click();
     const dialog=page.getByRole('dialog',{name:'音樂成分'});
     await expect(dialog.locator('.shared-picks')).toContainText('Aimer');
+    const close=await dialog.getByRole('button',{name:'關閉成分'}).boundingBox();
+    const profile=await dialog.locator('.music-person').boundingBox();
+    expect(close!.x).toBeGreaterThanOrEqual(profile!.x+profile!.width);
+    expect(Math.abs(close!.y+close!.height/2-profile!.y-profile!.height/2)).toBeLessThan(2);
+    await expect(dialog.locator('.shared-picks .music-degree-meter svg')).toHaveCount(2);
     await expect(dialog.locator('.shared-picks')).toContainText('我：本命');
     await expect(dialog.locator('.shared-picks')).toContainText('對方：只聽過幾首');
     await expect(dialog).toContainText('YOASOBI');

@@ -1,3 +1,4 @@
+import { useParticipantView } from './activity-action-context';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SaveSettlement, type ActivityView, type Viewer } from '@qgroup/contracts';
@@ -27,6 +28,7 @@ const CompactDraft=z.object({dirty:z.boolean(),pending:z.object({key:z.string().
 
 export default function BetaActivitySettlement({eventId:id,viewer,capabilities}:{eventId:string;viewer:Viewer;capabilities?:ActivityView['capabilities']}) {
   const client=useQueryClient(),[search,setSearch]=useSearchParams(),location=useLocation(),page=useGroupPage()??undefined;
+  const participant=useParticipantView();
   const version=betaSettlementVersion(search.get('version')),base='/beta/activities/'+encodeURIComponent(id);
   const current=useQuery({queryKey:['private',viewer.scope,'settlement',id],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement',{params:{id},signal})});
   const history=useQuery({queryKey:['private',viewer.scope,'settlement-history',id],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement/history',{params:{id},signal})});
@@ -81,10 +83,10 @@ export default function BetaActivitySettlement({eventId:id,viewer,capabilities}:
   const ledger=useActivityLedger(viewer,id,live);
   const summary=live&&!ledger.error&&ledger.data?.summary.bill_version===bill?.version?ledger.data?.summary:undefined;
   const financeHref=base+'?'+financeQuery;
-  const showLedger=!!(current.data?.can_manage||live&&(ledger.error||ledger.data?.summary.has_records));
+  const showLedger=!!(!participant&&current.data?.can_manage||live&&(ledger.error||ledger.data?.summary.has_records));
   const pastVersions=versions.filter(row=>row.version!==current.data?.bill?.version);
   const preparing=capabilities&&!['ended','cancelled'].includes(capabilities.lifecycle.lifecycle);
-  const action=viewer.authenticated&&(current.data?.can_manage||local.data||local.error)&&<div className="beta-fee-edit">
+  const action=!participant&&viewer.authenticated&&(current.data?.can_manage||local.data||local.error)&&<div className="beta-fee-edit">
     {local.data&&<p role="status">有未完成的結算原稿</p>}
     {preparing&&current.data?.can_manage&&<p>活動結束或取消後才能發布結算。</p>}
     <BetaButton variant={bill?'quiet':'primary'} ref={trigger} onClick={()=>{returnToTrigger.current=true;setBusy(false);setEditing(true);}}>
@@ -104,14 +106,14 @@ export default function BetaActivitySettlement({eventId:id,viewer,capabilities}:
     {live&&ledger.error&&<Failure error={ledger.error} retry={()=>void ledger.refetch()}/>}
     {(!unpublished||current.error)&&action}
     {showLedger&&<Link className="quiet beta-ledger-link" to={financeHref} state={location.state}>
-      {summary?.pending_count?summary.pending_count+' 筆款項待核對':'收付款帳本'}
+      {!participant&&summary?.pending_count?summary.pending_count+' 筆款項待核對':'收付款帳本'}
     </Link>}
     {history.isPending?<LoadingNotice>正在讀取結算歷史…</LoadingNotice>:history.error?<Failure error={history.error} retry={()=>void history.refetch()}/>:(pastVersions.length>0||!!next||version!==null||showAssets)&&<section aria-label="結算歷史" className="sheet beta-bill-history"><h3>結算歷史</h3><div className="beta-bill-versions">
       <BetaButton variant="quiet" aria-pressed={version===null&&!showAssets} onClick={()=>select(null)}>最新版本</BetaButton>
       {pastVersions.map(row=><BetaButton key={row.version} variant="quiet" aria-pressed={version===row.version&&!showAssets} onClick={()=>select(row.version)}>第 {row.version} 版 · {row.total_amount} 元</BetaButton>)}
       {next&&<BetaButton variant="quiet" disabled={loadingMore} onClick={()=>void more()}>載入較早版本</BetaButton>}
     </div>{moreError&&<Failure error={moreError} retry={()=>void more()}/>}</section>}
-    {editing&&viewer.authenticated&&<BetaDialog title="核對逐人結算" className="beta-finance-editor-dialog" closeLabel="關閉結算核對" locked={busy||closing} returnFocus={returnToTrigger.current?trigger:heading} onClose={()=>void close()}>
+    {!participant&&editing&&viewer.authenticated&&<BetaDialog title="核對逐人結算" className="beta-finance-editor-dialog" closeLabel="關閉結算核對" locked={busy||closing} returnFocus={returnToTrigger.current?trigger:heading} onClose={()=>void close()}>
       <LegacyLocalGuard><ActivitySettlementEditorContent id={id} viewer={viewer} onCloseDraft={()=>void close()} onLoading={setBusy} closeHandler={closeHandler} onComplete={()=>closed(true)}/></LegacyLocalGuard>
     </BetaDialog>}
   </section>;

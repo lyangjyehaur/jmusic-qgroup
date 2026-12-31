@@ -1,3 +1,5 @@
+import { ParticipantView, useParticipantView } from './activity-action-context';
+import { useActivityMode } from './beta-management-mode';
 import { BetaButton, BetaInput, BetaSegments } from './beta-ui';
 import { PlanningCreate, PlanningDetail } from './beta-plans';
 import { PlanCards } from './beta-plan-results';
@@ -6,6 +8,7 @@ import { ListLiveLink } from './beta-list-tools';
 import { BetaSelect } from './beta-fields';
 import { useGroupPage } from './group-page-context';
 import { betaPersonalReturn } from './beta-personal-navigation';
+import { cardFaces } from './beta-card-faces';
 import { Avatar } from './beta-avatar';
 import { BetaRoster } from './beta-roster';
 import { BetaBack, BetaShell } from './beta-shell';
@@ -81,10 +84,14 @@ function calendar(event:ActivityView) {
   return {date,label,week,today:date===today,range:time.startClock?time.startClock+' – '+time.endText:time.date+' · '+time.duration};
 }
 
-function Faces({people}:{people:Participants}) {
-  const confirmed=people.filter(p=>p.status==='confirmed').sort((a,b)=>Number(b.isMe)-Number(a.isMe));
-  return confirmed.length?<span className="faces">{confirmed.slice(0,4).map(p=>
-    <Avatar key={p.id} size={23} name={p.name} url={p.avatarUrl}/>)}</span>:null;
+function Faces({people,detail,total}:{people:Participants|undefined;detail:ActivityView|undefined;total:number}) {
+  const faces=people&&detail?cardFaces(people,detail.capabilities?.ownerName,detail.ownerAvatarUrl):null;
+  if(!total)return null;
+  return <span className="faces" aria-hidden="true">{Array.from({length:Math.min(total,4)},(_,index)=>{
+    const person=faces?.[index];
+    return person?<Avatar key={person.id} size={23} name={person.name} url={person.avatarUrl}/>:
+      <span key={'slot'+index} className="avatar face-slot" data-empty={!!faces||undefined}/>;
+  })}</span>;
 }
 function Badge({event:e,closed}:{event:Event;closed:ReturnType<typeof closedActivity>}) {
   if(closed)return <span className="badge">{closed.badge}</span>;
@@ -149,9 +156,9 @@ function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:stri
       <Badge event={e} closed={closed}/>
     </div>
     <h2>{e.title}</h2>
-    {viewer.authenticated && <div className="meta host">{owner && <><Avatar size={18} url={detail.data?.ownerAvatarUrl} name={owner}/><span>{owner} 發起</span></>}</div>}
+    {viewer.authenticated && <div className="meta host">{owner ? <><Avatar size={18} url={detail.data?.ownerAvatarUrl} name={owner}/><span>{owner} 發起</span></>:!detail.isError&&<span className="host-slot" aria-hidden="true"/>}</div>}
     <div className="meta"><MapPin className="icon"/><span>{e.location||'地點待定'}</span></div>
-    <div className="row bottom"><span className="flex"><Faces people={roster.data?.participants??[]}/><span className="count">{count(e)}</span></span>
+    <div className="row bottom"><span className="flex"><span className="count">{count(e)}</span>{!detail.isError&&!roster.isError&&<Faces people={roster.data?.participants} detail={detail.data} total={e.confirmed}/>}</span>
       <span className="action">{action}<ChevronRight className="icon"/></span>
     </div>
   </Link>;
@@ -234,7 +241,13 @@ function Back({label}:{label:React.ReactNode}) {
   if(/^\/beta\/inbox(?:[?#]|$)/.test(from))return <BetaBack to={from} label={label}>收件匣</BetaBack>;
   return <BetaBack to={base} label={label}>活動列表</BetaBack>;
 }
-function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;viewer:Viewer;history?:React.ReactNode}) {
+type DetailProps={covered?:boolean;id:string;viewer:Viewer;history?:React.ReactNode};
+function Detail(props:DetailProps) {
+  const {participant}=useActivityMode(props.viewer,props.id);
+  return <ParticipantView.Provider value={participant}><ActivityDetail {...props}/></ParticipantView.Provider>;
+}
+function ActivityDetail({id,viewer,history,covered=false}:DetailProps) {
+  const participant=useParticipantView();
   const {detail,roster}=useEvent(viewer,id,true,true);
   const [params]=useSearchParams(),location=useLocation();
   const requestedView=covered?null:params.get('view');
@@ -251,8 +264,9 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
   const event=detail.data;
   if(!event)return <><Back label="活動詳情"/>{detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:<LoadingNotice>正在讀取活動…</LoadingNotice>}</>;
   const d=calendar(event),owner=event.capabilities?.ownerName;
-  const caps=event.capabilities;
-  function shortcut(field:BetaQuickField){return !onsite&&event?.capabilities?.canEditArrangements&&viewer.authenticated?<BetaButton variant="icon" className="beta-quick-trigger" aria-label={betaQuickFields[field].title} title={betaQuickFields[field].title}
+  const caps=participant?undefined:event.capabilities;
+  const hasSettlement=event.capabilities?.hasSettlement;
+  function shortcut(field:BetaQuickField){return !onsite&&caps?.canEditArrangements&&viewer.authenticated?<BetaButton variant="icon" className="beta-quick-trigger" aria-label={betaQuickFields[field].title} title={betaQuickFields[field].title}
     onClick={e=>{quickTrigger.current=e.currentTarget;setQuickField(field);}}><Pencil className="icon"/></BetaButton>:null;}
   function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
   async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
@@ -261,7 +275,7 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
   const record=closed?.record;
   const fold=onsite||!!closed;
   const self=roster.isSuccess?roster.data.participants.find(p=>p.isMe):undefined;
-  const showFee=viewer.authenticated&&(caps?.hasSettlement||caps?.canManageSettlement&&['ended','cancelled'].includes(event.lifecycle));
+  const showFee=viewer.authenticated&&(hasSettlement||caps?.canManageSettlement&&['ended','cancelled'].includes(event.lifecycle));
   if(isJoinPage(location)&&viewer.authenticated){
     const places=event.capacity-event.confirmed;
     return <div className="beta-join">
@@ -299,7 +313,7 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
     </Link>}
   </span>}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
-    <ActivityNavigation view={view} share={onsite||record?base+'/'+encodeURIComponent(id)+'/share':undefined} showFees={!!(caps?.hasSettlement||caps?.canManageSettlement)} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
+    <ActivityNavigation view={view} share={onsite||record?base+'/'+encodeURIComponent(id)+'/share':undefined} showFees={!!(hasSettlement||caps?.canManageSettlement)} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
     {view==='overview'&&<div className="beta-detail" data-stage={stage}>
       <div className="beta-info-column">
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
@@ -313,7 +327,7 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
         <div className="beta-host-line">
           {owner&&<div className="detailrow"><Avatar size={36} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
           {stage==='elapsed'&&closed&&<h2 className="beta-elapsed" aria-live="polite">{closed.title}</h2>}
-          {viewer.authenticated&&<BetaActivityManagement onExtend={()=>{quickTrigger.current=heading.current;setQuickField('extend');}} event={event} viewer={viewer} heading={heading}/>}
+          {!participant&&viewer.authenticated&&<BetaActivityManagement onExtend={()=>{quickTrigger.current=heading.current;setQuickField('extend');}} event={event} viewer={viewer} heading={heading}/>}
         </div>
         {!record&&event.feePolicy&&<><div className="divider"/><Description fold={!!closed||onsite&&self?.status==='confirmed'} title="費用" text={event.feePolicy}/></>}
         {record&&(event.description||event.feePolicy)&&<details className="beta-original-info">
@@ -323,7 +337,7 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
         </details>}
         {history}
       </section>
-      {!record&&(event.description||!onsite&&event.capabilities?.canEditArrangements)&&<div className="sheet beta-description">
+      {!record&&(event.description||!onsite&&caps?.canEditArrangements)&&<div className="sheet beta-description">
         <Description fold={fold} title="活動說明" text={event.description} action={shortcut('description')}/>
       </div>}
       </div>
@@ -333,7 +347,7 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
            closed?<>{stage!=='elapsed'&&<h2>{closed.title}</h2>}{event.cancellationReason&&<p>{event.cancellationReason}</p>}</>:
            panel||covered?null:viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={self}/>:
            <Link className="btn big" to={betaLoginLink(base+'/'+encodeURIComponent(id))}>登入報名</Link>}
-          {showFee&&<FeeShortcut viewer={viewer} id={id} published={!!caps?.hasSettlement} personId={record?self?.id:undefined}/>}
+          {showFee&&<FeeShortcut viewer={viewer} id={id} published={!!hasSettlement} personId={record?self?.id:undefined}/>}
           {record&&viewer.authenticated&&roster.isSuccess&&<MyArrangements record personId={self?.id} viewer={viewer} event={event} hasPlaylist={self?.status==='confirmed'||!!caps?.isOwner}/>}
         </section>}
         {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster open={!past(event)&&event.phase!=='draft'} capabilities={caps} key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
@@ -343,7 +357,7 @@ function Detail({id,viewer,history,covered=false}:{covered?:boolean;id:string;vi
     {view==='rooms'&&<BetaWorkspaceLoader key={viewer.scope+id+'rooms'} kind="rooms" people={roster.data?.participants} eventId={id} viewer={viewer}/>}
     {view==='songs'&&<div className="beta-playlist"><BetaWorkspaceLoader key={viewer.scope+id+'songs'} kind="songs" phase={event.lifecycle==='ended'||event.archived?'ended':event.phase} people={roster.data?.participants} eventId={id} viewer={viewer}/></div>}
     {(view==='settlement'||view==='finance'||view==='history'||view==='roster')&&<BetaWorkspaceLoader key={viewer.scope+id+view} kind={view} capabilities={caps} eventId={id} viewer={viewer}/>}
-    </ActivityNavigation>{quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
+    </ActivityNavigation>{!participant&&quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
       quick={{field:quickField,hasParticipants:event.confirmed+event.waiting+event.tentative>0,returnFocus:quickTrigger,onClose:closeQuick,onSaved:()=>void savedQuick()}}/>}</>;
 }
 

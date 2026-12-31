@@ -6,8 +6,8 @@ import { X } from 'lucide-react';
 // Portal into the themed shell, outside animated pages and disabled fieldsets.
 export const BetaSurface = createContext<RefObject<HTMLDivElement|null>|null>(null);
 
-export function BetaDialog({title, children, onClose, closeLabel, footer, locked=false,returnFocus,className}:{
-  title:string; children:ReactNode; onClose:()=>void; closeLabel:string; footer?:ReactNode; locked?:boolean;returnFocus?:RefObject<HTMLElement|null>;className?:string;
+export function BetaDialog({title, heading, children, onClose, closeLabel, footer, locked=false,returnFocus,className}:{
+  title:string; heading?:ReactNode; children:ReactNode; onClose:()=>void; closeLabel:string; footer?:ReactNode; locked?:boolean;returnFocus?:RefObject<HTMLElement|null>;className?:string;
 }) {
   const container=useContext(BetaSurface);
   // A dialog restored with the page can mount before the shell's ref is attached.
@@ -41,7 +41,8 @@ export function BetaDialog({title, children, onClose, closeLabel, footer, locked
       <Dialog.Backdrop className="beta-backdrop"/>
       <Dialog.Popup ref={setPopup} aria-busy={locked||undefined} className={['beta-dialog',className].filter(Boolean).join(' ')} finalFocus={returnFocus}>
         <div className="row beta-dialog-heading" {...drag}>
-          <Dialog.Title>{title}</Dialog.Title>
+          <Dialog.Title className={heading?'sr-only':undefined}>{title}</Dialog.Title>
+          {heading}
           <Dialog.Close className="quiet circle" aria-label={closeLabel} disabled={locked}><X className="icon"/></Dialog.Close>
         </div>
         <div className="beta-dialog-body">{children}</div>
