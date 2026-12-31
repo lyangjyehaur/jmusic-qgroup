@@ -75,7 +75,7 @@
 .beta-app .card .bottom{margin-top:var(--app-space-4);min-height:25px;flex-wrap:wrap;gap:var(--beta-gap-6) var(--beta-gap-11);color:var(--muted);font-size:var(--beta-font-13)}
 .beta-app .bottom .flex{gap:var(--app-space-2)}
 .beta-app .faces{padding-left:var(--app-optical-1)}
-.beta-app .faces .avatar{box-shadow:0 0 0 2px var(--surface);margin-left:calc(-1 * var(--beta-gap-6));transition:transform .28s var(--e)}
+.beta-app .faces .avatar{box-shadow:0 0 0 2px var(--surface);margin-left:calc(-1 * var(--beta-gap-6))}
 .beta-app .faces .avatar:first-child{margin-left:0}
 .beta-app .badge{gap:var(--beta-gap-5);font-size:var(--app-font-compact);color:var(--muted);font-weight:600;line-height:1.55;border-radius:7px}
 .beta-app .badge.live,.beta-app .badge.yes,.beta-app .badge.warn{background:var(--green);color:var(--active);padding:var(--app-optical-3) var(--app-space-2)}
@@ -95,10 +95,6 @@
 .beta-app .card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ink) 17%,transparent);background:var(--surface)}
 .beta-app .card:hover:after{opacity:1}
 .beta-app .card:hover .action svg{transform:translateX(3px)}
-/* Fan out toward the empty left padding without moving the participant count. */
-.beta-app .card:hover .faces .avatar:has(+.avatar){transform:translateX(-3px)}
-.beta-app .card:hover .faces .avatar:has(+.avatar+.avatar){transform:translateX(-6px)}
-.beta-app .card:hover .faces .avatar:has(+.avatar+.avatar+.avatar){transform:translateX(-9px)}
 }
 .beta-app .card:active{transform:scale(.985);background:var(--surface);transition-duration:.1s}
 .beta-app .beta-detail{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:var(--app-space-5);align-items:start}
@@ -195,8 +191,8 @@
 .beta-app .card .host-slot{display:flex;align-items:center;gap:var(--beta-gap-7)}
 .beta-app .card .host-slot::before,.beta-app .card .host-slot::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--edge)}
 .beta-app .card .host-slot::after{width:76px;height:10px;border-radius:5px}
-.beta-app .card .faces .face-slot{--d:23px;background:var(--soft)}
-.beta-app .card .faces .face-slot[data-empty]{visibility:hidden}
+.beta-app .card .faces .face-slot{--d:23px;background:var(--soft);color:var(--muted)}
+.beta-app .card .faces .face-slot[data-empty]{visibility:hidden;order:-1}
 .beta-app .more-events{margin:0 auto}
 .beta-app .rsvp .quiet{width:100%;margin-top:var(--beta-gap-5)}
 .beta-app .rsvp label{display:block;margin-top:var(--app-space-3)}

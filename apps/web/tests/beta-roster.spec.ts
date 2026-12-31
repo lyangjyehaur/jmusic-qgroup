@@ -164,11 +164,19 @@ test.describe('music preview',()=>{
     await person.click();
     const dialog=page.getByRole('dialog',{name:'音樂成分'});
     await expect(dialog.locator('.shared-picks')).toContainText('Aimer');
-    const close=await dialog.getByRole('button',{name:'關閉成分'}).boundingBox();
-    const profile=await dialog.locator('.music-person').boundingBox();
-    expect(close!.x).toBeGreaterThanOrEqual(profile!.x+profile!.width);
-    expect(Math.abs(close!.y+close!.height/2-profile!.y-profile!.height/2)).toBeLessThan(2);
-    await expect(dialog.locator('.shared-picks .music-degree-meter svg')).toHaveCount(2);
+    // Measure both elements in one frame while the dialog slides into view.
+    const alignment=await dialog.getByRole('button',{name:'關閉成分'}).evaluate(button=>{
+      const close=button.getBoundingClientRect();
+      const profile=button.closest('[role="dialog"]')!.querySelector('.music-person')!.getBoundingClientRect();
+      return {gap:close.left-profile.right,offset:Math.abs(close.top+close.height/2-profile.top-profile.height/2)};
+    });
+    expect(alignment.gap).toBeGreaterThanOrEqual(0);
+    expect(alignment.offset).toBeLessThan(2);
+    for(const [who,degree] of [['me',4],['other',1]] as const){
+      const meter=dialog.locator(`.shared-picks [data-who=${who}] .music-degree-meter`);
+      await expect(meter.locator('circle')).toHaveCount(4);
+      await expect(meter.locator('circle[fill="currentColor"]')).toHaveCount(degree);
+    }
     await expect(dialog.locator('.shared-picks')).toContainText('我：本命');
     await expect(dialog.locator('.shared-picks')).toContainText('對方：只聽過幾首');
     await expect(dialog).toContainText('YOASOBI');

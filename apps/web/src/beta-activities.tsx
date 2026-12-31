@@ -31,7 +31,7 @@ import { Link, useLocation, useHref, useNavigate, useParams, useSearchParams, us
 import { hasBetaListPosition, useBetaListPosition } from './beta-list-navigation';
 import { attending, past, useBetaActivityFeed } from './beta-activity-feed';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, SlidersHorizontal, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar, Pencil } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, SlidersHorizontal, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar, Pencil, UsersRound } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivitiesQuery, ActivityRoster, ActivityView, ListedActivity, Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
@@ -88,6 +88,7 @@ function Faces({people,detail,total}:{people:Participants|undefined;detail:Activ
   const faces=people&&detail?cardFaces(people,detail.capabilities?.ownerName,detail.ownerAvatarUrl):null;
   if(!total)return null;
   return <span className="faces" aria-hidden="true">{Array.from({length:Math.min(total,4)},(_,index)=>{
+    if(faces?.length===0&&index===0)return <span key="group" className="avatar face-slot"><UsersRound size={14}/></span>;
     const person=faces?.[index];
     return person?<Avatar key={person.id} size={23} name={person.name} url={person.avatarUrl}/>:
       <span key={'slot'+index} className="avatar face-slot" data-empty={!!faces||undefined}/>;
@@ -158,7 +159,10 @@ function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:stri
     <h2>{e.title}</h2>
     {viewer.authenticated && <div className="meta host">{owner ? <><Avatar size={18} url={detail.data?.ownerAvatarUrl} name={owner}/><span>{owner} 發起</span></>:!detail.isError&&<span className="host-slot" aria-hidden="true"/>}</div>}
     <div className="meta"><MapPin className="icon"/><span>{e.location||'地點待定'}</span></div>
-    <div className="row bottom"><span className="flex"><span className="count">{count(e)}</span>{!detail.isError&&!roster.isError&&<Faces people={roster.data?.participants} detail={detail.data} total={e.confirmed}/>}</span>
+    <div className="row bottom"><span className="flex">
+      {!detail.isError&&!roster.isError&&<Faces people={roster.data?.participants} detail={detail.data} total={e.confirmed}/>}
+      <span className="count">{count(e)}</span>
+    </span>
       <span className="action">{action}<ChevronRight className="icon"/></span>
     </div>
   </Link>;

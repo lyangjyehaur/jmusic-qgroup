@@ -50,7 +50,12 @@ test('avatar opens the complete personal entry and Escape restores focus', async
 
 test('same-page add and degree edits save using the legacy music contract', async ({ page, context }) => {
   await login(context); await page.goto('/beta/me/music'); await add(page);
-  await level(page, 'YOASOBI', '本命');
+  const degree = page.getByRole('combobox', { name: 'YOASOBI喜歡程度' });
+  for (const [index, label] of ['只聽過幾首', '聽過一些', '常聽', '本命'].entries()) {
+    await level(page, 'YOASOBI', label);
+    await expect(degree.locator('circle')).toHaveCount(4);
+    await expect(degree.locator('circle[fill="currentColor"]')).toHaveCount(index + 1);
+  }
   await page.getByRole('button', { name: '保存成分', exact: true }).click();
   await expect(page.getByRole('heading', { name: '我的成分', exact: true })).toBeFocused();
   await expect(page.locator('.beta-music-save')).toHaveCount(0);

@@ -81,7 +81,6 @@
 .beta-app .duet-preview .music-pick-levels,.beta-app .duet-preview .music-comparison-labels{grid-template-columns:repeat(2,72px);gap:var(--beta-space-px-6);text-align:center}
 .beta-app .duet-preview .music-pick-levels .music-degree{flex-direction:column;justify-content:center;gap:var(--beta-space-px-3)}
 .beta-app .duet-preview .music-pick-levels .music-degree[data-who=other] .music-degree-meter{color:#9079c9}
-.beta-app .duet-preview .music-degree-meter i{height:10px}
 @media(--app-beta-smallest){
  .beta-app .duet-preview .music-comparison-heading svg{display:none}
 }
