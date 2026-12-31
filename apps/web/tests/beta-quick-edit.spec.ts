@@ -11,16 +11,18 @@ async function published(context:BrowserContext){
   expect(response.status()).toBe(200);const d=await response.json();expect((await context.request.post('/api/v2/activities/'+d.id+'/draft/publish',{headers:await headers(context),data:{revision:d.revision,confirm:true,acceptConditions:true}})).status()).toBe(200);return d.id as string;
 }
 async function current(context:BrowserContext,id:string,kind='arrangements'){const r=await context.request.get('/api/v2/activities/'+id+'/'+kind,{headers:await headers(context)});expect(r.status()).toBe(200);return r.json();}
-async function open(page:Page,name:string){await button(page,name).click();const dialog=page.getByRole('dialog',{name,exact:true});await expect(dialog).toBeVisible();return dialog;}
+async function open(page:Page,name:string){await button(page,'更多活動操作').click();await button(page,name).click();const dialog=page.getByRole('dialog',{name,exact:true});await expect(dialog).toBeVisible();return dialog;}
 async function save(page:Page){await button(page,'保存').click();await expect(page.getByRole('dialog')).toHaveCount(0);}
 
 test('four shortcuts edit one field on the same detail, preserve the roster and restore focus at 320 px',async({page,context})=>{
   const id=await published(context),before=await current(context,id),roster=await current(context,id,'roster');await page.setViewportSize({width:320,height:720});await page.goto('/beta/activities/'+id);
+  await button(page,'更多活動操作').click();
   for(const name of ['修改標題','修改時間','修改地點','修改說明'])await expect(button(page,name)).toBeVisible();
+  await page.keyboard.press('Escape');
   let d=await open(page,'修改標題');await expect(page).toHaveURL('/beta/activities/'+id);await expect(d.getByLabel('活動名稱',{exact:true})).toBeFocused();await expect(d.getByRole('textbox')).toHaveCount(1);await expect(d.getByText('進階設定',{exact:true})).toHaveCount(0);
-  await d.getByLabel('活動名稱',{exact:true}).fill('新活動標題');await save(page);await expect(button(page,'修改標題')).toBeFocused();await expect(page.locator('.info h1')).toHaveText('新活動標題');expect((await current(context,id,'conditions')).history).toHaveLength(1);
-  d=await open(page,'修改地點');await d.getByLabel('地點',{exact:true}).fill('新集合地點');await expect(d.getByLabel('修改原因（必填）',{exact:true})).toBeVisible();await d.getByLabel('修改原因（必填）',{exact:true}).fill('更換集合地點');await save(page);await expect(button(page,'修改地點')).toBeFocused();await expect(page.locator('.info')).toContainText('新集合地點');
-  d=await open(page,'修改說明');await expect(d.getByLabel('活動說明',{exact:true})).toHaveValue('');await d.getByLabel('活動說明',{exact:true}).fill('請提前十分鐘到場\n自備飲用水');await d.getByLabel('修改原因（必填）',{exact:true}).fill('補充到場安排');await save(page);await expect(button(page,'修改說明')).toBeFocused();await expect(page.locator('.desc').filter({has:page.getByRole('heading',{name:'活動說明',exact:true})})).toContainText('請提前十分鐘到場');
+  await d.getByLabel('活動名稱',{exact:true}).fill('新活動標題');await save(page);await expect(button(page,'更多活動操作')).toBeFocused();await expect(page.locator('.info h1')).toHaveText('新活動標題');expect((await current(context,id,'conditions')).history).toHaveLength(1);
+  d=await open(page,'修改地點');await d.getByLabel('地點',{exact:true}).fill('新集合地點');await expect(d.getByLabel('修改原因（必填）',{exact:true})).toBeVisible();await d.getByLabel('修改原因（必填）',{exact:true}).fill('更換集合地點');await save(page);await expect(button(page,'更多活動操作')).toBeFocused();await expect(page.locator('.info')).toContainText('新集合地點');
+  d=await open(page,'修改說明');await expect(d.getByLabel('活動說明',{exact:true})).toHaveValue('');await d.getByLabel('活動說明',{exact:true}).fill('請提前十分鐘到場\n自備飲用水');await d.getByLabel('修改原因（必填）',{exact:true}).fill('補充到場安排');await save(page);await expect(button(page,'更多活動操作')).toBeFocused();await button(page,'活動說明').click();await expect(page.locator('.desc').filter({has:button(page,'活動說明')})).toContainText('請提前十分鐘到場');
   const after=await current(context,id);expect(after.values).toEqual({...before.values,title:'新活動標題',location:'新集合地點',description:'請提前十分鐘到場\n自備飲用水'});expect((await current(context,id,'conditions')).history).toHaveLength(3);expect((await current(context,id,'roster')).participants.map((p:{id:string;status:string})=>[p.id,p.status])).toEqual(roster.participants.map((p:{id:string;status:string})=>[p.id,p.status]));expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -28,12 +30,12 @@ test('time shortcut preserves deadlines and minute precision with nested Beta pi
   const id=await published(context),before=await current(context,id);await page.goto('/beta/activities/'+id);const d=await open(page,'修改時間');
   await expect(d.getByRole('textbox')).toHaveCount(0);await button(page,'日期').click();await expect(page.getByRole('dialog',{name:'日期',exact:true})).toBeVisible();await page.keyboard.press('Escape');await expect(d).toBeVisible();await expect(button(page,'日期')).toBeFocused();
   await button(page,'開始時間').click();await page.getByLabel('小時',{exact:true}).fill('01');await page.getByLabel('分鐘',{exact:true}).fill('07');await page.getByRole('button',{name:/次日凌晨/}).click();await expect(button(page,'開始時間')).toBeFocused();await expect(button(page,'開始時間')).toContainText('次日 01:07');
-  await d.getByRole('combobox',{name:'持續時間',exact:true}).click();await page.getByRole('option',{name:'4 小時',exact:true}).click();await d.getByLabel('修改原因（必填）',{exact:true}).fill('調整活動時間');await save(page);await expect(button(page,'修改時間')).toBeFocused();
+  await d.getByRole('combobox',{name:'持續時間',exact:true}).click();await page.getByRole('option',{name:'4 小時',exact:true}).click();await d.getByLabel('修改原因（必填）',{exact:true}).fill('調整活動時間');await save(page);await expect(button(page,'更多活動操作')).toBeFocused();
   const after=await current(context,id);expect(Date.parse(after.values.startsAt)).toBe(Date.parse('2099-12-13T01:07:00+08:00'));expect(after.values.durationHours).toBe(4);expect(after.values.deadline).toBe(before.values.deadline);expect(after.values.withdrawalDeadline).toBe(before.values.withdrawalDeadline);
 });
 
 test('Escape retains an unsent field and reopening restores it without another restore step',async({page,context})=>{
-  const id=await published(context);let writes=0;page.on('request',r=>{if(r.method()==='PUT'&&r.url().endsWith('/arrangements'))writes++;});await page.goto('/beta/activities/'+id);let d=await open(page,'修改標題');await d.getByLabel('活動名稱',{exact:true}).fill('保留的標題');await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);await expect(button(page,'修改標題')).toBeFocused();d=await open(page,'修改標題');await expect(d.getByLabel('活動名稱',{exact:true})).toHaveValue('保留的標題');await expect(d.getByLabel('活動名稱',{exact:true})).toBeEnabled();expect(writes).toBe(0);await save(page);expect(writes).toBe(1);
+  const id=await published(context);let writes=0;page.on('request',r=>{if(r.method()==='PUT'&&r.url().endsWith('/arrangements'))writes++;});await page.goto('/beta/activities/'+id);let d=await open(page,'修改標題');await d.getByLabel('活動名稱',{exact:true}).fill('保留的標題');await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);await expect(button(page,'更多活動操作')).toBeFocused();d=await open(page,'修改標題');await expect(d.getByLabel('活動名稱',{exact:true})).toHaveValue('保留的標題');await expect(d.getByLabel('活動名稱',{exact:true})).toBeEnabled();expect(writes).toBe(0);await save(page);expect(writes).toBe(1);
 });
 
 test('a retained full-editor draft never silently sends hidden changes from a shortcut',async({page,context})=>{

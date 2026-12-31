@@ -1,0 +1,29 @@
+.beta-app .community-nav{display:flex;max-width:680px;gap:4px;margin:-10px auto 16px;align-items:center}
+.beta-app .community-nav a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding-inline:14px;color:var(--muted);border-radius:14px;font-weight:590;font-size:14px;transition:background .18s var(--e)}
+.beta-app .community-nav a:last-child{margin-inline-start:auto;padding-inline:4px}
+.beta-app .community-nav a[aria-current],.beta-app .community-nav a:hover{background:var(--soft);color:var(--active)}
+.beta-app :is(.community-content,.circle-groups,.shout-editor form){display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.beta-app .community :is(h2,p){margin:0}
+.beta-app .community small{font-size:13px;line-height:1.55;color:var(--muted)}
+.beta-app .community .rank-place{display:grid;place-items:center;width:34px;font-size:21px;color:var(--muted);font-variant-numeric:tabular-nums}
+.beta-app .community li:first-child .rank-place,.beta-app .community .rank-gain{color:var(--active)}
+.beta-app .community :is(.posts,.circle-set,.shout-editor){padding:4px 18px;overflow-wrap:anywhere}
+.beta-app .community .posts article,.beta-app .community .posts>p{padding-block:16px}
+.beta-app .community .posts article+article{border-top:1px solid var(--edge)}
+.beta-app .posts :is(header,a),.beta-app .circle-members a,.beta-app .circle-topics{display:flex;align-items:center;gap:9px;min-height:44px}
+.beta-app .posts header button,.beta-app .circle-topics small{margin-inline-start:auto}
+.beta-app .posts article p{white-space:pre-wrap;line-height:1.65;margin:8px 0}
+.beta-app .community summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:600}
+.beta-app .community .shout-editor summary{color:var(--active)}
+.beta-app .community .shout-editor form{padding-block:4px 12px}
+.beta-app .community textarea{padding:12px;border:1px solid var(--edge);background:var(--soft);color:var(--ink);border-radius:12px;resize:vertical;width:100%;font-size:16px}
+.beta-app .circle-topics{flex-wrap:wrap;color:var(--active);font-size:14px;font-weight:590}
+.beta-app .circle-topics a{display:flex;align-items:center;min-height:44px}
+.beta-app .circle-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:6px 16px;padding-block:6px 12px}
+.beta-app .circle-members a{font-size:14px}
+@media(max-width:370px){.beta-app .community-nav a{padding-inline:10px}}
+.beta-app .community .segments{display:flex;width:100%;max-width:360px;min-width:0}
+.beta-app .community .segments button{flex:1;min-width:0;width:auto;min-height:44px}
+.beta-app .rank-line{display:block;width:min(100%,220px);height:4px;margin-top:4px;background:var(--soft);border-radius:10px}
+.beta-app .rank-line i{display:block;height:100%;background:var(--active);border-radius:10px;opacity:.68}
+.beta-app .community .circle-set>.quiet{min-height:44px;color:var(--active)}

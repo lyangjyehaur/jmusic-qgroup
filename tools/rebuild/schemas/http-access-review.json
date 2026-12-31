@@ -7,10 +7,10 @@
     "apps/api/src/account-nickname.ts": "b0ee9a62903d35fce36583a593df8fcd41507c9f49c8675487c64d578e9a93ed",
     "apps/api/src/account-profile.ts": "ee370eb98bf486fa31316a5a73b4dfce15e90c1c70c268f5748678bf08439fe4",
     "apps/api/src/activity-access.ts": "b5cab2f43bae8cc2422db37394871b4b07c21bdc6b44f62ef0ca50d231ad0a5f",
-    "apps/api/src/activity-arrangements.ts": "26653cea5b35ec86531390e42512181385bc81790aa91a7c462a78d6a264beac",
+    "apps/api/src/activity-arrangements.ts": "29dfdc93a8dab183b060c6592bd3c2329a375c55a1647981bf1e282f3a429bf2",
     "apps/api/src/activity-attendance.ts": "a2dfc85ff21980da7e07c7edd6fb644b1c1aad8be4943bcbcb45364c01131ff1",
     "apps/api/src/activity-bot.ts": "3adbc18b08f2d01753ae5fbbaaeacd80023d8530a71d86897bc2512dd0f1e790",
-    "apps/api/src/activity-capabilities.ts": "83a6eba430998413759330686acde8854767010aabcf40128e0a66604f0f278c",
+    "apps/api/src/activity-capabilities.ts": "de60cddb6a8ef1a2ba024328d2881da0ced999d2446ee258bc85732527d2ffde",
     "apps/api/src/activity-claims.ts": "9cafb168ade395867e8b3f4267ef047b7b8a82017ee976edc78f1239702dbb85",
     "apps/api/src/activity-create-command.ts": "57c3b0a0cedda4ac755a29a03d7bb35189369ad15b280d82941298b1031e3a57",
     "apps/api/src/activity-delegation.ts": "c28132efd9ac4b15c5b516f89e2af6e173d51c5d05505317498eb7d6289ba570",
@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "f81f3d2e07fb433ef5f155782b681dfe47e7cd0f41739a20775137a873161ba4",
-    "apps/api/src/app.ts": "882cebd3d848340fe611d67a2974dfd657dc85638784d405bbcee20830a8543d",
+    "apps/api/src/app.ts": "6312f22943b62c2457900b35be318eb38ae53402e43ca471ca7aa96d908f5e6b",
     "apps/api/src/appearance.ts": "a38a78ca4474b90355f22e8c24128be8c05cb464bd9fa8a193c710fcf1c62d7a",
     "apps/api/src/auth.ts": "6efe2ef1e628509737d3aeeb2b7137c0e0b961f11aab17c631aebcf98e5d7e96",
     "apps/api/src/blocked-visits.ts": "946e140aca42df93e594b26b797dd781d68a1816a41c876b7e2f9ec2ea349ba5",
@@ -112,8 +112,8 @@
     "apps/api/src/time-polls.ts": "a267cf16525f545f157fdcad808d814ed21bef391e926109606db41f0916b5a5",
     "packages/contracts/package.json": "e3809852c1c0f7688cd457f5f3a582c15815bd3995dedda3bbb0d75533913f5d",
     "packages/contracts/src/accounts.ts": "d32be306eade773d74b1bcdee105f7751c50354b211a2f6dee84bafa9856b438",
-    "packages/contracts/src/activities.ts": "e0ab1f5ae38396a22ed559d1359b51e6ffdec961a6b9cb760e0025d064dfe039",
-    "packages/contracts/src/activity-arrangements.ts": "99a03aa9c8e7dce924117d542c5ebdd2610313a6bb375262cbcd0c405cbea3b9",
+    "packages/contracts/src/activities.ts": "fae51c89fe24459f8955688ac4433f8a955a4ab65edbc5cab4a61b4508007000",
+    "packages/contracts/src/activity-arrangements.ts": "3d8db70a192248b443d74ddd72f7e04d5db7c21f56edb00bdc23d6f1736a1652",
     "packages/contracts/src/activity-capabilities.ts": "d6aff264d67782112455ff4a80d03b87c47ca2b8111255a808c6d60d4f898ce9",
     "packages/contracts/src/activity-roster.ts": "fbc82239172b608b6d12097a2bc379b8a7fd1349a3b0ed612cbad952deee6ae2",
     "packages/contracts/src/admin-music.ts": "1e9ab9907fa70988101e82afddaa481b52b721270803ac46df2b4bc9225e2acc",
@@ -126,7 +126,7 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
     "packages/contracts/src/http-paths.ts": "31e99cc21d98bb4e8ac8fd048f5114e2d8de166a44ae631895013ddffb6c7d90",
-    "packages/contracts/src/http-queries.ts": "1eb27d9b2274ccfc48180b688b49ea252587cfcae6b08dad0aff894f94231320",
+    "packages/contracts/src/http-queries.ts": "bc0f5de9e7ce4bfa28b17f1b8bfebf2bdfcf70418d7f32da39789462b3e37c8f",
     "packages/contracts/src/http/client.ts": "3231c1bb58ada0f813c9f8a44aa2864dfeead8a69f7ad1079474be9630ca9652",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
     "packages/contracts/src/http/operations.generated.ts": "e64487221461c44a07decd16f413e6d6cafa266eba359c6b5a4e9bb27a0a8122",
@@ -193,7 +193,7 @@
     "apps/api/src/group-activity-attendance.ts": "840151eb8258e5fccdaf93e37e6ec3a801933ddd2d40f08f58cedd3d92982ba5",
     "apps/api/src/group-activity-authority-results.ts": "5442cbdf20823d2886b64047f73e151812428b60708008aa470df77d1f11bddc",
     "apps/api/src/group-activity-bot.ts": "d1866e2854e71c3abd7c317534596d32458b119b7c2663d5bef5c9de0e3ad798",
-    "apps/api/src/group-activity-capabilities.ts": "013bcbc5f3601316c5c320d11d83a8efffcf67785b7e14d933fa83870ef52247",
+    "apps/api/src/group-activity-capabilities.ts": "77342f02078b0beec06bef58b5afd8853c6c260a6087ae471084a38505359c25",
     "apps/api/src/group-activity-claim-context.ts": "39ee4563b27b278511bf88815843268887376153fa1cae0d4a973feb8fa3fe54",
     "apps/api/src/group-activity-claims.ts": "1a826f05276451aff51b2f9131c191593e7e44056e6d7c25f5522d5a98e4afbc",
     "apps/api/src/group-activity-commands.ts": "4d2a9e13c5e839ee120080e92942dce91962744a0b4f58cb148c132596aa5521",
@@ -226,7 +226,7 @@
     "apps/api/src/group-backups.ts": "67f9e7e72861f9c773e6d6957c1f75b229b6bbba3b98e9d30271bad3c91daba0",
     "apps/api/src/group-bot-deliveries.ts": "4030a6d42aec98838f84003deaad8e8818e2b2c7491db7b0223e2780e5eb6c8a",
     "apps/api/src/group-bot-delivery-plan.ts": "54008583ba599b068fb62adc05fccbca3500627f04118f2331999a0b64d950e3",
-    "apps/api/src/group-business.ts": "e386e29efec1fb5e1b0672a5d586346d48c0e16474abe03a7486ad3f8433cbe6",
+    "apps/api/src/group-business.ts": "784e39e4cb18c556ce1717773bc05e283b975c6eab3df142bb42b0697311509f",
     "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
     "apps/api/src/group-erasure-journal.ts": "bb23f5b5f3af27b8021518597ee4a103aeeb7e9743da58e3151f1d5bd90c2726",
     "apps/api/src/group-finance-command.ts": "f1bb413ff0578c41952ad4c5082a702b7fff21460cca1e9afcce24fcc6b1ca2d",
@@ -404,6 +404,7 @@
     "packages/contracts/src/activity-plans.ts": "6a6affdf14e76fbafc36c00b254ea8355c8b5a5f95f549824e081fc0f6c5e8e8",
     "packages/database/src/activity-plans.ts": "284865d59eb08bfd771f7b0828e80fbef3306d6f9f579ea3f29f066a8774b4a7",
     "apps/api/src/group-connections.ts": "62b98da9f0a4ce8bf51ef225d542b0f3f561cd1943d1ab7d48bfe5a866ded14f",
+    "apps/api/src/activity-card-summary.ts": "7ad664d319b4cf4cad62e3ced3cb9b120dc642f469917df834f41881057ddaa1",
     "apps/api/src/wechat-auth.ts": "da2efdcd3160976983c92b4f550e9424a6b84d078d8b26387329da1cd3f71337",
     "apps/api/src/wechat-binding-page.ts": "7c4c962d76732d837e1ddb47ab119eacc5bac5494627e5e53412701049238d03",
     "apps/api/src/wechat-provider.ts": "ed4077487991b800021a86a9fff79b62e852fc59e7c0369c3336ea406a34c735"
@@ -498,7 +499,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "cards=1 adds the organizer and up to four confirmed name/avatar pairs only for a scoped member on the authorized page. Group queries constrain event, roster and profile joins to the selected group. No attendee ID, note or payment data is included."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -545,7 +547,11 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/activity-card-summary.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/contracts/src/activities.ts",
+        "apps/api/src/group-activity-names.ts"
       ],
       "additionalHeaders": []
     },
@@ -562,7 +568,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "After activity authorization, section flags expose room availability and playlist enablement only. They grant no edit permissions."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -622,7 +629,10 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/activity-card-summary.ts",
+        "packages/contracts/src/activities.ts",
+        "packages/contracts/src/http-queries.ts"
       ],
       "additionalHeaders": []
     },
@@ -5615,7 +5625,8 @@
         "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation.",
         "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
-        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority."
+        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
+        "cards=1 adds the organizer and up to four confirmed name/avatar pairs only for a scoped member on the authorized page. Group queries constrain event, roster and profile joins to the selected group. No attendee ID, note or payment data is included."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -5648,7 +5659,12 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/activity-card-summary.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/contracts/src/activities.ts",
+        "packages/contracts/src/http-queries.ts",
+        "apps/api/src/group-activity-names.ts"
       ],
       "additionalHeaders": []
     },
@@ -5664,7 +5680,8 @@
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
         "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
-        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority."
+        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
+        "After activity authorization, section flags expose room availability and playlist enablement only. They grant no edit permissions."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -5704,7 +5721,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/activity-card-summary.ts",
+        "packages/contracts/src/activities.ts",
+        "packages/contracts/src/http-queries.ts"
       ],
       "additionalHeaders": []
     },
@@ -10179,7 +10199,8 @@
         "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation.",
         "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
-        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority."
+        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
+        "cards=1 adds the organizer and up to four confirmed name/avatar pairs only for a scoped member on the authorized page. Group queries constrain event, roster and profile joins to the selected group. No attendee ID, note or payment data is included."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -10213,7 +10234,12 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/activity-card-summary.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/contracts/src/activities.ts",
+        "packages/contracts/src/http-queries.ts",
+        "apps/api/src/group-activity-names.ts"
       ],
       "additionalHeaders": []
     },
@@ -12412,7 +12438,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "cards=1 adds the organizer and up to four confirmed name/avatar pairs only for a scoped member on the authorized page. Group queries constrain event, roster and profile joins to the selected group. No attendee ID, note or payment data is included."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -12460,7 +12487,11 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/activity-card-summary.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/contracts/src/activities.ts",
+        "apps/api/src/group-activity-names.ts"
       ],
       "additionalHeaders": []
     },

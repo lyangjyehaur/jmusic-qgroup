@@ -29,7 +29,6 @@
 }
 .beta-app .beta-roster-tools{gap:var(--beta-space-px-6)}
 .beta-app .beta-roster-tools>.circle{flex:none}
-.beta-app .beta-activity-roster .beta-roster-tools .segments button{font-size:var(--beta-font-px-13);padding:var(--beta-space-px-4)}
 .beta-app .beta-activity-roster .registration-arrangement{border-top:0}
 .beta-app .beta-activity-roster .registration-arrangement .detail{padding:0;background:none;border:0}
 .beta-app .beta-activity-roster .registration-current-state{color:var(--muted);font-size:var(--beta-font-px-14)}
@@ -73,14 +72,6 @@
 .beta-app .beta-party-rules{font-size:var(--beta-font-px-14);line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
 .beta-app .beta-party-rules summary{cursor:pointer;padding-block:var(--beta-space-px-9)}
 .beta-app .beta-party-rules a{color:var(--ink);font-weight:600}
-.beta-app .beta-guest-fields{display:grid;gap:var(--beta-space-px-12);font-size:var(--beta-font-px-14);font-weight:550;min-width:0}
-.beta-app .beta-guest-fields label{display:grid;gap:var(--beta-space-px-8)}
-.beta-app .beta-guest-fields .row{gap:var(--beta-space-px-8);flex-wrap:wrap}
-.beta-app .beta-guest-fields .row .beta-control{width:auto}
-.beta-app .beta-guest-fields :is(input:not([type=hidden]),textarea){min-width:0;width:100%;color:var(--ink);background:var(--soft);font-size:var(--beta-font-px-16);padding:var(--beta-space-px-12);border-radius:12px;min-height:46px}
-.beta-app .beta-guest-fields summary{display:flex;align-items:center;gap:var(--beta-space-px-6);min-height:40px;cursor:pointer;color:var(--muted)}
-.beta-app .beta-guest-fields summary::-webkit-details-marker{display:none}
-.beta-app .beta-guest-fields details[open] .icon:first-child,.beta-app .beta-guest-fields details:not([open]) .icon:last-child{display:none}
 .beta-app .beta-party-page .signup-submit{position:sticky;bottom:0;background:var(--bg);padding:var(--beta-space-px-6) 0 calc(var(--beta-space-px-10) + env(safe-area-inset-bottom));z-index:var(--beta-layer-2)}
 .beta-app .beta-party-page .signup-submit-actions .btn{flex:1;min-height:46px}
 .beta-app .beta-party-page .signup-preview{scroll-margin-block:12px 100px}
@@ -89,3 +80,15 @@
 .beta-app .beta-personal-actions{grid-column:1/-1;display:flex;gap:var(--beta-space-px-6);flex-wrap:wrap}
 .beta-app .beta-personal-actions .quiet{min-height:42px;padding-inline:var(--beta-space-px-12);font-size:var(--beta-font-px-14)}
 .beta-app .beta-personal-actions [aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:650}
+
+.beta-app .beta-roster-sheet .beta-activity-roster .detail{border:0;padding:0;background:none}
+.beta-app .beta-roster-sheet .beta-selected-person{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;overflow-wrap:anywhere}
+.beta-app .beta-selected-person span{color:var(--muted);font-size:var(--beta-font-px-14)}
+.beta-app .beta-roster-sheet .form-actions{position:sticky;bottom:0;padding:10px 0;background:var(--surface)}
+.beta-app .beta-roster-sheet .registration-form .form-actions button{flex:1;min-height:46px}
+.beta-app .beta-roster-sheet .beta-activity-roster .registration-command-fields{display:block}
+.beta-app .beta-roster-sheet .beta-personal-actions{gap:4px}
+.beta-app .beta-roster-sheet .beta-personal-actions .quiet{padding-inline:10px}
+.beta-app .beta-roster-sheet .beta-party-page .signup-submit{background:var(--surface)}
+.beta-app .beta-roster-sheet .beta-party-page{width:100%;margin:0}
+.beta-app .beta-roster-sheet .registration-form{width:100%;max-width:none}

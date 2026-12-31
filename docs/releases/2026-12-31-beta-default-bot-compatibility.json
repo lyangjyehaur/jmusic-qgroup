@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "kind": "reviewed-bot-compatibility",
+  "apiCommit": "a73bb377f4983c53eb85ec190d9c4e0be4e260a7",
+  "botCommit": "44ba51f5f6524f3d6295005f188b12c157348e39",
+  "candidateBotFingerprint": "8332c213311097718d87023645bed077a548c9db96f5bf87625c336eb2a70112",
+  "retainedBotFingerprint": "ede80b6fe58bf78d69f0abff53e9cf861a7d219a1c4b410d537749c26671bcdb",
+  "evidenceSHA256": "e7905d880f62b3191ef2d80f833becdd6431980bcf216b094825e820723ee0b4",
+  "verifiedAt": "2026-12-30T17:12:45.461499+00:00",
+  "verification": {
+    "schemaUnchanged": true,
+    "outboxUnchanged": true,
+    "settingsUnchanged": true,
+    "retainedBotVerified": true,
+    "externalDeliveryDisabled": true,
+    "isolatedChecksPassed": true,
+    "coreCases": 586,
+    "browserCases": 166,
+    "actualUICases": 12,
+    "retainedBotCases": 52,
+    "rollbackReadCases": 3
+  },
+  "notes": "The API accepts minute increments when extending published events. The existing schema, survey extension, bot settings, response links and delivery contracts remain in place. Compared the deployed bot against the candidate before and after an isolated event publication. Browser tests cover default routing, explicit legacy choice and QQ tasks. No external messages were sent. Previous API read checks cover survey states only. Check for fractional durations before reverting to an older API."
+}

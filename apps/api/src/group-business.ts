@@ -1,3 +1,4 @@
+import { withActivityCards } from './activity-card-summary';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -37,13 +38,19 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
     const { groupId } = GroupPath.parse(request.params), query = ActivitiesQuery.parse(request.query);
     const context = activityGroupContext(db, groupId, activityViewer(security, request));
     requireGroupOperationAccess(db, context, request);
-    return listGroupActivities(db, context, query.page, query.period, now(), query);
+    return withGroupTransaction(db,context,()=>{
+      const result=listGroupActivities(db, context, query.page, query.period, now(), query);
+      return query.cards==='1'&&context.authority==='member'?withActivityCards(db,result,qqClientId,context.groupId):result;
+    });
   });
   app.get('/api/v2/groups/:groupId/me/activities', groupQueryReadOptions(db, security, 'member', request => GroupPath.parse(request.params)), async request => {
     const { groupId } = GroupPath.parse(request.params), query = MyActivitiesQuery.parse(request.query);
     const { context } = groupMemberRead(db, security, request, groupId);
     requireGroupOperationAccess(db, context, request);
-    return listMyGroupActivities(db, context, query.page, now(), query);
+    return withGroupTransaction(db,context,()=>{
+      const result=listMyGroupActivities(db, context, query.page, now(), query);
+      return query.cards==='1'&&context.authority==='member'?withActivityCards(db,result,qqClientId,context.groupId):result;
+    });
   });
   app.get('/api/v2/groups/:groupId/activities/:id', groupActivityReadOptions, async request => {
     const { groupId, id } = GroupActivityPath.parse(request.params);

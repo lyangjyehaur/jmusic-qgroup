@@ -1,10 +1,8 @@
+import { InterestShell,MusicSections } from './beta-interest-shell';
+import { useLocation, useSearchParams } from './router';
+import { lazyPage } from './lazy-page';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Disc3 } from 'lucide-react';
-import { Link, useLocation } from './router';
-import { InterestConnections } from './beta-interest-connections';
-import { BetaShell } from './beta-shell';
-import { betaMyMusic } from './beta-personal-navigation';
 import { DiscoveryRow, InterestList } from './beta-discovery';
 import { Failure, LoadingNotice, useSession } from './shared';
 import { useMusicCatalogQuery } from './music-catalog-query';
@@ -16,7 +14,7 @@ import { BetaButton } from './beta-ui';
 import type { z } from 'zod';
 import type { MusicCatalog } from '@qgroup/contracts';
 
-function Catalog({entries,scope}:{entries:z.infer<typeof MusicCatalog>['entries'];scope:string}){
+function Entries({entries,scope}:{entries:z.infer<typeof MusicCatalog>['entries'];scope:string}){
   const location=useLocation(),filters=useMusicSearch(entries,location.state);
   const items=useMemo(()=>filters.filtered.map(entry=>({...entry,popularity:entry.count,created:entry.createdAt??0})),[filters.filtered]);
   return <InterestList label="音樂" popularLabel="最多人選" items={items} scope={scope} placeholder="歌手、樂團或曲風"
@@ -35,14 +33,23 @@ function Catalog({entries,scope}:{entries:z.infer<typeof MusicCatalog>['entries'
       aside={entry.count+' 人'}/>}/>;
 }
 
+const MusicCommunity=lazyPage(async()=>({default:(await import('./beta-music-community')).MusicCommunity}),{workspaceStyles:false});
+const MusicRank=lazyPage(async()=>({default:(await import('./beta-music-community')).MusicRank}),{workspaceStyles:false});
+
 export default function BetaInterestMusic() {
-  const session=useSession(), location=useLocation();
+  const [params]=useSearchParams();
+  const section=params.get('section'),active=section==='rank'||section==='community'?section:'';
+  return <InterestShell topic="music" nav={<MusicSections active={active}/>}>
+    {active==='rank'?<MusicRank/>:active==='community'?<MusicCommunity/>:<Catalog/>}
+  </InterestShell>;
+}
+
+function Catalog(){
+  const session=useSession();
   const catalog=useQuery(useMusicCatalogQuery(true));
-  return <BetaShell legacy="/music" categoryAction={<Link className="quiet" to={betaMyMusic}
-    state={{betaFrom:location.pathname+location.search+location.hash}}><Disc3 className="icon"/>我的成分</Link>}>
-    {session.data?.authenticated&&!location.search&&<InterestConnections viewer={session.data} topic="music"/>}
+  return <>
     {catalog.isPending?<LoadingNotice>正在讀取音樂詞條…</LoadingNotice>:
       catalog.error?<Failure error={catalog.error} retry={()=>void catalog.refetch()}/>:
-      <Catalog entries={catalog.data.entries} scope={session.data?.scope??'guest'}/>}
-  </BetaShell>;
+      <Entries entries={catalog.data.entries} scope={session.data?.scope??'guest'}/>}
+  </>;
 }

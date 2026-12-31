@@ -1,3 +1,4 @@
+import { BetaButton,BetaTextarea } from './beta-ui';
 import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/music.css';
 import { InactivePageContext } from './inactive-page';
@@ -57,7 +58,7 @@ function Shouts({viewer,history}:{viewer:Member;history:boolean}){
     </div>
   </>}</>;
 }
-function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Member;profileId:string;nextAllowedAt:number;serverTime:number;onDenied:()=>void}){
+export function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied,beta}:{beta?:boolean;viewer:Member;profileId:string;nextAllowedAt:number;serverTime:number;onDenied:()=>void}){
   const client=useQueryClient(),storageKey='qgroup:rebuild:music:shout:v1:'+viewer.scope+':'+viewer.musicEpoch+':'+profileId;
   const record=useDurableRecord<Draft>({key:storageKey,scope:viewer.scope,seed:()=>({text:''}),parse:raw=>parseMusicShoutDraft(raw,{profileId,musicEpoch:viewer.musicEpoch}),dirty:value=>!!value.text,pending:value=>!!value.pending});
   const {value:draft,busy,locked,unavailable,begin,persist,replace,setBusy,active}=record;
@@ -90,6 +91,21 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
     }finally{if(active.current)setBusy(false);}
   }
   if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認權限</Button></>}>目前帳號或成分權限已變更。</WarningNotice>;
+  if(beta)return <div className="sheet shout-editor">
+    <DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>
+    <details open={!!draft.pending||undefined}>
+      <summary>{draft.pending?'重試發布':draft.text?'繼續編輯':'發布找搭子'}</summary>
+      <form onSubmit={e=>{e.preventDefault();void publish();}}>
+        <small id="publish-rule">內容、成分稱呼與聯絡 QQ 僅提供給成分會員。每 24 小時可發一則，30 天後歸檔。新發布會取代上一則。</small>
+        <BetaTextarea rows={3} aria-label="找搭子內容" aria-describedby="publish-rule publish-count" value={draft.text} maxLength={4096}
+          disabled={locked} onChange={e=>{record.change({...draft,text:e.target.value});setMessage('');}}/>
+        {cooling&&<small role="status">下次可發布 {shoutDate(nextAllowedAt)}</small>}
+        <div className="row"><small id="publish-count">{count} / 140 字</small>
+          <BetaButton type="submit" disabled={draft.pending?busy||unavailable:locked||cooling||!normalized||count>140}>{draft.pending?'重試發布':'發布找搭子'}</BetaButton>
+        </div>
+      </form>
+    </details>
+  </div>;
   return <><DraftFeedback form={{...record,message:message||record.message}}/>
     <Surface id="shout-compose" tabIndex={-1} className="shout-compose form-section"><Heading level={2}>發布找搭子</Heading><Text id="shout-publish-help" size="sm">內容、成分稱呼與聯絡 QQ 會提供給成分會員。每 24 小時一則，30 天後歸檔；新發布會取代本人上一則。</Text>
       <form className="form-layout" onSubmit={event=>{event.preventDefault();void publish();}}><Field className="form-span-full" label="找搭子內容"><textarea id="shout-content" rows={4} value={draft.text} maxLength={4096} disabled={locked} aria-describedby="shout-publish-help shout-count" onChange={event=>{record.change({...draft,text:event.target.value});setMessage('');}}/></Field>

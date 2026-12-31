@@ -73,3 +73,39 @@
 }
 .beta-app .discovery-anime-match{min-width:0;overflow-wrap:anywhere}
 .beta-app .discovery-anime-match a{min-width:0;max-width:100%;white-space:normal}
+.beta-app .peer-topics{display:grid;gap:3px}
+.beta-app .peer-topics span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.beta-app .peer-topics svg{width:14px;height:14px;vertical-align:-2px;margin-right:5px}
+.beta-app .peer-event .beta-select,.beta-app .duet-box .beta-select{width:100%;min-width:0}
+
+.beta-app .discovery-tools[data-extra]{display:flex;flex-wrap:wrap}
+.beta-app .discovery-tools[data-extra]>.discovery-search{flex:1 1 250px}
+.beta-app .discovery-tools[data-extra]>.beta-select{flex:1 1 112px;min-width:0;max-width:100%}
+.beta-app .peer-event{display:flex;gap:10px;align-items:center}
+.beta-app .peer-event .beta-select{min-width:0;flex:1}
+.beta-app .peer-event .beta-select>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.beta-app .peer-event-link{flex:none;display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--active)}
+.beta-app .beta-discovery>.segments{display:flex;min-width:0;max-width:100%}
+.beta-app .beta-discovery>.segments button{min-height:44px;min-width:0}
+.beta-app .beta-discovery .discovery-row .discovery-copy{max-width:100%}
+.beta-app .peer-discovery,.beta-app .beta-discovery:has(>.peer-discovery){gap:10px}
+.beta-app .peer-discovery .discovery-toolbar,.beta-app .discovery-toolbar:has(.catalog-count){gap:4px}
+.beta-app .peer-discovery .discovery-toolbar>.circle,.beta-app .discovery-toolbar:has(.catalog-count)>.circle{margin-right:0}
+.beta-app .peer-discovery .discovery-toolbar>.beta-select:first-child,.beta-app .catalog-count{margin-right:auto}
+.beta-app .catalog-count{font-size:var(--beta-font-px-14);color:var(--muted);font-variant-numeric:tabular-nums}
+.beta-app .beta-discovery .discovery-toolbar .beta-select.compact{width:44px;padding:0;justify-content:center;background:none;border:0;border-radius:50%}
+.beta-app .discovery-toolbar .beta-select.compact>:not(:first-child){display:none}
+.beta-app .discovery-toolbar .beta-select.compact:focus-visible,.beta-app .discovery-toolbar .beta-select.compact:hover{background:var(--soft)}
+.beta-app .peer-links{display:grid}
+.beta-app .peer-links a{display:flex;align-items:center;gap:12px;min-height:56px}
+.beta-app .peer-links a+a{border-top:1px solid var(--edge)}
+.beta-app .peer-links a>:last-child{margin-left:auto;color:var(--muted)}
+.beta-app .peer-discovery .duet-upcoming{margin:0 0 4px;padding:2px 7px;background:var(--green);border-radius:20px;font-size:var(--beta-font-px-12)}
+.beta-app .peer-topics svg{color:var(--active)}
+.beta-app .peer-anime-name{justify-content:flex-start;gap:10px}
+.beta-app .peer-anime-name small{margin-left:auto}
+.beta-app .discovery-toolbar .discovery-filters[open]{order:5}
+@media(--app-beta-compact){
+ .beta-app .beta-discovery .discovery-toolbar .beta-select:not(.compact){padding-inline:8px;font-size:var(--beta-font-px-13)}
+ .beta-app .catalog-count{font-size:var(--beta-font-px-13)}
+}

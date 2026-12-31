@@ -6,6 +6,26 @@ export const betaLogin = '/beta/login';
 export const betaRegister = '/beta/register';
 export const betaAuthConfirm = '/beta/auth/confirm';
 export const isBetaPath = (path: string) => path === '/beta' || path.startsWith('/beta/');
+export const isJoinPage = ({pathname, search, hash}: Pick<Location, 'pathname'|'search'|'hash'>) =>
+  /^(?:\/g\/g_[a-f0-9]{32})?\/beta\/activities\/(?!new$|drafts$|participation$)[a-zA-Z0-9_-]{1,80}$/.test(pathname) && search === '?view=join' && !hash;
+export function activityTask(location:Pick<Location,'pathname'|'search'|'hash'>) {
+  if(isJoinPage(location))return '報名';
+  const path=location.pathname.replace(/^\/g\/g_[a-f0-9]{32}\//,'/');
+  const q=new URLSearchParams(location.search);
+  if(path==='/beta/inbox'&&q.has('event')&&q.get('tab')==='todo')return '查看待辦';
+  if(path==='/beta/activities/new'&&q.has('copyFrom'))return '再辦一次';
+  if(!/^\/beta\/activities\/[a-zA-Z0-9_-]{1,80}(?:\/(?:edit|claims|invitations))?$/.test(path))return '';
+  if(path.endsWith('/edit'))return '編輯活動';
+  if(path.endsWith('/claims'))return '認領代報';
+  if(path.endsWith('/invitations'))return '管理邀請';
+  const preset=q.get('preset');
+  if(q.get('view')==='finance'&&preset==='report')return '申報付款';
+  if(q.get('view')!=='roster')return '';
+  if(q.get('mode')==='conditions')return '確認安排';
+  if(q.get('mode')==='attendance')return preset==='onsite'?'現場補錄':'核對出席';
+  if(q.get('mode')==='signup')return preset==='party'?'新增同行':preset==='tentative'?'登記待確認':'';
+  return preset==='withdraw'?'退出報名':'';
+}
 export const betaLoginLink = (returnTo: string) => betaLogin + '?returnTo=' + encodeURIComponent(returnTo);
 export const betaRegisterLink = (returnTo: string) => betaRegister + '?returnTo=' + encodeURIComponent(returnTo);
 

@@ -108,11 +108,11 @@ test('Beta arrangement replies retain their captured group and original request 
  });
  const target=(group:string)=>'/g/'+group+'/beta/activities/listen?view=roster&mode=conditions&person=person';
  await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));
- await expect(page.getByLabel('報名者',{exact:true})).toHaveText('1. A 同行');await expect(page.getByRole('link',{name:'舊版安排確認',exact:true})).toHaveAttribute('href','/g/'+a+'/activities/listen/conditions?person=person');
- await page.getByLabel('決定',{exact:true}).click();await page.getByRole('option',{name:'暫不同意新安排',exact:true}).click();await page.getByLabel('原因（暫不同意時必填）',{exact:true}).fill('A 原回覆');await page.getByRole('checkbox',{name:/已核對第 2 版安排/}).check();await page.getByRole('button',{name:'提交安排確認',exact:true}).click();await expect(page.getByRole('button',{name:'重試安排回覆',exact:true})).toBeVisible();
+ await expect(page.getByRole('listitem').filter({hasText:'A 同行'})).toHaveText('A 同行 · 待確認 · 已接受版本 1');await expect(page.getByRole('link',{name:'舊版',exact:true})).toHaveAttribute('href','/g/'+a+'/activities/listen/conditions?person=person');
+ await page.getByRole('button',{name:'暫不同意新安排',exact:true}).click();await page.getByLabel('原因（暫不同意時必填）',{exact:true}).fill('A 原回覆');await page.getByRole('button',{name:'送出暫不同意回覆',exact:true}).click();await expect(page.getByRole('button',{name:'重試安排回覆',exact:true})).toBeVisible();
  await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(b));const leave=page.getByRole('dialog',{name:'等待伺服器回覆',exact:true});await expect(leave).toBeVisible();await leave.getByRole('button',{name:'保留操作並離開',exact:true}).click();
- await expect(page.getByLabel('報名者',{exact:true})).toHaveText('1. B 同行');await expect(page.getByLabel('原因（暫不同意時必填）',{exact:true})).toHaveValue('');await expect(page.getByRole('button',{name:'重試安排回覆',exact:true})).toHaveCount(0);
- await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));const returnDraft=page.getByRole('dialog',{name:'尚未提交的修改',exact:true});await expect(returnDraft).toBeVisible();await returnDraft.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await page.getByRole('button',{name:'重試安排回覆',exact:true}).click();await expect(page.getByText('安排確認已保存。',{exact:true})).toBeVisible();
+ await expect(page.getByRole('listitem').filter({hasText:'B 同行'})).toHaveText('B 同行 · 待確認 · 已接受版本 1');await expect(page.getByLabel('原因（暫不同意時必填）',{exact:true})).toHaveValue('');await expect(page.getByRole('button',{name:'重試安排回覆',exact:true})).toHaveCount(0);
+ await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));await page.getByRole('button',{name:'重試安排回覆',exact:true}).click();await expect(page.getByText('安排確認已保存。',{exact:true})).toBeVisible();
  const retries=calls.filter(call=>call.method==='POST');expect(retries).toHaveLength(2);expect(retries[1]).toEqual(retries[0]);expect(states.get(a)!.revision).toBe(2);expect(states.get(b)!.revision).toBe(1);
  expect(calls.every(call=>call.path.startsWith('/api/v2/groups/')&&call.groupScope===(call.path.includes(b)?'c':'b').repeat(64)&&call.accountScope===scope)).toBe(true);expect(errors).toEqual([]);
 });
@@ -208,14 +208,14 @@ test('Beta finish-and-settle retains each captured group and ignores a late sett
  });
  const target=(group:string)=>'/g/'+group+'/beta/activities/listen';
  await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));
- await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束活動',exact:true}).click();await page.getByRole('checkbox',{name:'結束後前往結算',exact:true}).check();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
+ await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束活動',exact:true}).click();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
  await expect(page.getByRole('dialog').getByRole('button',{name:'重試結束並前往結算',exact:true})).toBeVisible();await page.getByRole('button',{name:'返回活動',exact:true}).click();
  await page.getByRole('region',{name:'活動管理',exact:true}).getByRole('button',{name:'重試結束並前往結算',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'重試結束並前往結算',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'活動已結束',exact:true})).toBeVisible();await expect.poll(()=>calls.some(row=>row.path==='/api/v2/groups/'+a+'/activities/listen/settlement')).toBe(true);
  await page.getByRole('button',{name:'返回活動',exact:true}).click();await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(b));
  await expect(page.locator('.info h1')).toHaveText('B 活動');release();delayA=false;
  await expect(page.getByRole('button',{name:'重試結束並前往結算',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'繼續前往結算',exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束活動',exact:true}).click();await page.getByRole('checkbox',{name:'結束後前往結算',exact:true}).check();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
+ await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束活動',exact:true}).click();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'活動已結束',exact:true})).toContainText('由發起者或指定結算人');await page.getByRole('link',{name:'查看活動結算',exact:true}).click();
  await expect(page.getByRole('region',{name:'結算',exact:true})).toBeVisible();expect(await page.evaluate(()=>(window as any).groupLifetime.router.state.location.pathname)).toBe(target(b));await expect(page.getByRole('dialog')).toHaveCount(0);
  await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));await page.getByRole('button',{name:'繼續前往結算',exact:true}).click();
@@ -239,7 +239,7 @@ test('Beta finance and settlement reads keep the captured group and its recovery
  for(const [group,authority] of [[a,'b'],[b,'c']] as const)for(const view of ['finance','settlement']){
   await page.evaluate(({group,view})=>(window as any).groupLifetime.router.navigate('/g/'+group+'/beta/activities/listen?view='+view),{group,view});
   await expect(page.getByRole('region',{name:view==='finance'?'收付款':'結算',exact:true})).toBeVisible();
-  await expect(page.getByRole('link',{name:view==='finance'?'舊版帳本':'舊版結算',exact:true})).toHaveAttribute('href','/g/'+group+'/activities/listen/'+view);
+  await expect(page.getByRole('banner').getByRole('link',{name:'舊版',exact:true})).toHaveAttribute('href','/g/'+group+'/activities/listen/'+view);
   if(view==='finance')await expect(page.getByRole('region',{name:'已確認帳本',exact:true})).toBeVisible();else await expect(page.getByText('尚未發布逐人結算',{exact:true})).toBeVisible();
   const relevant=calls.filter(row=>row.path.startsWith('/api/v2/groups/'+group+'/'));
   expect(relevant.some(row=>row.path.endsWith('/'+view))).toBe(true);expect(relevant.every(row=>row.authority===authority.repeat(64)&&row.account===scope)).toBe(true);
@@ -257,23 +257,33 @@ test('Beta history and roster workspaces keep the captured group and original op
   if(path.endsWith('/roster'))return route.fulfill({json:{eventId:'listen',revision:1,participants:[]}});
   if(path.endsWith('/registration'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,nickname:label+' member',conditionsVersion:1,arrangement,signupBlocker:'',selfRegistered:false,people:[]}});
   if(path.endsWith('/attendance'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,conditionsVersion:1,arrangement,phase:'ended',serverTime:'2026-12-24T00:00:00Z',canObserve:false,canAdd:false,observationBlocker:'沒有出席管理權限',onsiteBlocker:'沒有現場補錄權限',reasonRequired:true,nickname:label+' member',selfRegistered:false,capacity:10,confirmed:0,waiting:0,people:[]}});
+  if(path.endsWith('/claims'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,people:[],claims:[]}});
+  if(path.endsWith('/invitations'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,blocker:'',canIssue:true,people:[{id:'p',name:label+' 同行',token:'x'.repeat(32),note:''}]}});
   if(path.endsWith('/history'))return route.fulfill({json:{id:'listen',title:event.title,entries:[{id:'1',version:1,actorName:label+' member',action:'event_updated',before:{location:'原地點'},after:{location:event.location},reason:'原群核對',createdAt:'2026-12-24T00:00:00Z'}],nextBefore:null}});
   return route.fulfill({json:event});
  });
  for(const [group,authority] of [[a,'b'],[b,'c']] as const){
   for(const [query,controller] of [['view=history','history'],['view=roster','registration'],['view=roster&mode=signup','signup'],['view=roster&mode=attendance','attendance']] as const){
    await page.evaluate(({group,query})=>(window as any).groupLifetime.router.navigate('/g/'+group+'/beta/activities/listen?'+query),{group,query});
-   await expect(page.getByRole('region',{name:controller==='history'?'活動歷史':'名冊管理',exact:true})).toBeVisible();
-   if(controller!=='history')await page.getByRole('button',{name:'其他名冊操作',exact:true}).click();
-   await expect(page.getByRole('link',{name:controller==='history'?'舊版歷史':'舊版名冊操作',exact:true})).toHaveAttribute('href','/g/'+group+'/activities/listen/'+controller);
-   if(controller!=='history')await page.keyboard.press('Escape');
+   if(controller==='signup')await expect(page.getByRole('dialog',{name:'新增報名'})).toBeVisible();
+   else await expect(page.getByRole('region',{name:controller==='history'?'活動歷史':controller==='attendance'?'核對出席':'報名列表',exact:true})).toBeVisible();
+   await expect(page.locator('a[title="切換至舊版"]')).toHaveAttribute('href','/g/'+group+'/activities/listen/'+controller);
    if(controller==='history')await expect(page.locator('.history-entry')).toHaveCount(1);
-   else if(controller==='registration')await expect(page.getByText('目前沒有可由此帳號管理的有效報名。',{exact:true})).toBeVisible();
+   else if(controller==='registration')await expect(page.getByRole('dialog')).toHaveCount(0);
    else if(controller==='signup')await expect(page.locator('.signup-form')).toBeVisible();
    else await expect(page.getByText('沒有出席管理權限',{exact:true})).toBeVisible();
   }
+  for(const [path,name] of [['claims','代報認領'],['invitations','補報名邀請']] as const){
+   const base='/g/'+group+'/beta/activities/listen';
+   await page.evaluate(to=>(window as any).groupLifetime.router.navigate(to),base+'/'+path);
+   const sheet=page.getByRole('dialog',{name,exact:true});
+   await expect(sheet.locator('.invite-event')).toHaveText((group===a?'A':'B')+' 活動');
+   if(path==='invitations')await expect(sheet.getByRole('link',{name:/受邀者連結/})).toHaveAttribute('href',base+'/invitations/'+'x'.repeat(32));
+   await sheet.getByRole('button',{name:'關閉',exact:true}).click();
+   await expect(page.getByRole('region',{name:'報名列表'})).toBeVisible();
+  }
   const relevant=calls.filter(row=>row.path.startsWith('/api/v2/groups/'+group+'/'));
-  expect(['history','registration','attendance'].every(kind=>relevant.some(row=>row.path.endsWith('/'+kind)))).toBe(true);
+  expect(['history','registration','attendance','claims','invitations'].every(kind=>relevant.some(row=>row.path.endsWith('/'+kind)))).toBe(true);
   expect(relevant.every(row=>row.authority===authority.repeat(64)&&row.account===scope)).toBe(true);
  }
  expect(calls.every(row=>row.path.startsWith('/api/v2/groups/'))).toBe(true);expect(errors).toEqual([]);

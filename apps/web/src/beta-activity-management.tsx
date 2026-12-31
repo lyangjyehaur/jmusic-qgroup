@@ -1,12 +1,16 @@
-import { Archive, ArchiveRestore, Ban, CircleCheck, Flag, Pause, Pencil, Play, Trash2, UsersRound } from 'lucide-react';
-import { useRef, useState, type RefObject } from 'react';
-import { Link } from './router';
+import { betaQuickFields, type BetaQuickField } from './beta-quick-arrangement';
+import { DoorOpen, Archive, ArchiveRestore, Ban, CircleCheck, Flag, Pause, Pencil, Play, Trash2, UsersRound } from 'lucide-react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Link, useLocation, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ActivityView } from '@qgroup/contracts';
 import type { Member } from './member-access';
 import { BetaActions } from './beta-compatible-workspace';
 import { BetaButton } from './beta-ui';
-import { betaActivities } from './beta-navigation';
+import { betaActivities, betaChildState } from './beta-navigation';
+import { useRoomOverview } from './beta-my-arrangements';
+import { participationStage } from './beta-participation';
+import { activityViewQuery } from './beta-activity-navigation';
 import { lazyPage } from './lazy-page';
 import { openPageDraft } from './group-legacy-drafts';
 import { pageDraftKey } from './page-binding';
@@ -21,8 +25,9 @@ import { betaLifecycleAction, betaLifecycleMenuActions, betaLifecycleDraftMatche
 const icons={pause:Pause,resume:Play,formation:UsersRound,start:CircleCheck,finish:Flag,archive:Archive,unarchive:ArchiveRestore,cancel:Ban,remove:Trash2};
 const ChangeLifecycle=lazyPage(()=>import('./activity-lifecycle').then(module=>({default:module.BetaChangeActivityLifecycle})),{workspaceStyles:false});
 
-export function BetaActivityManagement({event,viewer,heading}:{event:ActivityView;viewer:Member;heading:RefObject<HTMLHeadingElement|null>}){
-  const client=useQueryClient(),[operation,setOperation]=useState<{action:BetaLifecycleAction;finishThenSettle?:boolean}|null>(null),trigger=useRef<HTMLElement>(null),base=betaActivities+'/'+encodeURIComponent(event.id);
+export function BetaActivityManagement({event,viewer,heading,onQuickEdit}:{onQuickEdit:(field:BetaQuickField)=>void;event:ActivityView;viewer:Member;heading:RefObject<HTMLHeadingElement|null>}){
+  const onExtend=()=>onQuickEdit('extend');
+  const client=useQueryClient(),[operation,setOperation]=useState<{action:BetaLifecycleAction;finishThenSettle?:boolean;settleFirst?:boolean}|null>(null),trigger=useRef<HTMLElement>(null),base=betaActivities+'/'+encodeURIComponent(event.id);
   const canEdit=event.capabilities?.canEditArrangements,page=useGroupPage()??undefined;
   const arrangement=useQuery({queryKey:['private',viewer.scope,'beta-activity-arrangement-local',event.id],enabled:!canEdit,staleTime:0,refetchOnMount:'always',queryFn:async()=>{
     const parse=(raw:string)=>ActivityEditorDraft.parse(JSON.parse(raw));
@@ -50,28 +55,83 @@ export function BetaActivityManagement({event,viewer,heading}:{event:ActivityVie
   const actions=event.capabilities?betaLifecycleMenuActions(event.capabilities.lifecycle).filter(item=>
     (item.action!=='cancel'||canCancel&&recoveryAction!=='cancel')&&!(item.action===recoveryAction&&(pending?.pending||pending?.continueToSettlement))):[];
   const resumingChoice=recoverSettlement&&!pending?.pending&&!pending?.continueToSettlement&&actions.some(item=>item.action==='finish');
-  function actionButton(item:typeof actions[number]){
+  const stage=participationStage(event);
+  const live=stage==='live'||stage==='elapsed';
+  const attendance=event.capabilities?.attendance;
+  const rollCall=live&&!!attendance?.canObserve;
+  const onsite=stage==='live'||stage==='today';
+  const rooms=useRoomOverview(viewer,event.id,onsite);
+  const editRooms=onsite&&rooms.isSuccess&&rooms.data.can_manage;
+  const extend=stage==='elapsed'&&canEdit;
+  const finish=live?actions.find(item=>item.action==='finish'):undefined;
+  const menu=actions.filter(item=>item!==finish);
+  function actionButton(item:typeof actions[number],inline=false){
     const action=betaLifecycleAction(item.action);
     if(!action)return null;
     const Icon=icons[action];
-    return <BetaButton key={action} variant="quiet" onClick={()=>{
-      trigger.current=document.getElementById('beta-management-trigger');
+    return <BetaButton key={action} variant="quiet" onClick={e=>{
+      trigger.current=inline?e.currentTarget:document.getElementById('beta-management-trigger');
       setOperation({action,finishThenSettle:action==='finish'&&resumingChoice});
-    }}><Icon className="icon" aria-hidden/>{action==='finish'?'結束活動':labels[action]}</BetaButton>;
+    }}>{!inline&&<Icon className="icon" aria-hidden/>}{action==='finish'?'結束活動':labels[action]}</BetaButton>;
   }
+  const [params,setParams]=useSearchParams(),location=useLocation();
+  const attendanceQuery=activityViewQuery(params,'roster');
+  attendanceQuery.set('mode','attendance');
+  const roomQuery=activityViewQuery(params,'rooms');
+  roomQuery.set('edit','1');
+  const preset=params.get('preset');
+  // Consume the deep link once. Opening the existing review never submits it.
+  useEffect(()=>{
+    if((preset!=='finish'&&preset!=='formation')||local.isFetching||!local.isFetchedAfterMount)return;
+    const next=new URLSearchParams(params);
+    next.delete('preset');
+    setParams(next,{replace:true,state:location.state,preventScrollReset:true});
+    if(!local.isSuccess||operation)return;
+    trigger.current=document.getElementById('beta-management-trigger')??heading.current;
+    setOperation({action:preset,finishThenSettle:preset==='finish'&&recoverSettlement});
+  },[preset,local.isFetching,local.isFetchedAfterMount,local.isSuccess]);
   const remove=event.capabilities?.lifecycle.actions.find(item=>item.action==='remove'&&!item.blockedReason);
   const complete=()=>{
+    // The triggering action may disappear when the phase changes. Give the
+    // dialog and the refreshed detail the same focus destination.
+    trigger.current=heading.current;
+    void client.invalidateQueries({queryKey:['private',viewer.scope,'inbox-todos']});
     setOperation(null);void client.invalidateQueries({queryKey:localKey});
     requestAnimationFrame(()=>requestAnimationFrame(()=>heading.current?.focus({preventScroll:true})));
   };
   const close=()=>{setOperation(null);void client.invalidateQueries({queryKey:localKey});};
+  const hasMenu=!!(canEdit||menu.length||remove||editRooms||finish);
+  const secondaryRollCall=stage==='elapsed'&&hasMenu;
+  const attendanceLink=rollCall&&<Link className="quiet beta-roll-call" to={base+'?'+attendanceQuery} state={betaChildState(location.state)}>
+    <UsersRound className="icon" aria-hidden/>點名
+  </Link>;
+  const adjust=editRooms&&<Link className="quiet" to={base+'?'+roomQuery} state={betaChildState(location.state)}>
+    <DoorOpen className="icon" aria-hidden/>調整分房
+  </Link>;
+  const settle=stage==='elapsed'&&finish&&event.capabilities?.canManageSettlement;
+  const endAndSettle=settle&&<BetaButton variant="quiet" className="beta-roll-call" onClick={e=>{
+    trigger.current=e.currentTarget;
+    setOperation({action:'finish',settleFirst:true,finishThenSettle:resumingChoice});
+  }}>結束並結算</BetaButton>;
+  const highlight=endAndSettle||(!secondaryRollCall&&attendanceLink)||adjust;
   return <>
-    {(canEdit||actions.length>0||remove||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
-      {(canEdit||actions.length>0||remove)&&<BetaActions id="beta-management-trigger" label="更多活動操作">
+    {(rollCall||hasMenu||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
+      {highlight}
+      {!highlight&&finish&&actionButton(finish,true)}
+      {hasMenu&&<BetaActions id="beta-management-trigger" caption="管理" label="更多活動操作">
+        {highlight!==attendanceLink&&attendanceLink}
+        {highlight!==adjust&&adjust}
+        {highlight&&finish&&actionButton(finish)}
+        {extend&&<BetaButton variant="quiet" onClick={onExtend}>延長活動</BetaButton>}
+        {!onsite&&canEdit&&<div className="beta-edit-grid">
+          {(['title','time','location','description'] as const).map(field=><BetaButton key={field} variant="quiet"
+            onClick={()=>onQuickEdit(field)}>{betaQuickFields[field].title}</BetaButton>)}
+        </div>}
+        {stage==='live'&&canEdit&&<BetaButton variant="quiet" onClick={onExtend}>延長活動</BetaButton>}
         {canEdit&&<Link className="quiet" data-return-focus="beta-management-trigger" to={base+'/edit'} state={{betaFrom:base}}><Pencil className="icon" aria-hidden/>編輯活動</Link>}
-        {actions.filter(item=>item.action!=='cancel').map(actionButton)}
+        {menu.filter(item=>item.action!=='cancel').map(item=>actionButton(item))}
         {(remove||actions.some(item=>item.action==='cancel'))&&<div className="beta-management-danger">
-          {actions.filter(item=>item.action==='cancel').map(actionButton)}
+          {menu.filter(item=>item.action==='cancel').map(item=>actionButton(item))}
           {remove&&<Link className="quiet" to={'/activities/'+encodeURIComponent(event.id)+'/lifecycle?preset=remove'}><Trash2 className="icon" aria-hidden/>移除活動（舊版）</Link>}
         </div>}
       </BetaActions>}
@@ -81,6 +141,6 @@ export function BetaActivityManagement({event,viewer,heading}:{event:ActivityVie
       {local.error&&<Failure error={local.error} retry={()=>void local.refetch()}/>}
       {arrangement.error&&<Failure error={arrangement.error} retry={()=>void arrangement.refetch()}/>}
     </div>}
-    {operation&&<ChangeLifecycle key={operation.action+':'+!!operation.finishThenSettle} {...operation} id={event.id} viewer={viewer} returnFocus={trigger} onClose={close} onComplete={complete}/>}
+    {operation&&<ChangeLifecycle key={operation.action+':'+!!operation.finishThenSettle} {...operation} id={event.id} viewer={viewer} returnFocus={trigger} onClose={close} onExtend={canEdit?()=>{close();onExtend();}:undefined} onComplete={complete}/>}
   </>;
 }

@@ -2,18 +2,18 @@
 
 群聚看板是日音社群用來約唱、聚餐和安排線下活動的報名工具。群友可以看時間、找同伴、報名或候補。發起人可以從徵詢時間一路處理到出席、分攤和收款。網站也提供音樂、番劇和同好功能，並透過 QQ 群機器人傳遞活動消息。
 
-[開啟看板](https://kanban.danndann.cn/) · [體驗 Beta](https://kanban.danndann.cn/beta/activities) · [操作說明](https://kanban.danndann.cn/guide) · [本機啟動](#本機啟動) · [接手 Beta](docs/beta-handoff.md) · [服務與維運](docs/service-map.md)
+[開啟看板](https://kanban.danndann.cn/) · [Beta 活動列表](https://kanban.danndann.cn/beta/activities) · [操作說明](https://kanban.danndann.cn/guide) · [本機啟動](#本機啟動) · [接手 Beta](docs/beta-handoff.md) · [服務與維運](docs/service-map.md)
 
 ## 使用看板
 
-**正式站和 Beta 共用帳號與活動資料。** 在首頁點「體驗新版」進入 Beta，點頂部「舊版」切回。兩邊的發布、報名和退出都會影響真實活動。想試操作請用下方的本機預覽。
+**網站預設進入 Beta。** 可從頂部或個人選單切回舊版，舊版首頁的「體驗新版」可切回 Beta。瀏覽器會記住明確的選擇。兩個版本共用帳號與活動資料。兩邊的發布、報名和退出都會影響真實活動。想試操作請用下方的本機預覽。
 
 | 想做的事 | 從這裡開始 |
 | --- | --- |
 | 找一場活動 | 在[活動列表](https://kanban.danndann.cn/beta/activities)按日期瀏覽，從卡片看類型、時間、發起人、地點和參加情況。 |
 | 報名或修改備註 | 開啟活動詳情，確認場次和限制，視需要填寫備註。提交後看自己的報名或候補狀態，回到同一頁可修改備註。 |
 | 約大家出來 | [發起活動](https://kanban.danndann.cn/beta/activities/new)，填寫安排和名額。若是凌晨場，選時間時一併核對實際日期。 |
-| 管理已發起的活動 | 回到原版的[我的活動](https://kanban.danndann.cn/me/activities)，依權限處理安排變更、名冊和結算。 |
+| 管理已發起的活動 | 從活動詳情管理安排、參加人員和結算，也可從[我的活動](https://kanban.danndann.cn/me/activities)進入。 |
 
 首次使用依提示完成 QQ 授權及站內確認。若登入後仍看不到活動，先看頁面提示的群組資格或成分要求。帳號找回、同行、退出期限及費用規則見[使用手冊](docs/user-guide.md)，資格判定見[群組准入](docs/group-admission.md)。
 
@@ -31,7 +31,7 @@ npm run build:frontend
 node_modules/.bin/tsx apps/api/testsupport/preview.ts
 ```
 
-打開 [原版首頁](http://127.0.0.1:5082/) 或 [Beta 活動列表](http://127.0.0.1:5082/beta/activities)。預設預覽使用記憶體 SQLite 和模擬 QQ 授權，不需正式金鑰。用 [健康檢查](http://127.0.0.1:5082/api/v2/health) 確認 `ok` 為 `true`。按 Ctrl+C 結束後，伺服器資料會重設，瀏覽器內的草稿可能保留。
+打開 [預覽首頁](http://127.0.0.1:5082/) 或 [Beta 活動列表](http://127.0.0.1:5082/beta/activities)。預設預覽使用記憶體 SQLite 和模擬 QQ 授權，不需正式金鑰。用 [健康檢查](http://127.0.0.1:5082/api/v2/health) 確認 `ok` 為 `true`。按 Ctrl+C 結束後，伺服器資料會重設，瀏覽器內的草稿可能保留。
 
 這個流程讀取建置好的前端。改完畫面要重新建置並重啟預覽。需要名冊、投票、音樂或圖片測試情境時，見[本機測試指南](docs/unified-rebuild/local-testing.md)。
 

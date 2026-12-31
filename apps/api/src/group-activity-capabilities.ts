@@ -1,3 +1,4 @@
+import { activitySections } from './activity-card-summary';
 import {groupActivityNameSQL,readGroupActivityName} from './group-activity-names';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
 import { ActivityCapabilities } from '@qgroup/contracts';
@@ -21,7 +22,7 @@ export function groupActivityDelegationSummary(db:DB,context:GroupContext,id:str
 export function groupActivityCapabilities(db:DB,context:GroupContext,id:string,time:Date) {
   return withGroupTransaction(db,context,()=>{
     const event=requireGroupActivityAccess(db,context,id),roles=groupActivityDelegationSummary(db,context,id);
-    const hasSettlement=!!db.prepare('SELECT 1 FROM settlement_history WHERE group_id=? AND event_id=? AND version=?').get(context.groupId,id,groupSettlementVersion(db,context,id));
+    const version=groupSettlementVersion(db,context,id),hasSettlement=!!db.prepare('SELECT 1 FROM settlement_history WHERE group_id=? AND event_id=? AND version=?').get(context.groupId,id,version);
     return ActivityCapabilities.parse({ownerName:roles.ownerName,settlerName:roles.roles.find(role=>role.permissions.includes('settlement'))?.name??null,
       collaborators:roles.roles.map(role=>role.name),isOwner:roles.isOwner,myScopes:roles.myScopes,
       canEditArrangements:event.lifecycle!=='draft'&&groupActivityArrangements(db,context,id).canEdit,
@@ -38,6 +39,6 @@ export function groupMemberActivityDetails(db:DB,context:GroupContext,id:string,
         ON ep.user_id=ei.user_id AND ep.provider=ei.provider AND ep.client_id=ei.client_id
       WHERE ei.user_id=? AND ei.provider='qq' AND ei.client_id=?`)
       .get(event.owner_id,qqClientId) as {avatar_url:string|null}|undefined : undefined;
-    return {capabilities,ownerAvatarUrl:safeAvatar(profile?.avatar_url??'')};
+    return {capabilities,sections:activitySections(db,id,groupSettlementVersion(db,context,id),context.groupId),ownerAvatarUrl:safeAvatar(profile?.avatar_url??'')};
   });
 }

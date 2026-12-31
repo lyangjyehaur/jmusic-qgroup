@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from './router';
+import { betaPersonalReturn } from './beta-personal-navigation';
+import { Link,useLocation,useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Radio, RefreshCw, Settings2 } from 'lucide-react';
 import type { z } from 'zod';
 import type { LiveRoom, Viewer } from '@qgroup/contracts';
 import { BetaBack, BetaShell } from './beta-shell';
-import { BetaButton } from './beta-ui';
+import { BetaButton,BetaInput } from './beta-ui';
 import { betaActivities, betaLoginLink } from './beta-navigation';
 import { adminSessionQuery } from './admin-access';
 import { scopedHttp } from './http';
@@ -65,6 +66,9 @@ function LiveList({viewer}:{viewer:Viewer}) {
   const list=useQuery({queryKey:['private',viewer.scope,'live'],queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/live',{signal}),refetchInterval:15000,staleTime:0});
   const access=useQuery(adminSessionQuery(viewer));
   const rooms=list.data?.items??[];
+  const [params,setParams]=useSearchParams(),location=useLocation();
+  const search=params.get('q')??'',term=search.trim().normalize('NFKC').toLowerCase();
+  const visible=rooms.filter(r=>[r.name,r.title,r.roomId].join(' ').normalize('NFKC').toLowerCase().includes(term));
   return <>
     <div className="row live-heading">
       <h1>直播</h1>
@@ -75,10 +79,17 @@ function LiveList({viewer}:{viewer:Viewer}) {
     </div>
     {list.isPending?<LoadingNotice>正在讀取直播…</LoadingNotice>:list.error?<Failure error={list.error} retry={()=>void list.refetch()}/>:<>
       {list.data.unavailable>0&&<p className="live-alert" role="status">{list.data.unavailable} 個直播間狀態暫時無法確認。</p>}
+      {(rooms.length>3||search)&&<div className="live-search">
+        <BetaInput type="search" value={search} placeholder="主播、標題或房間號" aria-label="搜尋直播" onChange={e=>{
+          const next=new URLSearchParams(params);if(e.target.value)next.set('q',e.target.value);else next.delete('q');
+          setParams(next,{replace:true,state:location.state,preventScrollReset:true});
+        }}/>
+        <small role="status">{visible.length} / {rooms.length}</small>
+      </div>}
       {!rooms.length?<div className="sheet live-empty"><Radio className="icon"/>
         <p>{list.data.unavailable?'目前沒有確認開播的直播間。':'目前沒有直播中的直播間。'}</p>
         <small>每 15 秒自動更新</small>
-      </div>:<div className="live-grid">{rooms.map(room=>
+      </div>:!visible.length?<p role="status">沒有符合的直播間。</p>:<div className="live-grid">{visible.map(room=>
         <a className="sheet live-card" key={room.roomId} href={liveRoomLink(room.roomId)} target="_blank" rel="noopener noreferrer">
           <div className="live-art"><LiveCover room={room} viewer={viewer}/><span className="live-badge">直播中</span></div>
           <div className="live-card-info">
@@ -91,9 +102,10 @@ function LiveList({viewer}:{viewer:Viewer}) {
   </>;
 }
 export default function BetaLive() {
-  const session=useSession();
+  const session=useSession(),location=useLocation();
+  const from=betaPersonalReturn(location.state?.betaFrom,betaActivities);
   return <BetaShell focusPage legacy="/activities"><div className="live-page">
-    <BetaBack to={betaActivities} label="Bilibili">活動列表</BetaBack>
+    <BetaBack to={from} label={null}>{from===betaActivities?'活動列表':'返回'}</BetaBack>
     {session.isPending?<LoadingNotice>正在確認帳號…</LoadingNotice>:session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:
       session.data.authenticated?<LiveList key={session.data.scope} viewer={session.data}/>:
       <><h1>直播</h1><Link className="btn" to={betaLoginLink('/beta/live')}>登入後查看直播</Link></>}

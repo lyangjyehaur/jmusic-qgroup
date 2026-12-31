@@ -18,7 +18,7 @@
 .beta-app .beta-live-link{position:relative;min-width:40px}
 .beta-app .beta-live-link[data-live]{color:var(--active)}
 .beta-app .beta-live-link b{font-variant-numeric:tabular-nums;font-size:var(--beta-font-px-12)}
-.beta-app .hosted-actions{display:flex;justify-content:flex-end;margin:var(--beta-space-px-negative-8) 0 var(--beta-space-px-12)}
+.beta-app .hosted-actions{display:flex;justify-content:space-between;flex-wrap:wrap;margin:var(--beta-space-px-negative-8) 0 var(--beta-space-px-12)}
 @media(--app-beta-mobile){
  .beta-app main:has(>.activity-heading){padding-top:var(--beta-space-px-10)}
  .beta-app .heading.activity-heading{gap:var(--beta-space-px-6);margin-bottom:var(--beta-space-px-18)}
@@ -75,7 +75,7 @@
 .beta-app .card .bottom{margin-top:var(--app-space-4);min-height:25px;flex-wrap:wrap;gap:var(--beta-gap-6) var(--beta-gap-11);color:var(--muted);font-size:var(--beta-font-13)}
 .beta-app .bottom .flex{gap:var(--app-space-2)}
 .beta-app .faces{padding-left:var(--app-optical-1)}
-.beta-app .faces .avatar{box-shadow:0 0 0 2px var(--surface);margin-left:calc(-1 * var(--beta-gap-6));transition:transform .28s var(--e)}
+.beta-app .faces .avatar{box-shadow:0 0 0 2px var(--surface);margin-left:calc(-1 * var(--beta-gap-6))}
 .beta-app .faces .avatar:first-child{margin-left:0}
 .beta-app .badge{gap:var(--beta-gap-5);font-size:var(--app-font-compact);color:var(--muted);font-weight:600;line-height:1.55;border-radius:7px}
 .beta-app .badge.live,.beta-app .badge.yes,.beta-app .badge.warn{background:var(--green);color:var(--active);padding:var(--app-optical-3) var(--app-space-2)}
@@ -95,10 +95,6 @@
 .beta-app .card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ink) 17%,transparent);background:var(--surface)}
 .beta-app .card:hover:after{opacity:1}
 .beta-app .card:hover .action svg{transform:translateX(3px)}
-/* Fan out toward the empty left padding without moving the participant count. */
-.beta-app .card:hover .faces .avatar:has(+.avatar){transform:translateX(-3px)}
-.beta-app .card:hover .faces .avatar:has(+.avatar+.avatar){transform:translateX(-6px)}
-.beta-app .card:hover .faces .avatar:has(+.avatar+.avatar+.avatar){transform:translateX(-9px)}
 }
 .beta-app .card:active{transform:scale(.985);background:var(--surface);transition-duration:.1s}
 .beta-app .beta-detail{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:var(--app-space-5);align-items:start}
@@ -190,7 +186,12 @@
 .beta-app .read-more[aria-expanded=true] .icon{transform:rotate(180deg)}
 }
 
-.beta-app .host{min-height:20px}
+.beta-app .card .host{min-height:max(20px,1.45em)}
+.beta-app .card .host>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.beta-app .card .host-slot{display:flex;align-items:center;gap:var(--beta-gap-7)}
+.beta-app .card .host-slot::before,.beta-app .card .host-slot::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--edge)}
+.beta-app .card .host-slot::after{width:76px;height:10px;border-radius:5px}
+.beta-app .card .faces .face-slot{--d:23px;background:var(--soft);color:var(--muted)}
 .beta-app .more-events{margin:0 auto}
 .beta-app .rsvp .quiet{width:100%;margin-top:var(--beta-gap-5)}
 .beta-app .rsvp label{display:block;margin-top:var(--app-space-3)}
@@ -309,7 +310,7 @@
 .beta-app .person-link:is(:hover,:focus-visible) .music-affordance{color:var(--ink);transform:translateX(3px)}
 .beta-app .roster-more{width:100%;background:var(--soft);margin-top:var(--app-space-2)}
 .beta-app .roster-more[aria-expanded=true] svg{transform:rotate(180deg)}
-.beta-app .music-person{gap:var(--app-space-3);font-size:var(--beta-font-18);overflow-wrap:anywhere;padding-block:var(--app-space-1) var(--app-space-2)}
+.beta-app .music-person{min-width:0;gap:var(--app-space-3);font-size:var(--beta-font-18);overflow-wrap:anywhere;padding-block:var(--app-space-1) var(--app-space-2)}
 .beta-app .music-scroll{max-height:max(100px,min(460px,calc(85dvh - 180px)));overflow-y:auto;overscroll-behavior:contain;min-width:0;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;padding-right:var(--app-space-1)}
 .beta-app .music-scroll section+section{margin-top:var(--app-space-5)}
 .beta-app .music-section-heading{position:sticky;top:0;z-index:var(--app-layer-content);background:var(--surface);display:flex;justify-content:space-between;align-items:center;gap:var(--app-space-3);padding-block:var(--app-space-1) var(--app-space-2);border-bottom:1px solid var(--edge)}
@@ -325,13 +326,8 @@
 .beta-app .music-picks li+li{border-top:1px solid var(--fade)}
 .beta-app .music-pick-name{min-width:0;line-height:1.45;unicode-bidi:plaintext}
 .beta-app .music-picks .music-degree{display:flex;flex-direction:column;align-items:center;gap:var(--app-space-1);width:72px;flex:none;font-weight:400;font-size:var(--beta-font-11);line-height:1.4;color:var(--muted)}
-.beta-app .music-degree-meter{display:flex;align-items:flex-end;gap:var(--app-optical-2);height:13px;color:var(--ink)}
+.beta-app .music-degree-meter{display:flex;align-items:center;height:15px;color:var(--muted)}
 .beta-app .music-degree[data-who=me] .music-degree-meter{color:var(--active)}
-.beta-app .music-degree-meter i{width:4px;height:4px;border-radius:1px;background:var(--edge)}
-.beta-app .music-degree-meter i:nth-child(2){height:7px}
-.beta-app .music-degree-meter i:nth-child(3){height:10px}
-.beta-app .music-degree-meter i:nth-child(4){height:13px}
-.beta-app .music-degree-meter i[data-filled]{background:currentColor}
 .beta-app .music-degree-pending{align-self:center;text-align:center;font-weight:400;color:var(--muter)}
 @media (--app-phone){
 .beta-app .music-comparison-heading{display:grid;grid-template-columns:minmax(0,1fr)}
@@ -346,8 +342,6 @@
 .beta-app .beta-quick-heading h2{margin:0}
 .beta-app .beta-quick-title{align-items:flex-start;margin-bottom:var(--beta-gap-21)}
 .beta-app .beta-quick-title h1{margin:0}
-.beta-app .beta-quick-trigger{flex:none;width:40px;height:40px;color:var(--muted)}
-.beta-app .beta-quick-trigger .icon{width:16px;height:16px}
 .beta-app .beta-quick-form fieldset{border:0;padding:0;margin:0;display:grid;gap:var(--app-space-3);min-width:0}
 .beta-app .beta-quick-form :is(label,.setting-field){display:grid;gap:var(--app-space-1);min-width:0}
 .beta-app .beta-quick-form :is(input,textarea){padding:var(--app-space-2) var(--app-space-3);min-height:44px;width:100%;font-size:var(--app-font-body)}
@@ -364,9 +358,10 @@
 .beta-app .beta-management-danger{display:grid;border-top:1px solid var(--line);margin-top:var(--beta-space-px-4);padding-top:var(--beta-space-px-4)}
 .beta-app .beta-management-danger .quiet{color:var(--app-error)}
 .beta-app .beta-state-dialog .beta-state-activity{overflow-wrap:anywhere;font-size:var(--beta-font-px-16)}
-.beta-app .beta-finish-next{background:var(--soft);padding:var(--beta-space-px-12);border-radius:12px}
-.beta-app .beta-finish-next .beta-consent{margin:0;min-height:32px;font-weight:600}
-.beta-app .beta-finish-next p{padding-inline-start:var(--beta-space-px-32);margin-top:var(--beta-space-px-4)}
+.beta-app .beta-quick-copy>b{word-break:keep-all;text-wrap:balance}
+.beta-app .beta-finish-options{display:grid;width:100%;gap:8px}
+.beta-app .beta-management .beta-roll-call{display:inline-flex;align-items:center;gap:6px;color:var(--ink);background:var(--soft);padding-inline:12px;border-radius:20px;min-height:40px}
+.beta-app .beta-management .icon{width:16px;height:16px}
 .beta-app .beta-state-dialog .beta-cancel-reason{margin-top:var(--beta-space-px-4)}
 .beta-app .beta-state-dialog .beta-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end}
 .beta-app .beta-state-dialog .beta-dialog-actions .btn{flex:1 0 auto}
@@ -401,3 +396,61 @@
 .beta-app .repeat-sources .row small{display:block;color:var(--muted);margin-top:var(--beta-space-px-4)}
 .beta-app .repeat-sources .row:hover strong{color:var(--active)}
 .beta-app .repeat-sources .icon{flex:none;color:var(--muted)}
+.beta-app .beta-roster .participant-conditions+.participant-conditions{margin-left:8px}
+
+/* The bot join entry is a single task, including on wide screens. */
+.beta-app .beta-join{max-width:480px;margin:auto;overflow-wrap:anywhere}
+.beta-app .beta-join .join-top{min-height:26px;color:var(--muted);font-size:var(--app-font-meta);gap:8px;flex-wrap:wrap}
+.beta-app .beta-join .badge{margin:0}
+.beta-app .beta-join .category,.beta-app .beta-join .join-line{display:flex;align-items:center;gap:9px}
+.beta-app .beta-join h1{font-size:var(--beta-font-px-24);line-height:1.32;margin:10px 0 16px}
+.beta-app .beta-join .join-line{align-items:start;margin:9px 0;white-space:pre-wrap;font-size:var(--beta-font-px-15)}
+.beta-app .beta-join .join-line .icon{margin-top:3px;color:var(--muted);flex:none}
+.beta-app .beta-join .join-fee{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.beta-app .beta-join .signup-rules{border-bottom:1px solid var(--edge);padding-bottom:4px;margin-bottom:6px}
+.beta-app .beta-join .signup-rules summary{justify-content:space-between;min-height:44px}
+.beta-app .beta-join .signup-rules p{white-space:pre-wrap;margin:0 0 10px;color:var(--ink)}
+.beta-app .beta-join .note-trigger{min-height:44px;margin:0}
+.beta-app .beta-join .big{margin:6px 0 0}
+.beta-app .beta-join .join-detail{display:flex;width:fit-content;min-height:44px;margin:8px auto 0;font-size:var(--app-font-meta)}
+.beta-app .beta-join .beta-registration-heading{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.beta-app .beta-join .beta-registration-heading:has([data-status=confirmed]){background:var(--green)}
+.beta-app .beta-join .beta-registration-tools{justify-content:space-between}
+.beta-app .rsvp .join-person{padding:10px 0;border-bottom:1px solid var(--edge);gap:8px}
+.beta-app .rsvp .join-person span{min-width:0}
+.beta-app .rsvp .join-person b{flex:none;color:var(--active)}
+.beta-app .rsvp .join-person b[data-status=waiting]{color:var(--gold)}
+
+.beta-app .beta-roster-tools-inline{gap:2px;margin-left:auto}
+.beta-app .beta-roster-tools-inline .icon,.beta-app .participant-manage>.icon{width:16px;height:16px}
+.beta-app .participant-manage>.icon{color:var(--muted);flex:none}
+.beta-app .participant-manage:is(:hover,:focus-visible)>.icon{color:var(--ink)}
+.beta-app .beta-roster .participant-request{font-weight:650;color:var(--warm)}
+.beta-app .beta-participant-row .participant-avatar{padding:3px;min-width:44px;min-height:44px;border-radius:50%;background:none}
+.beta-app .beta-participant-row .participant-avatar:hover{background:var(--soft)}
+.beta-app .beta-roster input[type=search]{width:100%;margin-top:12px}
+
+/* Keep the current task and its context together on short screens. */
+.beta-app .beta-detail-tools{display:inline-flex;align-items:center;gap:14px}
+.beta-app .beta-detail-tools .quiet{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-inline:4px;color:var(--ink)}
+.beta-app .beta-detail-tools .quiet .icon{width:16px}
+.beta-app .beta-detail .rsvp .signup-deadline{margin-bottom:0}
+.beta-app .rsvp .signup-options{display:flex;justify-content:space-between;gap:0 12px;flex-wrap:wrap;margin:4px 0 0}
+.beta-app .rsvp .signup-options .note-trigger{margin:0;min-height:44px}
+.beta-app .rsvp .signup-options+.big{margin:4px 0 0}
+.beta-app .rsvp .signup-info{border:0;margin:4px 0 -8px}
+.beta-app .rsvp .signup-info .signup-rules{width:100%}
+.beta-app .rsvp .signup-info .signup-rules summary{min-height:44px;justify-content:space-between}
+.beta-app .beta-detail .rsvp .note-controls button,.beta-app .beta-detail .beta-management>.quiet{min-height:44px}
+@media (--app-beta-mobile){
+ .beta-app main:has(.beta-detail)>.top{margin-top:-16px;margin-bottom:0}
+ .beta-app .beta-detail .info .beta-quick-title{margin-bottom:8px;gap:6px}
+ .beta-app .beta-detail .info>.detailrow{margin-block:5px;min-height:44px;gap:10px}
+ .beta-app .beta-detail .info>.detailrow .tile{width:36px;height:36px}
+ .beta-app .beta-detail .info>.detailrow .tile svg{width:19px;height:19px}
+ .beta-app .beta-detail .info .beta-host-line{margin-top:8px}
+ .beta-app .beta-detail .info,.beta-app .beta-detail .rsvp{padding-block:16px}
+ .beta-app .beta-detail .rsvp .signup-heading h2{font-size:16px}
+ .beta-app .beta-detail .info .beta-management{max-width:100%}
+ .beta-app .beta-join .beta-my-arrangements{margin-block:12px}
+}

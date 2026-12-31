@@ -3,8 +3,8 @@ import {Search,X} from 'lucide-react';
 import {BetaButton,BetaInput} from './beta-ui';
 
 /** Search opens on demand; URL values remain the source of truth. */
-export function DiscoveryTools({q,label,placeholder,change,children,action}:{
-  q:string;label:string;placeholder:string;change:(value:string)=>void;children?:ReactNode;action?:ReactNode;
+export function DiscoveryTools({q,label,placeholder,change,children,action,leading}:{
+  q:string;label:string;placeholder:string;change:(value:string)=>void;children?:ReactNode;action?:ReactNode;leading?:ReactNode;
 }){
   const id=useId(),input=useRef<HTMLInputElement>(null),trigger=useRef<HTMLButtonElement>(null);
   const [expanded,setExpanded]=useState(!!q),focus=useRef(false);
@@ -22,6 +22,7 @@ export function DiscoveryTools({q,label,placeholder,change,children,action}:{
   });
   return <>
     <div className="discovery-tools discovery-toolbar">
+      {leading}
       <BetaButton ref={trigger} variant="icon" aria-label={label} aria-expanded={open} aria-controls={open?id:undefined}
         title={open?'關閉搜尋':label} onClick={()=>open?close():show()}><Search className="icon" aria-hidden/></BetaButton>
       {children}

@@ -22,6 +22,8 @@ import {GroupLegacyRecovery} from '../src/group-legacy-recovery';
 import {AuthConfirm} from '../src/auth';
 import {MusicRecovery} from '../src/music-recovery';
 import {ActivityAccessPage} from '../src/activity-access';
+import {BetaClaims} from '../src/activity-claims';
+import {BetaInvitations} from '../src/activity-invitations';
 import BetaActivities from '../src/beta-activities';
 import BetaActivityShare from '../src/beta-activity-share';
 import BetaInbox from '../src/beta-inbox';
@@ -49,7 +51,7 @@ export function Layout(){
  useEffect(()=>{state.bindings.push(pageBinding(session.data)?.client.id);},[session.data]);
  const music=useQuery({queryKey:['music'],queryFn:()=>page.http.requestContract('GET /api/v2/me/music',{})});
  if(location.pathname==='/activities'&&new URLSearchParams(window.location.search).has('homeProbe'))return <KimiActivitiesPage/>;
- if(location.pathname.startsWith('/beta/activities'))return <Routes><Route path="beta/activities" element={<BetaActivities/>}/><Route path="beta/activities/:id" element={<BetaActivities/>}/><Route path="beta/activities/:id/share" element={<BetaActivityShare/>}/></Routes>;
+ if(location.pathname.startsWith('/beta/activities'))return <Routes><Route path="beta/activities" element={<BetaActivities/>}/><Route path="beta/activities/:id" element={<BetaActivities/>}/><Route path="beta/activities/:id/claims" element={<BetaActivities overlay={<BetaClaims/>}/>}/><Route path="beta/activities/:id/invitations" element={<BetaActivities overlay={<BetaInvitations/>}/>}/><Route path="beta/activities/:id/share"  element={<BetaActivityShare/>}/></Routes>;
  if(location.pathname==='/beta/inbox')return <BetaInbox/>;
  if(location.pathname==='/admin/access')return <main><AdminAccessPage/></main>;
  if(location.pathname==='/me/music/recover')return <main><MusicRecovery/></main>;

@@ -1,0 +1,21 @@
+.beta-app .beta-review-dialog {max-width:min(100%,440px)}
+.beta-app .beta-review-dialog .beta-dialog-body {gap:12px;overflow-wrap:anywhere}
+.beta-app .beta-review-dialog .review-summary {color:var(--muted);font-size:var(--beta-font-13)}
+.beta-app .review-changes {display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:14px;padding:16px;background:var(--soft);border-radius:16px}
+.beta-app .review-changes>div {display:grid;gap:4px}
+.beta-app .review-changes dt,.beta-app .review-changes del {color:var(--muted);font-size:var(--beta-font-13)}
+.beta-app .review-changes dd {display:grid;gap:4px;margin:0;white-space:pre-wrap;line-height:1.5}
+.beta-app .review-changes dd span {font-weight:500}
+.beta-app .beta-review-dialog .beta-dialog-actions {gap:6px}
+.beta-app .beta-review-dialog .beta-dialog-actions .quiet {justify-content:center}
+.beta-app .beta-review-dialog .review-reason {display:grid;gap:8px}
+.beta-app .beta-review-dialog textarea {width:100%;padding:12px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:16px}
+
+.beta-app .review-changes mark {background:color-mix(in srgb,var(--active) 11%,transparent);color:var(--ink);font-weight:500}
+.beta-app .review-changes summary {font-size:var(--beta-font-13);color:var(--muted);cursor:pointer;padding:6px 0}
+.beta-app .review-changes details p {font-size:var(--beta-font-13);color:var(--muted)}
+@media (min-width:701px) {
+  .beta-app .beta-dialog.beta-review-dialog {display:flex;flex-direction:column}
+  .beta-app .beta-review-dialog .beta-dialog-body {overflow-y:auto;overscroll-behavior:contain;min-height:0}
+  .beta-app .beta-review-dialog :is(.beta-dialog-actions,.beta-dialog-heading) {flex:none}
+}

@@ -14,10 +14,10 @@ describe('Beta finance navigation',()=>{
   it('leaves legacy result inspection and other operations at their original targets',()=>{
     for(const path of ['/me/legacy-operation-results/original','/activities/e/lifecycle?preset=finish&next=settlement','/activities/e/settlement/images?version=1','https://example.com/activities/e/finance'])expect(betaFinanceDestination(path)).toBe(path);
   });
-  it('opens payment reporting without inventing an amount or sending anything',()=>{
-    expect(betaFinanceTodo({eventId:'a/b',kind:'payment',title:'活動',amountCents:123})).toBe('/beta/activities/a%2Fb?view=finance&preset=report');
+  it('opens the personal bill without inventing an amount or sending anything',()=>{
+    expect(betaFinanceTodo({eventId:'a/b',kind:'payment',title:'活動',amountCents:123})).toBe('/beta/activities/a%2Fb?view=settlement');
     expect(betaFinanceTodo({eventId:'e',kind:'settlement',title:'活動'})).toBe('/beta/activities/e?view=settlement&edit=1');
-    expect(betaFinanceTodo({eventId:'e',kind:'refund',title:'活動'})).toBe('/beta/activities/e?view=finance');
+    expect(betaFinanceTodo({eventId:'e',kind:'refund',title:'活動'})).toBe('/beta/activities/e?view=settlement');
     expect(betaFinanceTodo({eventId:'e',kind:'conditions',title:'活動'})).toBeNull();
   });
   it.each(['0','-1','1.0','1e2',' 1','01','9007199254740992','garbage'])('rejects invalid historical version %s',value=>{

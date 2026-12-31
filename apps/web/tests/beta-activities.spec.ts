@@ -6,11 +6,14 @@ async function login(context: BrowserContext, account: string) {
   await context.addCookies([{name: 'kanban_session', value: 'fixture-' + account, url: origin}]);
 }
 
-test('legacy homepage links directly to Beta without changing the default page',async({page,context})=>{
+test('legacy homepage links directly to Beta after opting out',async({page,context})=>{
   await login(context,'alice');
   await page.setViewportSize({width:320,height:720});
   const entry=page.getByRole('link',{name:'體驗新版',exact:true});
   await page.goto('/');
+  await expect(page).toHaveURL('/beta/activities');
+  await page.getByRole('button',{name:'我的選單',exact:true}).click();
+  await page.getByRole('menuitem',{name:'切換至舊版',exact:true}).click();
   await expect(entry).toHaveAttribute('href','/beta/activities');
   await expect(entry).toBeInViewport();
   await expect(page.getByRole('button',{name:'發起活動',exact:true})).toBeVisible();
@@ -24,6 +27,31 @@ test('legacy homepage links directly to Beta without changing the default page',
   await page.goto('/activities?task=rooms');
   await expect(page.getByRole('heading',{name:'選擇活動分析成分'})).toBeVisible();
   await expect(entry).toHaveCount(0);
+});
+
+test('a short roster leaves no blank avatar slots before the first face or the count', async ({page,context})=>{
+  await login(context,'alice');
+  // The list can report more signups than the roster has distinct, non-host portraits.
+  await page.route(/\/api\/v2\/activities\?/,async route=>{
+    const response=await route.fetch(),data=await response.json();
+    for(const event of data.events)if(event.id==='listen')event.confirmed=4;
+    await route.fulfill({response,json:data});
+  });
+  await page.goto('/beta/activities');
+  const card=page.locator('.card[href$="/activities/listen"]');
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.locator('.faces + .count')).toHaveText(/^4.*人參加/);
+  await expect(card.locator('.faces .avatar')).toHaveCount(1);
+  for(const width of [320,390,1440]){
+    await page.setViewportSize({width,height:760});
+    const spacing=await card.locator('.bottom .flex').evaluate(row=>{
+      const face=row.querySelector('.avatar')!.getBoundingClientRect();
+      return {left:face.left-row.getBoundingClientRect().left,gap:row.querySelector('.count')!.getBoundingClientRect().left-face.right};
+    });
+    expect(spacing.left).toBeLessThanOrEqual(2);
+    expect(spacing.gap).toBeGreaterThan(0);
+    expect(spacing.gap).toBeLessThanOrEqual(9);
+  }
 });
 
 test('beta keeps the signup, waiting list and withdrawal on the event page', async ({page, context}) => {
@@ -44,6 +72,7 @@ test('beta keeps the signup, waiting list and withdrawal on the event page', asy
   const action = (name: string) => page.getByRole('button', {name, exact:true});
   await action('發布活動').click();
   await expect(page.getByRole('heading', {name:'週末唱歌'})).toBeVisible();
+  await action('活動說明').click();
   await expect(page.getByText('平分', {exact:true})).toBeVisible();
   await expect(action('退出報名')).toBeVisible();
   const eventURL = page.url();
@@ -352,4 +381,24 @@ test.describe('Beta touch controls',()=>{
     await expect(page.locator('.beta-app')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   });
+});
+
+test('member cards load without per-card details and roster, unavailable sections keep deep links',async({page,context})=>{
+  await login(context,'bob');
+  const details:string[]=[];
+  page.on('request',request=>{
+    if(/\/api\/v2\/activities\/[^/]+(\/roster)?$/.test(new URL(request.url()).pathname))details.push(request.url());
+  });
+  await page.goto('/beta/activities');
+  const card=page.locator('.card[href$="/activities/listen"]');
+  await expect(card.locator('.host')).toContainText('發起');
+  expect(details).toEqual([]);
+  await card.click();
+  await expect(page.locator('.info h1')).toBeVisible();
+  await expect(page.getByRole('tab',{name:'歌單'})).toHaveCount(0);
+  await expect(page.getByRole('tab',{name:'分房'})).toHaveCount(0);
+  await page.getByRole('button',{name:'更多活動內容'}).click();
+  await expect(page.getByRole('link',{name:'歷史',exact:true})).toBeVisible();
+  await page.goto('/beta/activities/listen?view=rooms');
+  await expect(page.getByRole('tab',{name:'分房'})).toBeVisible();
 });

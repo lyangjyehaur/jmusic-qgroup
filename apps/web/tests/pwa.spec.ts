@@ -10,7 +10,7 @@ test.use({ serviceWorkers: 'allow' });
 const dist = process.env.REBUILD_TEST_STATIC_ROOT ? pathToFileURL(process.env.REBUILD_TEST_STATIC_ROOT+'/') : new URL('../../../.rebuild-dist/web/', import.meta.url), worker = readFileSync(new URL('sw.js', dist), 'utf8'), retire = readFileSync(new URL('music/sw.js', dist), 'utf8'), oldWorker = readFileSync(new URL('../../../music_site/public/sw.js', import.meta.url), 'utf8'), shell = readFileSync(new URL('index.html', dist), 'utf8'), build = shell.match(/name="qgroup-build" content="([a-f0-9]{64})"/)![1]!;
 /** Extra synthetic host isolates real SW update lifecycle from the API's source tree. */
 async function host() {
-    const state = { version: build, retiring: true, broken: false, assetFailure: false };
+    const state = { version: build, retiring: true, broken: false, assetFailure: false, holdIcon: null as Promise<void> | null };
     const send = (response: ServerResponse, status: number, type: string, body: string) => { response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' }); response.end(body); };
     const server = createServer(async (request, response) => {
         const path = new URL(request.url ?? '/', 'http://localhost').pathname;
@@ -20,6 +20,7 @@ async function host() {
             return send(response, 200, 'text/javascript', state.retiring ? retire : oldWorker);
         if (path === '/other/sw.js')
             return send(response, 200, 'text/javascript', "self.addEventListener('install',event=>self.skipWaiting());");
+        if (path === '/icon-512.png' && state.holdIcon) await state.holdIcon;
         if (path === '/icon-512.png' && state.assetFailure)
             return send(response, 503, 'text/plain', 'Synthetic asset download failure');
         if (path === '/music/test-old.html' || path === '/other/test.html')
@@ -99,8 +100,8 @@ test('the active root worker preserves the complete synthetic QQ redirect and a 
     let activityWrites = 0;
     page.on('request', request => { if (request.url().includes('/api/v2/activities/') && ['POST','PUT','DELETE'].includes(request.method())) activityWrites++; });
     await page.goto('/?event=listen&action=join');
-    await expect(page).toHaveURL('/activities/listen/signup');
-    await expect(page.getByRole('dialog', { name: '新增報名', exact: true }).getByRole('region', { name: '活動安排', exact: true }).getByRole('heading', { name: '週末一起聽日系音樂', exact: true })).toBeVisible();
+    await expect(page).toHaveURL('/beta/activities/listen?view=join');
+    await expect(page.getByRole('region', { name: '活動報名', exact: true }).getByRole('heading', { name: '週末一起聽日系音樂', exact: true })).toBeVisible();
     expect(activityWrites).toBe(0);
     await page.goto('/me/music');
     await toggleMusicTerm(page, 'Aimer');
@@ -193,6 +194,8 @@ test('an update waits for explicit activation and does not reload any editing ta
     }
 });
 test('the update notice applies a version on the current page and preserves other tabs and their reload confirmation', async ({ page, context }) => {
+    // This case checks the legacy notice. New browsers default to the Beta surface.
+    await page.addInitScript(() => localStorage.setItem('qgroup:ui-version:v1','legacy'));
     const h = await host(), editing = await context.newPage();
     let reloadConfirmations = 0;
     editing.on('dialog', dialog => { reloadConfirmations++; void (reloadConfirmations === 1 ? dialog.dismiss() : dialog.accept()); });
@@ -238,6 +241,8 @@ test('the update notice applies a version on the current page and preserves othe
     }
 });
 test('a failed activation shows its error beside the update notice and can be retried without leaving the page', async ({ page }) => {
+    // This case checks the legacy notice. New browsers default to the Beta surface.
+    await page.addInitScript(() => localStorage.setItem('qgroup:ui-version:v1','legacy'));
     const h = await host();
     try {
         await page.goto(h.origin + '/music'); await ready(page);
@@ -440,6 +445,50 @@ test('Beta update notices never cover content, can be dismissed and stay disable
         }
     } finally {
         await context.setOffline(false); await page.goto('about:blank'); await h.close();
+    }
+});
+
+test('Beta never offers a premature reload while a new page waits for its matching worker', async ({ page, context }) => {
+    const h = await host(), url = h.origin + '/beta/activities';
+    let release!: () => void;
+    try {
+        await cookie(context, h.origin);
+        await page.goto(url);
+        await ready(page);
+        h.state.holdIcon = new Promise<void>(resolve => { release = resolve; });
+        h.state.version = '8'.repeat(64);
+        await page.reload();
+        await expect(page.locator('meta[name="qgroup-build"]')).toHaveAttribute('content', h.state.version);
+        await expect.poll(() => page.evaluate(async () =>
+            (await navigator.serviceWorker.getRegistration('/'))?.installing?.state
+        )).toBe('installing');
+        // Wait for a real version response from the still-controlling previous worker.
+        await page.evaluate(() => new Promise<void>(resolve => {
+            navigator.serviceWorker.addEventListener('message', function onVersion(event) {
+                if (event.data?.type !== 'QGROUP_WORKER_VERSION') return;
+                navigator.serviceWorker.removeEventListener('message', onVersion);
+                requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            });
+            window.dispatchEvent(new Event('focus'));
+        }));
+        const notice = page.locator('.beta-update-notice');
+        await expect(notice).toHaveCount(0);
+        release();
+        const action = notice.getByRole('button', { name: '套用最新版' });
+        await expect(action).toHaveText('更新');
+        const identity = await page.evaluate(() => performance.timeOrigin);
+        await action.click();
+        await expect.poll(() => page.evaluate(async () => {
+            const reg = await navigator.serviceWorker.getRegistration('/');
+            return !reg?.waiting && reg?.active?.state === 'activated' && reg.active === navigator.serviceWorker.controller;
+        })).toBe(true);
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await expect(notice).toHaveCount(0);
+        expect(await page.evaluate(() => performance.timeOrigin)).toBe(identity);
+    } finally {
+        release?.();
+        await page.goto('about:blank');
+        await h.close();
     }
 });
 

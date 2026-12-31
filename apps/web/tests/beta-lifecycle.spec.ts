@@ -31,28 +31,28 @@ test('successful lifecycle changes refresh history while its previous cache is s
 });
 async function change(context:BrowserContext,id:string,action:string){const state=await current(context,id);expect((await context.request.post('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context),data:{revision:state.revision,action,reason:'另一裝置操作',confirm:true}})).status()).toBe(200);}
 const nextStep=(page:Page)=>page.getByRole('checkbox',{name:'結束後前往結算',exact:true});
-async function openForSettlement(page:Page){await open(page,'結束活動');await nextStep(page).check();}
+async function openForSettlement(page:Page){await open(page,'結束活動');}
 
-test('finish has one entry, a reversible next step and a separate cancellation action',async({page,context})=>{
+test('finish has one entry, two explicit destinations and a separate cancellation action',async({page,context})=>{
   const id=await published(context),before=await current(context,id);
   await page.goto('/beta/activities/'+id);await button(page,'更多活動操作').click();
   await expect(button(page,'結束並前往結算')).toHaveCount(0);
   await expect(page.locator('.beta-management-danger').getByRole('button',{name:'取消活動',exact:true})).toBeVisible();
-  await button(page,'結束活動').click();await expect(nextStep(page)).not.toBeChecked();
-  await nextStep(page).check();await expect(button(page,'確認結束並前往結算')).toBeEnabled();
-  await nextStep(page).uncheck();await expect(button(page,'確認結束活動')).toBeEnabled();
+  await button(page,'結束活動').click();await expect(nextStep(page)).toHaveCount(0);
+  await expect(button(page,'確認結束並前往結算')).toBeEnabled();
+  await expect(button(page,'確認結束活動')).toBeEnabled();
   await button(page,'返回活動').click();await expect(page.getByRole('dialog')).toHaveCount(0);
   expect((await current(context,id)).revision).toBe(before.revision);
 });
 
-async function open(page:Page,label:string){await button(page,'更多活動操作').click();await button(page,label).click();await expect(page.getByRole('dialog',{name:label,exact:true})).toBeVisible();}
+async function open(page:Page,label:string){await expect(management(page)).toBeVisible();if(!await button(page,label).isVisible())await button(page,'更多活動操作').click();await button(page,label).click();await expect(page.getByRole('dialog',{name:label,exact:true})).toBeVisible();}
 
 test('finish-and-settle opens the Beta editor without publishing and retains the list return',async({page,context})=>{
   const id=await published(context),writes:string[]=[];page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
   await page.setViewportSize({width:320,height:720});await page.goto('/beta/activities?tab=hosted&q=Beta');
   await page.getByRole('link').filter({has:page.getByRole('heading',{name:'Beta 狀態活動',exact:true})}).click();
   await openForSettlement(page);await expect(button(page,'確認結束並前往結算')).toBeEnabled();await page.keyboard.press('Escape');await expect(button(page,'更多活動操作')).toBeFocused();
-  await open(page,'結束活動');await expect(nextStep(page)).toBeChecked();await button(page,'確認結束並前往結算').click();
+  await open(page,'結束活動');await button(page,'確認結束並前往結算').click();
   await expect(page).toHaveURL('/beta/activities/'+id+'?view=settlement&edit=1');
   await expect(page.getByRole('dialog',{name:'核對逐人結算',exact:true})).toBeVisible();
   await expect.poll(async()=>(await durableRows(page)).filter(row=>row.key.includes('lifecycle:')).every(row=>!JSON.parse(row.raw).continueToSettlement)).toBe(true);
@@ -153,7 +153,7 @@ test('server-reported automatic formation still offers explicit organizer confir
     if(state.formationState==='pending')state.formationState='formed';await route.fulfill({response,json:data});
   });
   await page.goto('/beta/activities/'+id);await open(page,'確認成團');
-  await expect(page.getByLabel('原因（選填）',{exact:true})).toBeVisible();await button(page,'確認成團').click();
+  await expect(page.getByText('補充原因（選填）',{exact:true})).toBeVisible();await button(page,'確認成團').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);const after=await current(context,id);
   expect(after.formationState).toBe('confirmed');expect(after.revision).toBe(before.revision+1);
 });
@@ -175,7 +175,7 @@ test('uncertain actual start survives closing and reload and retries the identic
 });
 
 test('stale state preserves the optional reason and requires a fresh confirmation',async({page,context})=>{
-  const id=await published(context);await page.goto('/beta/activities/'+id);await open(page,'暫停報名');await page.getByLabel('原因（選填）',{exact:true}).fill('保留原因');
+  const id=await published(context);await page.goto('/beta/activities/'+id);await open(page,'暫停報名');await page.getByText('補充原因（選填）',{exact:true}).click();await page.getByLabel('原因（選填）',{exact:true}).fill('保留原因');
   await change(context,id,'start');await button(page,'確認暫停報名').click();
   await expect(page.getByText('活動或名單已有更新；輸入仍保留，請核對目前安排後再保存',{exact:true})).toBeVisible();
   await button(page,'核對最新狀態，保留輸入').click();await expect(page.getByRole('dialog')).toContainText('目前狀態：實際進行中');
@@ -207,9 +207,63 @@ test('failed draft commits block new operations and a switched account receives 
 
 test('damaged lifecycle drafts preserve evidence and disable submission from every operation',async({page,context})=>{
   const id=await published(context);await page.goto('/beta/activities/'+id);await open(page,'暫停報名');
-  await page.getByLabel('原因（選填）',{exact:true}).fill('需保全的原稿');await page.keyboard.press('Escape');
+  await page.getByText('補充原因（選填）',{exact:true}).click();await page.getByLabel('原因（選填）',{exact:true}).fill('需保全的原稿');await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await damageDraft(page,'lifecycle:','damaged lifecycle');page.on('dialog',dialog=>void dialog.accept());await page.reload();
   await management(page).getByRole('button',{name:'核對狀態原稿',exact:true}).click();await expect(button(page,'確認取消活動')).toBeDisabled();
   await expect(page.getByRole('dialog')).toContainText('原稿');
+});
+
+test('P2D lifecycle deep links open a review only and allow extending instead',async({page,context})=>{
+  const id=await published(context),base='/beta/activities/'+id;
+  const writes:string[]=[];page.on('request',r=>{if(r.method()==='POST'&&r.url().includes('/activities/'+id+'/'))writes.push(r.url());});
+  await page.goto(base+'?preset=formation');
+  await expect(page.getByRole('dialog',{name:'確認成團'})).toBeVisible();
+  await button(page,'返回活動').click();await expect(page).toHaveURL(base);
+  await page.goto(base+'?preset=finish');
+  await page.getByRole('button',{name:/延長時間/}).click();
+  await expect(page.getByRole('dialog',{name:'延長活動'})).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
+test('overdue is not finished on QQ or detail and all three host choices require review',async({page,context})=>{
+  const id=await published(context,1),base='/beta/activities/'+id;
+  await page.setViewportSize({width:320,height:720});
+  await page.route('**/api/v2/activities/'+id,async route=>{
+    const response=await route.fetch();
+    await route.fulfill({response,json:{...await response.json(),estimatedOver:true,actualStartedAt:'2026-12-10T10:00:00Z'}});
+  });
+  const writes:string[]=[];
+  page.on('request',r=>{if(r.method()==='POST'&&r.url().includes('/activities/'+id+'/'))writes.push(r.url());});
+  await page.goto(base+'?view=join');
+  await expect(page.locator('.beta-join')).toContainText('已過預定結束時間');
+  await page.getByRole('link',{name:'查看活動詳情'}).click();
+  await expect(page.getByRole('heading',{name:'已過預定結束時間'})).toBeVisible();
+  await button(page,'結束並結算').click();
+  await expect(button(page,'確認結束並前往結算')).toBeEnabled();
+  await expect(button(page,'確認結束活動')).toHaveCount(0);
+  await button(page,'返回活動').click();
+  await open(page,'結束活動');
+  await expect(button(page,'確認結束活動')).toBeEnabled();
+  await button(page,'返回活動').click();
+  await button(page,'更多活動操作').click();
+  await button(page,'延長活動').click();
+  await expect(page.getByRole('dialog',{name:'延長活動'})).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
+test('extend by 30 minutes preserves the start and saves a reviewed duration',async({page,context})=>{
+  const id=await published(context,1),base='/beta/activities/'+id;
+  await page.goto(base+'?preset=finish');
+  await page.getByRole('button',{name:/延長時間/}).click();
+  const dialog=page.getByRole('dialog',{name:'延長活動'});
+  await expect(button(page,'確認延長')).toBeDisabled();
+  await button(page,'+30 分鐘').click();
+  await expect(dialog).toContainText('21:30');
+  await button(page,'確認延長').click();
+  await expect(dialog).toHaveCount(0);
+  const res=await context.request.get('/api/v2/activities/'+id+'/arrangements',{headers:await headers(context)});
+  const {values}=await res.json();
+  expect(values.durationHours).toBe(3.5);
+  expect(Date.parse(values.startsAt)).toBe(Date.parse('2099-12-12T18:00:00+08:00'));
 });

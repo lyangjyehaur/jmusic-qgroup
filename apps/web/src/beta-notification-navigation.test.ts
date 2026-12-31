@@ -8,7 +8,7 @@ test.each([
   ['conditions_changed','?view=roster&mode=conditions'], ['conditions_declined','?view=roster&mode=conditions'],
   ['withdrawal_request','?view=roster'], ['withdrawal_decision','?view=roster'],
   ['promoted','#participants'], ['removed','#participants'],
-  ['event_started',''], ['claim_requested',''], ['claim_decided',''], ['cohost_accepted',''], ['unknown',''],
+  ['event_started',''], ['claim_requested','/claims'], ['claim_decided',''], ['cohost_accepted',''], ['unknown',''],
 ])('notice %s opens its reviewed page without a decision or attendee selection', (kind, suffix) => {
   expect(betaNotificationDestination('e/f', kind)).toBe('/beta/activities/e%2Ff' + suffix);
 });

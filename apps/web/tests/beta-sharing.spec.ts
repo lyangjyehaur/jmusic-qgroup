@@ -65,7 +65,7 @@ test('invalid share targets or failed reads expose no stale content and allow ex
 
 test('ordinary external links honor opt-in, replace history and allow explicit legacy choice',async({page,context})=>{
   await page.goto('/activities');await page.evaluate(key=>localStorage.setItem(key,'beta'),key);await page.goto('/guide');await page.goto('/activities/listen?view=rooms');await expect(page).toHaveURL('/beta/activities/listen?view=rooms');await expect(page.locator('.beta-header')).toBeVisible();await page.goBack();await expect(page).toHaveURL('/guide');
-  const tab=await context.newPage();await tab.goto('/activities/listen/share?kind=conditions');await expect(tab).toHaveURL('/beta/activities/listen/share?kind=conditions');await tab.getByRole('link',{name:'舊版',exact:true}).click();await expect(tab).toHaveURL('/activities/listen/share?kind=conditions');expect(await tab.evaluate(key=>localStorage.getItem(key),key)).toBeNull();await page.goto('/activities/listen');await expect(page.locator('.beta-header')).toHaveCount(0);await tab.close();
+  const tab=await context.newPage();await tab.goto('/activities/listen/share?kind=conditions');await expect(tab).toHaveURL('/beta/activities/listen/share?kind=conditions');await tab.getByRole('link',{name:'舊版',exact:true}).click();await expect(tab).toHaveURL('/activities/listen/share?kind=conditions');expect(await tab.evaluate(key=>localStorage.getItem(key),key)).toBe('legacy');await page.goto('/activities/listen');await expect(page.locator('.beta-header')).toHaveCount(0);await tab.close();
 });
 
 test('Beta sharing removes late private content after account logout in another tab',async({page,context})=>{

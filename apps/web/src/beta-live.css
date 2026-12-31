@@ -69,3 +69,6 @@
 @media(prefers-reduced-motion:reduce){
   .beta-app .sheet.live-card,.beta-app .live-cover img,.beta-app .live-edit .icon{animation:none;transition:none;transform:none}
 }
+.beta-app .live-search{display:flex;gap:12px;align-items:center;min-height:44px;margin:0 0 16px}
+.beta-app .live-search input{min-width:0;flex:1;min-height:44px;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:0 14px;color:var(--ink)}
+.beta-app .live-search small{color:var(--muted)}

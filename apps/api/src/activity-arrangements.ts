@@ -44,6 +44,11 @@ export function arrangementValues(raw:z.infer<typeof ActivityArrangementInput>,n
 }
 /** Business validation of already-decoded values; no additional string normalization. */
 export function validateArrangementValues(values:z.infer<typeof ActivityArrangementInput>,now:Date,draft:boolean,existing?:EventRow) {
+  if(!Number.isInteger(values.durationHours)&&(!existing||draft||existing.lifecycle==='draft'||
+    (values.durationHours!==existing.duration_hours&&(values.durationHours<(existing.duration_hours??0)||
+      Date.parse(values.startsAt)!==Date.parse(existing.starts_at))))){
+    throw withApiError(new DomainError('INVALID_ACTIVITY_TIME','只有延長已發布的活動可使用分鐘時長',400));
+  }
   values.startsAt=activityDate(values.startsAt);values.deadline=activityDate(values.deadline);
   if(!draft&&Date.parse(values.startsAt)<=now.getTime()&&(!existing||values.startsAt!==existing.starts_at))throw withApiError(new DomainError('ACTIVITY_START_PASSED','新的活動開始時間需要晚於現在',400));
   const end=Date.parse(values.startsAt)+values.durationHours*3600000;

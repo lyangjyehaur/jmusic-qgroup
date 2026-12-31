@@ -120,3 +120,34 @@ it('applies group audience and current account boundaries to room reads, with st
   for(const suffix of ['history/0','history/1.1','history/9007199254740992','history?before=0','history?before=abc','history?extra=x'])
     expect((await app.inject({url:base+'past/rooms/'+suffix,headers:headers()})).statusCode).toBe(400);
 });
+
+it('adds a bounded card projection only to authorized pages, using the selected group nickname and current QQ client',async()=>{
+  const {db,app,headers,base}=await setup();
+  const url=base.slice(0,-1);
+  const read=async(path:string,auth={})=>{
+    const response=await app.inject({url:path,headers:auth});
+    expect(response.statusCode,response.body).toBe(200);
+    return response.json().events.find((e:{id:string})=>e.id==='listen');
+  };
+  db.exec(`INSERT INTO external_identities VALUES('qq','current-app','alice-card','alice','Alice','before');
+    INSERT INTO external_profiles VALUES('qq','current-app','alice','http://q1.qlogo.cn/host.png');`);
+  db.prepare("UPDATE events SET owner_id='alice' WHERE group_id=? AND id='listen'").run(groupA);
+  updateGroupNickname(db,requireGroupMember(db,groupA,'alice'),{nickname:'群內稱呼',revision:1},moment);
+  const party=db.prepare("INSERT INTO roster_parties(group_id,id,event_id,manager_id,queue_mode,created_at) VALUES(?,?,'listen','alice','individual','before')");
+  const person=db.prepare(`INSERT INTO attendees(group_id,id,event_id,manager_id,party_id,name,payer_kind,status,note,created_at,updated_at)
+    VALUES(?,?,'listen','alice',?,?,'manager',?,'私人備註','before','before')`);
+  for(let index=1;index<=6;index++){
+    const id='card-'+index;
+    party.run(groupA,id);person.run(groupA,id,id,'同行'+index,index===6?'waiting':'confirmed');
+  }
+  expect(await read(url+'?period=history&cards=1')).not.toHaveProperty('card');
+  expect(await read(url+'?period=history',headers())).not.toHaveProperty('card');
+  const card=(await read(url+'?period=history&cards=1',headers('bob'))).card;
+  expect(card).toEqual({ownerName:'群內稱呼',ownerAvatarUrl:'https://q1.qlogo.cn/host.png',
+    faces:[5,4,3,2].map(i=>({name:'同行'+i,avatarUrl:''}))});
+  expect((await read(url.replace('/activities','/me/activities')+'?cards=1',headers())).card).toEqual(card);
+  const detail=async()=> (await app.inject({url:base+'listen',headers:headers('bob')})).json();
+  expect((await detail()).sections.songs).toBe(false);
+  db.prepare("INSERT OR REPLACE INTO activity_playlists(group_id,event_id,enabled) VALUES(?,'listen',1)").run(groupA);
+  expect((await detail()).sections.songs).toBe(true);
+});

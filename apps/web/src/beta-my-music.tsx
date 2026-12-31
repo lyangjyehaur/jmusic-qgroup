@@ -1,3 +1,4 @@
+import { MusicLevelIcon } from './beta-music-level-icon';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
@@ -138,7 +139,7 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
         {chosen.map(({ selection, entry }) => <div className="beta-music-selection" data-origin={!!source && source.id===selection.entryId || undefined} key={selection.entryId}>
           <div className="beta-music-term"><strong>{entry?.name ?? '已移除的詞條'}</strong>{entry && <MusicTranslation entry={entry}/>}</div>
           <BetaSelect label={(entry?.name ?? '已移除的詞條') + '喜歡程度'} value={String(selection.level)} disabled={locked}
-            icon={<span className="beta-music-degree" aria-hidden="true">{[1, 2, 3, 4].map(level => <i key={level} data-filled={level <= selection.level || undefined}/>)}</span>}
+            icon={<MusicLevelIcon level={selection.level}/>}
             options={musicLevels.map(level => [String(level.value), level.label] as const)} onChange={value => form.level(selection.entryId, Number(value))}/>
           <BetaButton variant="icon" disabled={locked} aria-label={'移除 ' + (entry?.name ?? '已移除的詞條')} onClick={() => form.remove(selection.entryId)}><X className="icon"/></BetaButton>
         </div>)}</section>;

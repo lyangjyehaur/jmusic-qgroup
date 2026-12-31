@@ -33,7 +33,8 @@ test('anime peers work without a music profile and sharing preserves marks and t
  await login(context);await page.route('**/api/v2/me/music',r=>r.fulfill({json:null}));await page.goto('/beta/people');await expect(page.getByRole('heading',{level:1})).toHaveCount(1);await page.getByRole('button',{name:'番劇',exact:true}).click();
  const share=page.getByRole('checkbox',{name:'分享觀看與會唱標記',exact:true});await expect(share).toBeEnabled();await share.click();
  const list=page.getByRole('list',{name:'番劇同好'});await expect(list).toContainText('共同作品');await expect(list).toContainText('歌曲');await expect(list).toContainText('部分會');
- await page.getByRole('button',{name:'搜尋番劇同好',exact:true}).click();await page.getByRole('searchbox',{name:'搜尋番劇同好'}).fill('共同作品');const path=page.url();
+ await page.getByRole('button',{name:'搜尋番劇同好',exact:true}).click();await page.getByRole('searchbox',{name:'搜尋番劇同好'}).fill('共同作品');
+ const path='/beta/people?tab=anime&q='+encodeURIComponent('共同作品');await expect(page).toHaveURL(path);
  await list.getByRole('link',{name:/共同作品/}).click();await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page).toHaveURL(path);
  expect(await mine(context)).toMatchObject({shared:true,preferences:[{entryId:id,progress:3}],skills:[{songId,level:'yes'}]});
 });

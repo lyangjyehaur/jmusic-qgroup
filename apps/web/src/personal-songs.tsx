@@ -28,6 +28,8 @@ type Data = z.infer<typeof PersonalSongs>;
 const normalized = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 type Song = Data['songs'][number];
 export type SongListProps = {
+  viewer:Member;
+  prepare:(song:z.infer<typeof PlaylistSongInput>)=>void;
   data: Data; displayed: Song[]; covers: ReadonlyMap<string, string | null>;
   locked: boolean; hasDraft: boolean; hasImport: boolean; feedback: ReactNode;
   localSearch: string; filter: string; setLocalSearch: (term: string) => void; setFilter: (filter: string) => void;
@@ -135,7 +137,11 @@ function Library({ data, viewer, List }: LibraryProps & { data: Data }) {
   const displayed = data.songs.filter(song => (filter === 'all' || song.level === filter) && normalized([song.title, song.artist, song.version].join(' ')).includes(normalized(localSearch)));
   const feedback = <><DraftFeedback placement="inline" form={{ ...record, message: message || record.message }}/>{record.value.pending && <><Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!.input, false, true)}>重試保存</Button></>}</>;
   return <>
-    {List ? <List data={data} displayed={displayed} covers={covers} locked={locked}
+    {List ? <List viewer={viewer} prepare={song=>{
+      if(locked||hasDraft||hasImport||record.value.pending)return;
+      record.change({...record.value,song,editId:'',revision:data.revision});
+      setManual(true);setShowEditor(true);setMessage('');
+    }} data={data} displayed={displayed} covers={covers} locked={locked}
       hasDraft={hasDraft} hasImport={hasImport} feedback={!showEditor && !showImport && !removing && feedback}
       localSearch={localSearch} setLocalSearch={setLocalSearch} filter={filter} setFilter={setFilter}
       openEditor={openEditor} openImport={openImport} remove={setRemoving}

@@ -4,7 +4,7 @@ import { Popover } from '@base-ui/react/popover';
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import { RadioGroup as BaseRadioGroup } from '@base-ui/react/radio-group';
 import { Radio } from '@base-ui/react/radio';
-import { Ellipsis, X } from 'lucide-react';
+import { ChevronDown, Ellipsis, X } from 'lucide-react';
 import { PopupMenu as LegacyPopupMenu, RadioGroup as LegacyRadioGroup, Tabs as LegacyTabs } from './kimi-ui';
 import { BetaDialog, BetaSurface } from './beta-dialog';
 import { BetaButton } from './beta-ui';
@@ -55,11 +55,13 @@ export function PopupMenu(props:ComponentProps<typeof LegacyPopupMenu>) {
 }
 
 /** Keep the overflow trigger as the return target when an action opens a dialog. */
-export function BetaActions({label,id,children}:{label:string;id?:string;children:ReactNode}) {
+export function BetaActions({label,id,children,caption}:{label:string;id?:string;caption?:string;children:ReactNode}) {
   const surface=useContext(BetaSurface),trigger=useRef<HTMLButtonElement>(null);
   const [open,setOpen]=useState(false);
   return <Popover.Root open={open} onOpenChange={setOpen}>
-    <Popover.Trigger ref={trigger} render={<BetaButton variant="icon"/>} id={id} aria-label={label} title={label}><Ellipsis className="icon"/></Popover.Trigger>
+    <Popover.Trigger ref={trigger} render={<BetaButton variant={caption?'quiet':'icon'}/>} id={id} aria-label={label} title={label}>
+      {caption?<>{caption}<ChevronDown className="icon" aria-hidden/></>:<Ellipsis className="icon"/>}
+    </Popover.Trigger>
     <Popover.Portal container={surface}><Popover.Positioner align="end" sideOffset={4} collisionPadding={12}>
       <Popover.Popup aria-label={label} className="beta-workspace-popover beta-action-list" onClickCapture={e=>{
         if(!(e.target instanceof Element)||!e.target.closest('a,button:not(:disabled)'))return;

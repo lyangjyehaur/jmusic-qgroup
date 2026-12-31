@@ -27,9 +27,15 @@ test('a pending publication that never arrived keeps the exact request and canno
 });
 test('legacy bot links select the exact activity and requested task without submitting any action or leaking invitation data',async({page,context})=>{
   let writes=0;page.on('request',request=>{if(['POST','PUT','PATCH','DELETE'].includes(request.method())&&request.url().includes('/activities/'))writes++;});
-  for(const [action,path,title] of [['join','signup','新增報名'],['conditions','conditions','安排版本與確認'],['settlement','settlement','逐人結算'],['manage','arrangements','編輯活動安排']]){await page.goto('/?event=listen&action='+action);await expect(page).toHaveURL('/activities/listen/'+path);await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();}await page.goto('/?event=listen&action=finance');await expect(page).toHaveURL('/activities/listen/finance');await expect(page.getByRole('heading',{name:'收付款帳本',exact:true})).toBeVisible();expect(writes).toBe(0);
-  await page.goto('/?event=listen&action=onsite');await expect(page).toHaveURL('/activities/listen/attendance?preset=onsite');await expect(page.getByRole('link',{name:'登入',exact:true})).toBeVisible();expect(writes).toBe(0);
-  await page.goto('/?event=invite&action=join');await expect(page.getByRole('heading',{name:'私人活動',exact:true})).toHaveCount(0);await expect(page.getByRole('link',{name:'登入',exact:true})).toBeVisible();await login(context,'bob');await page.reload();await expect(page.getByRole('alert')).toHaveText('找不到活動或尚未公開');await login(context);await page.reload();await expect(page.getByRole('dialog').getByRole('heading',{name:'私人活動',exact:true})).toBeVisible();expect(writes).toBe(0);
+  await page.goto('/?event=listen&action=join');await expect(page).toHaveURL('/beta/activities/listen?view=join');
+  await expect(page.getByRole('heading',{name:'登入後繼續報名'})).toBeVisible();
+  await page.goto('/?event=listen&action=conditions');await expect(page).toHaveURL('/beta/activities/listen?view=roster&mode=conditions');
+  await expect(page.getByRole('region',{name:'活動安排'})).toBeVisible();
+  await page.goto('/?event=listen&action=manage');await expect(page).toHaveURL('/beta/activities/listen/edit');
+  await expect(page.getByRole('heading',{name:'登入後繼續編輯活動'})).toBeVisible();
+  for(const [action,path,title] of [['settlement','settlement','逐人結算']]){await page.goto('/?event=listen&action='+action);await expect(page).toHaveURL('/activities/listen/'+path);await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();}await page.goto('/?event=listen&action=finance');await expect(page).toHaveURL('/activities/listen/finance');await expect(page.getByRole('heading',{name:'收付款帳本',exact:true})).toBeVisible();expect(writes).toBe(0);
+  await page.goto('/?event=listen&action=onsite');await expect(page).toHaveURL('/beta/activities/listen?preset=onsite&view=roster&mode=attendance');await expect(page.getByRole('link',{name:'登入後繼續',exact:true})).toBeVisible();expect(writes).toBe(0);
+  await page.goto('/?event=invite&action=join');await expect(page.getByRole('heading',{name:'私人活動',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'前往 QQ 登入'})).toBeVisible();await login(context,'bob');await page.reload();await expect(page.getByRole('alert')).toHaveText('找不到活動或尚未公開');await login(context);await page.reload();await expect(page.getByRole('region',{name:'活動報名'}).getByRole('heading',{name:'私人活動',exact:true})).toBeVisible();expect(writes).toBe(0);
 });
 for(const kind of ['create','save'] as const)test('a completed '+kind+' raced by publication preserves the exact local input and opens the published activity across reload',async({page,context})=>{
   await login(context);let id=kind==='save'?await create(page):'',writes=0;

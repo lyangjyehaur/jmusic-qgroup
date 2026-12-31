@@ -39,3 +39,68 @@ test('duplicate本人 receives an actionable block, storage denial prevents writ
 test('account switches reject old claim forms, while cross-tab logout clears a delayed request and cannot restore identity input',async({page,context})=>{
   const {id,person}=await setup(context),claim=await issued(context,id,person.id);await page.goto('/activities/'+id+'/claims?person='+person.id);await page.getByLabel('認領原因',{exact:true}).fill('本人核對');await final(page).check();await login(context,'bob');await page.getByRole('button',{name:'建立認領邀請',exact:true}).click();await expect(page.getByText('目前帳號已變更；請重新整理並確認帳號',{exact:true})).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.goto('/activities/'+id+'/claims/'+claim.token);let release!:()=>void,seen!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;}),intercepted=new Promise<void>(resolve=>{seen=resolve;});await page.route('**/api/v2/activities/'+id+'/claims/preview/'+claim.token+'/request',async route=>{const response=await route.fetch();seen();await gate;await route.fulfill({response});});await request(page);await intercepted;const account=await context.newPage();try{await account.goto('/me/accounts');await account.getByRole('button',{name:'登出此裝置',exact:true}).click();await expect(page.getByRole('button',{name:'重試認領',exact:true})).toHaveCount(0);release();await expect.poll(()=>durableRows(page)).toEqual([]);await expect.poll(()=>durableRows(page,'versions')).toEqual([]);await expect(page.getByText('認領申請已提交，請等待管理人核對。',{exact:true})).toHaveCount(0);}finally{release();await account.close();}
 });
+
+test('P2D keeps the selected guest and payment through a private Beta claim',async({page,context})=>{
+  const {id,person}=await setup(context,'manager',{visibility:'invitation'});
+  await page.setViewportSize({width:320,height:720});
+  const base='/beta/activities/'+id;
+  await page.goto(base);
+  await page.getByRole('link',{name:'邀請本人認領'}).click();
+  await expect(page).toHaveURL(base+'/claims?person='+person.id);
+  await expect(page.getByRole('dialog',{name:'代報認領'})).toContainText('被代報同行');
+  await expect(page.getByRole('combobox',{name:'處理對象'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'建立認領邀請'})).toBeDisabled();
+  await page.getByLabel('認領原因').fill('當面核對');
+  await page.getByRole('button',{name:'建立認領邀請',exact:true}).click();
+  const token=await page.getByRole('link',{name:/本人認領連結/}).getAttribute('href');
+  expect(token).toContain(base+'/claims/');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await login(context,'bob');await page.goto(token!);
+  await expect(page.getByText('小青（原代報管理人）')).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('私有活動地點');
+  await page.getByRole('checkbox',{name:/我就是/}).click();
+  await expect(page.getByRole('button',{name:'提交認領申請'})).toBeDisabled();
+  await page.getByRole('checkbox',{name:/保留原付款/}).click();
+  await page.getByRole('button',{name:'提交認領申請',exact:true}).click();
+  await expect(page.getByText('你的申請正在等待管理人核對。')).toBeVisible();
+  expect((await context.request.get('/api/v2/activities/'+id,{headers:await headers(context)})).status()).toBe(404);
+  await login(context);await page.goto(base+'/claims');
+  await page.getByRole('button',{name:'核對申請',exact:true}).click();
+  await page.getByLabel('認領原因').fill('本人已核對');
+  const submit=page.getByRole('button',{name:'通過認領',exact:true});
+  await expect(submit).toBeDisabled();
+  await page.getByRole('checkbox',{name:/已核對申請人/}).click();
+  await submit.click();await expect(page.getByText('已通過',{exact:true})).toBeVisible();
+  await login(context,'bob');await page.goto(token!);
+  await expect(page.getByText(/已認領為 小白/)).toBeVisible();
+  const data=await (await context.request.get('/api/v2/activities/'+id+'/registration',{headers:await headers(context)})).json();
+  expect(data.people[0]).toMatchObject({id:person.id,isMe:true,paymentLocked:true,payerName:'小青'});
+});
+
+test('Beta claim links keep the target on reload and require confirmation to replace a live link',async({page,context})=>{
+  const {id,person}=await setup(context);
+  const base='/beta/activities/'+id, target=base+'/claims?person='+person.id;
+  await page.goto(target);
+  const sheet=page.getByRole('dialog',{name:'代報認領'});
+  await expect(sheet.getByLabel('認領原因')).toBeEnabled();
+  await sheet.getByRole('button',{name:'關閉',exact:true}).click();
+  await expect(page).toHaveURL(base+'#participants');
+  const claim=await issued(context,id,person.id);
+  await page.goto(target);
+  const link=sheet.getByRole('link',{name:/本人認領連結/});
+  await expect(link).toHaveAttribute('href',base+'/claims/'+claim.token);
+  await sheet.getByRole('button',{name:'重新邀請'}).click();
+  await sheet.getByLabel('認領原因').fill('需要重新發送');
+  const replace=sheet.getByRole('button',{name:'重新建立邀請'});
+  await expect(replace).toBeDisabled();
+  await sheet.getByRole('checkbox',{name:/重新邀請會撤銷/}).click();
+  await replace.click();
+  await expect(link).toBeVisible();
+  await expect(link).not.toHaveAttribute('href',base+'/claims/'+claim.token);
+  await page.reload();
+  await sheet.getByRole('button',{name:'撤銷邀請',exact:true}).click();
+  await sheet.getByLabel('認領原因').fill('已取消');
+  await sheet.getByRole('button',{name:'撤銷認領邀請'}).click();
+  await expect(link).toHaveCount(0);
+  await expect.poll(async()=>(await info(context,id)).claims.filter((c:{status:string})=>c.status==='revoked')).toHaveLength(2);
+});

@@ -21,13 +21,18 @@ export const ActivityDraft = z.object({
 });
 // Omitted flags retain the original draft payload and its create-intent signature.
 export const CreateActivityDraft = z.object({ values: ActivityArrangementInput,clientIntent:CreateIntent.optional(),publish:z.literal(true).optional(),confirm:z.literal(true).optional(),acceptConditions:z.literal(true).optional() }).strict().refine(input=>!input.publish||(input.confirm===true&&input.acceptConditions===true));
-export const SaveActivityDraft = z.object({ revision: z.number().int().min(0), values: ActivityArrangementInput, reason: text(200).default('') }).strict();
+// Published activities store the duration in hours. Accept a whole number of
+// minutes for extensions while keeping draft creation on its original scale.
+const editedValues=ActivityArrangementInput.extend({
+  durationHours:z.number().min(1).max(24).refine(h=>Math.round(h*60)/60===h).default(3),
+});
+export const SaveActivityDraft = z.object({ revision: z.number().int().min(0), values: editedValues, reason: text(200).default('') }).strict();
 export const RemoveActivityDraft = z.object({ revision: z.number().int().min(0), confirm: z.literal(true) }).strict();
 export const PublishActivityDraft = z.object({ revision: z.number().int().min(0), confirm: z.literal(true), acceptConditions: z.literal(true) }).strict();
 export const ActivityDraftResult = z.object({ id: z.string(), revision: z.number().int().min(0), removed: z.boolean() });
 export const ActivityDraftOperationResult = z.discriminatedUnion('state', [z.object({state:z.literal('not_found')}),z.object({state:z.literal('completed'),result:ActivityDraftResult})]);
 export const ActivityDraftList = z.object({ drafts: z.array(z.object({ id: z.string(), title: z.string(), startsAt: z.string(), ownerName: z.string(), isOwner: z.boolean(), canEdit: z.boolean(), revision: z.number().int() })), page: z.number().int(), hasMore: z.boolean() });
-export const ActivityArrangements = ActivityDraft.extend({assisted:z.boolean()});
+export const ActivityArrangements = ActivityDraft.extend({assisted:z.boolean(),values:editedValues});
 export const ConditionArrangement = z.object({category:z.string(),starts_at:z.string(),duration_hours:z.number().nullable(),location:z.string(),description:z.string(),withdrawal_deadline:z.string(),timezone:z.string().nullable(),fee_policy:z.string()});
 export const ConditionVersion = z.object({version:z.number().int(),arrangement:ConditionArrangement,summary:z.string(),createdAt:z.string(),actorName:z.string()});
 export const ActivityConditions = z.object({id:z.string(),revision:z.number().int(),current:ConditionVersion,history:z.array(ConditionVersion),page:z.number().int(),hasMore:z.boolean(),canRespond:z.boolean(),people:z.array(z.object({id:z.string(),name:z.string(),status:z.string(),confirmationState:z.string(),acceptedVersion:z.number().int().nullable()}))});

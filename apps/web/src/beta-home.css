@@ -70,7 +70,7 @@
 .beta-app .home-next-links,.beta-app .home-song-links{display:flex;gap:var(--beta-space-px-7);flex-wrap:wrap}
 .beta-app .home-next-links{padding-bottom:var(--beta-space-px-14)}
 .beta-app .home-next-links a,.beta-app .home-song-links a{display:flex;align-items:center;justify-content:center;background:var(--soft);border-radius:11px;font-weight:550;font-size:var(--beta-font-px-13)}
-.beta-app .home-next-links a{padding:var(--beta-space-px-7) var(--beta-space-px-10);flex:1 1 0;min-width:0;min-height:42px;gap:var(--beta-space-px-6)}
+.beta-app .home-next-links a{padding:var(--beta-space-px-7) var(--beta-space-px-10);flex:1 1 auto;min-width:0;min-height:44px;gap:var(--beta-space-px-6)}
 .beta-app .home-next-links span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .beta-app .home-next-links .icon{color:var(--active);width:16px;flex:none}
 .beta-app .beta-task-row .task-count{background:var(--soft);border-radius:8px;padding:var(--beta-space-px-4) var(--beta-space-px-8);flex:none}
@@ -80,3 +80,11 @@
 @media(hover:hover){
  .beta-app .home-next-links a:hover,.beta-app .home-song-links a:hover{background:var(--edge);color:var(--active)}
 }
+.beta-app .personal-history .my-records{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;color:var(--active);font-size:14px;padding-inline:0}
+.beta-app .personal-history .my-records:not(:first-child){border-top:1px solid var(--edge);border-radius:0}
+.beta-app .beta-home div.personal-history{padding-block:4px}
+.beta-app .home-next-links[data-onsite] a{background:var(--green);color:var(--active)}
+.beta-app .home-next-links[data-onsite] a:has(span){flex-basis:100%;order:-1}
+.beta-app .home-settings .sheet{box-shadow:none;background:transparent;border-color:var(--edge)}
+.beta-app .home-settings .beta-personal-link{font-size:13px;color:var(--muted);min-height:44px}
+.beta-app .home-settings .beta-personal-link:is(:hover,:focus-visible){color:var(--ink)}

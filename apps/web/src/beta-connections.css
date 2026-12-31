@@ -72,10 +72,7 @@
  .beta-app .beta-song-row[data-compact] .beta-song-summary .faces>:nth-child(n+2){display:none}
  .beta-app .beta-song-row[data-compact]:has(>.circle) .playlist-cover{display:none}
 }
-.beta-app .duet-preview .beta-dialog-heading h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.beta-app .duet-preview .beta-dialog-heading{position:absolute;right:18px;top:24px;z-index:var(--beta-layer-1)}
 .beta-app .duet-preview .beta-dialog-body{margin-top:0}
-.beta-app .duet-preview .music-person{padding-right:var(--beta-space-px-46)}
 .beta-app .duet-preview .music-person p{font-size:var(--beta-font-px-13)}
 .beta-app .duet-preview .music-scroll h3{color:var(--muted)}
 .beta-app .duet-preview .music-scroll .duet-box h3{color:var(--ink);font-size:var(--beta-font-px-16)}
@@ -84,7 +81,6 @@
 .beta-app .duet-preview .music-pick-levels,.beta-app .duet-preview .music-comparison-labels{grid-template-columns:repeat(2,72px);gap:var(--beta-space-px-6);text-align:center}
 .beta-app .duet-preview .music-pick-levels .music-degree{flex-direction:column;justify-content:center;gap:var(--beta-space-px-3)}
 .beta-app .duet-preview .music-pick-levels .music-degree[data-who=other] .music-degree-meter{color:#9079c9}
-.beta-app .duet-preview .music-degree-meter i{height:10px}
 @media(--app-beta-smallest){
  .beta-app .duet-preview .music-comparison-heading svg{display:none}
 }
@@ -123,3 +119,20 @@
 @media(--app-beta-playlist-phone){
  .beta-app .beta-playlist .beta-song-filters:has(button:nth-child(6)) button{padding-inline:var(--beta-space-px-4)}
 }
+.beta-app .profile-event .beta-select{max-width:100%;min-width:0;width:100%;margin:4px 0}
+.beta-app .profile-event .beta-select>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.beta-app .profile-event .shared-set{border-top:1px solid var(--edge);padding-top:12px}
+.beta-app .profile-event .shared-set .duet-box{padding:0;border:0}
+.beta-app .profile-event .duet-track{min-height:44px}
+.beta-app .connection-profile .all-picks{width:100%;min-height:44px;font-size:14px;color:var(--active)}
+.beta-app .connection-profile .discovery-section-title .segments button{min-height:40px}
+.beta-app .interest-connections .peer-match{display:flex;align-items:center;gap:4px;min-height:44px;min-width:0;overflow-wrap:anywhere;font-size:13px;color:var(--muted);text-align:right}
+.beta-app .interest-connections .peer-match .icon{flex:none;width:14px}
+@media(max-width:849px){
+ .beta-app .connection-grid[data-shared]>aside{order:-1}
+}
+.beta-app .interest-connections[data-topic]{padding:8px 16px;margin-bottom:10px;background:linear-gradient(115deg,color-mix(in srgb,var(--accent-tint) 14%,var(--surface)),var(--surface));--accent-tint:#cf8c69}
+.beta-app .interest-connections[data-topic=anime]{--accent-tint:#9492dc}
+.beta-app .interest-connections[data-topic]>.row{margin:0;gap:12px}
+.beta-app .interest-connections[data-topic] .duet-track>span:nth-child(2){display:grid;gap:2px}
+.beta-app .interest-connections[data-topic] .duet-track :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
