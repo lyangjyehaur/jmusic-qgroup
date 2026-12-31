@@ -1,3 +1,4 @@
+import { withActivityCards } from './activity-card-summary';
 import {attachLive,type LiveOptions} from './live-feature';
 import {registerGroupAdmissionHooks} from './group-admission-hooks';
 import {createApplicationHost,registerApplicationRequests,registerApplicationHealth,registerApplicationFrontend} from './http-application';
@@ -236,11 +237,17 @@ export function createApp(options: AppOptions) {
     registerParticipation(app, db, security, now, options.qq?.clientId ?? options.qqProfileClientId);
     app.get('/api/v2/me/activities', async request => {
       const user=security.scopedMember(request),query=MyActivitiesQuery.parse(request.query);
-      return db.transaction(()=>listMyActivities(db,user.id,query.page,now(),query))();
+      return db.transaction(()=>{
+        const result=listMyActivities(db,user.id,query.page,now(),query);
+        return query.cards==='1'?withActivityCards(db,result,options.qq?.clientId??options.qqProfileClientId):result;
+      })();
     });
     app.get('/api/v2/activities', async request => {
       const query = ActivitiesQuery.parse(request.query);
-      return db.transaction(()=>listActivities(db, query.page, query.period, now(), query, activityViewer(security,request)))();
+      return db.transaction(()=>{
+        const viewer=activityViewer(security,request),result=listActivities(db,query.page,query.period,now(),query,viewer);
+        return query.cards==='1'&&viewer?withActivityCards(db,result,options.qq?.clientId??options.qqProfileClientId):result;
+      })();
     });
     app.get('/api/v2/activities/:id', async request => {
       const { id } = ActivityPath.parse(request.params);

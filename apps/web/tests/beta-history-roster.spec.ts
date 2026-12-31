@@ -232,6 +232,7 @@ test('focused companion flow keeps the source URL and payment choice, and return
   await page.setViewportSize({width:320,height:720});await page.goto(from);
   await page.getByRole('link',{name:'新增同行',exact:true}).click();
   await expect(page.locator('.beta-roster-tools')).toHaveCount(0);
+  await page.locator('.beta-guest-fields summary').click();
   await expect(page.getByRole('combobox',{name:'付款方式'})).toHaveText('由我付款');
   await page.locator('#signup-name-0').fill('同行甲');
   await button(page,'預覽報名').click();
@@ -270,6 +271,8 @@ test('imminent activity links only the current participant’s room and active p
 test('live hosts can mark one person in place, then review finish without ending the activity',async({page,context})=>{
   const id=await published(context);await add(context,id,['小藍']);await lifecycle(context,id,'start');
   await page.setViewportSize({width:320,height:780});await page.goto(base(id));
+  await expect(page.getByRole('link',{name:'點名',exact:true})).toBeVisible();
+  await button(page,'更多活動操作').click();
   await expect(button(page,'結束活動')).toBeVisible();
   await page.getByRole('link',{name:'調整分房',exact:true}).click();
   await expect(page.getByRole('dialog',{name:'分配包間'})).toBeVisible();

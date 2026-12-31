@@ -72,6 +72,7 @@ test('beta keeps the signup, waiting list and withdrawal on the event page', asy
   const action = (name: string) => page.getByRole('button', {name, exact:true});
   await action('發布活動').click();
   await expect(page.getByRole('heading', {name:'週末唱歌'})).toBeVisible();
+  await action('活動說明').click();
   await expect(page.getByText('平分', {exact:true})).toBeVisible();
   await expect(action('退出報名')).toBeVisible();
   const eventURL = page.url();
@@ -380,4 +381,24 @@ test.describe('Beta touch controls',()=>{
     await expect(page.locator('.beta-app')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   });
+});
+
+test('member cards load without per-card details and roster, unavailable sections keep deep links',async({page,context})=>{
+  await login(context,'bob');
+  const details:string[]=[];
+  page.on('request',request=>{
+    if(/\/api\/v2\/activities\/[^/]+(\/roster)?$/.test(new URL(request.url()).pathname))details.push(request.url());
+  });
+  await page.goto('/beta/activities');
+  const card=page.locator('.card[href$="/activities/listen"]');
+  await expect(card.locator('.host')).toContainText('發起');
+  expect(details).toEqual([]);
+  await card.click();
+  await expect(page.locator('.info h1')).toBeVisible();
+  await expect(page.getByRole('tab',{name:'歌單'})).toHaveCount(0);
+  await expect(page.getByRole('tab',{name:'分房'})).toHaveCount(0);
+  await page.getByRole('button',{name:'更多活動內容'}).click();
+  await expect(page.getByRole('link',{name:'歷史',exact:true})).toBeVisible();
+  await page.goto('/beta/activities/listen?view=rooms');
+  await expect(page.getByRole('tab',{name:'分房'})).toBeVisible();
 });

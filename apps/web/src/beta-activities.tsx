@@ -31,7 +31,7 @@ import { Link, useLocation, useHref, useNavigate, useParams, useSearchParams, us
 import { hasBetaListPosition, useBetaListPosition } from './beta-list-navigation';
 import { attending, past, useBetaActivityFeed } from './beta-activity-feed';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, SlidersHorizontal, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar, Pencil, UsersRound } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, SlidersHorizontal, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar, UsersRound } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivitiesQuery, ActivityRoster, ActivityView, ListedActivity, Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
@@ -42,7 +42,7 @@ import { activityCategoryLabel } from './activity-categories';
 import { useActivityDetailRefresh } from './activity-detail-refresh';
 import { BetaRegistration } from './activity-registration';
 import { BetaCreate, BetaQuickArrangementEditor } from './activity-drafts';
-import { betaQuickFields, type BetaQuickField } from './beta-quick-arrangement';
+import { type BetaQuickField } from './beta-quick-arrangement';
 import { LegacyLocalGuard } from './legacy-local-guard';
 import { uiText } from './language';
 import { BetaActivityManagement } from './beta-activity-management';
@@ -84,14 +84,14 @@ function calendar(event:ActivityView) {
   return {date,label,week,today:date===today,range:time.startClock?time.startClock+' – '+time.endText:time.date+' · '+time.duration};
 }
 
-function Faces({people,detail,total}:{people:Participants|undefined;detail:ActivityView|undefined;total:number}) {
+function Faces({people,detail,total,card}:{card:Event['card'];people:Participants|undefined;detail:ActivityView|undefined;total:number}) {
   if(!total)return null;
-  const faces=people&&detail?cardFaces(people,detail.capabilities?.ownerName,detail.ownerAvatarUrl):null;
+  const faces=card?.faces??(people&&detail?cardFaces(people,detail.capabilities?.ownerName,detail.ownerAvatarUrl):null);
   return <span className="faces" aria-hidden="true">
     {faces===null ? Array.from({length:Math.min(total,4)},(_,index)=>
       <span key={index} className="avatar face-slot"/>) :
-      faces.length ? faces.map(person=>
-        <Avatar key={person.id} size={23} name={person.name} url={person.avatarUrl}/>) :
+      faces.length ? faces.map((person,index)=>
+        <Avatar key={index} size={23} name={person.name} url={person.avatarUrl}/>) :
         <span className="avatar face-slot"><UsersRound size={14}/></span>}
   </span>;
 }
@@ -141,10 +141,10 @@ const entranceDelay=(index:number)=>index<5?index*26+'ms':undefined;
 function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:string;delay?:string}) {
   const node=useRef<HTMLAnchorElement>(null),[visible,setVisible]=useState(false);
   useEffect(()=>{
-    if(viewer.authenticated&&node.current)return watchCard(node.current,setVisible);
-  },[viewer.authenticated]);
-  const {detail,roster}=useEvent(viewer,e.id,visible && viewer.authenticated);
-  const owner=detail.data?.capabilities?.ownerName;
+    if(!e.card&&viewer.authenticated&&node.current)return watchCard(node.current,setVisible);
+  },[viewer.authenticated,!!e.card]);
+  const {detail,roster}=useEvent(viewer,e.id,!e.card && visible && viewer.authenticated);
+  const owner=e.card?.ownerName??detail.data?.capabilities?.ownerName;
   const closed=closedActivity(e);
   const action=closed?(closed.record?uiText('活動紀錄'):uiText('查看詳情')):
     e.myConfirmationState==='pending'?uiText('查看變更'):e.myRegistration==='confirmed'?uiText('我的安排'):
@@ -158,10 +158,10 @@ function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:stri
       <Badge event={e} closed={closed}/>
     </div>
     <h2>{e.title}</h2>
-    {viewer.authenticated && <div className="meta host">{owner ? <><Avatar size={18} url={detail.data?.ownerAvatarUrl} name={owner}/><span>{owner} 發起</span></>:!detail.isError&&<span className="host-slot" aria-hidden="true"/>}</div>}
+    {viewer.authenticated && <div className="meta host">{owner ? <><Avatar size={18} url={e.card?.ownerAvatarUrl??detail.data?.ownerAvatarUrl} name={owner}/><span>{owner} 發起</span></>:!detail.isError&&<span className="host-slot" aria-hidden="true"/>}</div>}
     <div className="meta"><MapPin className="icon"/><span>{e.location||'地點待定'}</span></div>
     <div className="row bottom"><span className="flex">
-      {viewer.authenticated&&!detail.isError&&!roster.isError&&<Faces people={roster.data?.participants} detail={detail.data} total={e.confirmed}/>}
+      {viewer.authenticated&&(e.card||!detail.isError&&!roster.isError)&&<Faces card={e.card} people={roster.data?.participants} detail={detail.data} total={e.confirmed}/>}
       <span className="count">{count(e)}</span>
     </span>
       <span className="action">{action}<ChevronRight className="icon"/></span>
@@ -187,7 +187,7 @@ function groupEvents(pages:readonly {events:Event[]}[],mine:boolean,hosted:boole
 
 function Timeline({viewer,tab,q,status,onClear,plans}:{viewer:Viewer;tab:number;q:string;status:Status;onClear:()=>void;plans:ReturnType<typeof usePlans>}) {
   const mine=tab===1,hosted=tab===2,personal=mine||hosted,location=useLocation();
-  const list=useBetaActivityFeed(viewer,tab,q,status);
+  const list=useBetaActivityFeed(viewer,tab,q,status,undefined,true,'cards');
   const filter=new URLSearchParams(location.search).get('status');
   const only=viewer.authenticated&&!mine&&(filter==='answered'&&tab===0||filter==='survey'||filter==='interest'||filter==='poll')?filter:undefined;
   const rounds=mine||status!=='all'||filter==='formal'?[]:plans.data?.pages.flatMap(page=>page.plans)??[];
@@ -220,18 +220,17 @@ function Timeline({viewer,tab,q,status,onClear,plans}:{viewer:Viewer;tab:number;
   </>;
 }
 
-function Description({title,text,action,fold=false}:{title:string;text:string;action?:React.ReactNode;fold?:boolean}) {
+function Description({title,text,fold=false}:{title:string;text:string;fold?:boolean}) {
   const [expanded,setExpanded]=useState(false);
-  if(!text&&!action)return null;
+  if(!text)return null;
   if(fold&&text)return <section className="desc">
     <div className="beta-quick-heading">
       <BetaButton variant="plain" className="beta-fold" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{title}<ChevronDown className="icon" aria-hidden/></BetaButton>
-      {action}
     </div>
     {expanded&&<p className="para">{text}</p>}
   </section>;
   const long=text.length>100||text.split('\n').length>4;
-  return <section className="desc">{action?<div className="beta-quick-heading"><h2>{title}</h2>{action}</div>:<h2>{title}</h2>}
+  return <section className="desc"><h2>{title}</h2>
     {text&&<p className={'para'+(long&&!expanded?' clamped':'')}>{text}</p>}
     {long&&<BetaButton variant="plain" className="read-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'收起':'展開全部'}<ChevronDown className="icon"/></BetaButton>}
   </section>;
@@ -271,8 +270,10 @@ function ActivityDetail({id,viewer,history,covered=false}:DetailProps) {
   const d=calendar(event),owner=event.capabilities?.ownerName;
   const caps=participant?undefined:event.capabilities;
   const hasSettlement=event.capabilities?.hasSettlement;
-  function shortcut(field:BetaQuickField){return !onsite&&caps?.canEditArrangements&&viewer.authenticated?<BetaButton variant="icon" className="beta-quick-trigger" aria-label={betaQuickFields[field].title} title={betaQuickFields[field].title}
-    onClick={e=>{quickTrigger.current=e.currentTarget;setQuickField(field);}}><Pencil className="icon"/></BetaButton>:null;}
+  function quickEdit(field:BetaQuickField){
+    quickTrigger.current=document.getElementById('beta-management-trigger')??heading.current;
+    setQuickField(field);
+  }
   function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
   async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
   const stage=participationStage(event),closed=closedActivity(event);
@@ -310,31 +311,35 @@ function ActivityDetail({id,viewer,history,covered=false}:DetailProps) {
     <div className="beta-party-event"><strong>{event.title}</strong><span>{d.label} · {d.range}{event.location&&' · '+event.location}</span></div>
     <BetaWorkspaceLoader key={viewer.scope+id+focused} kind={view==='finance'?'finance':'roster'} people={roster.data?.participants} capabilities={caps} eventId={id} viewer={viewer}/>
   </div>;
-  return <><Back label={<span className="beta-detail-tools">
-    <span>{activityCategoryLabel(event.category)}</span>
+  const header=(more?:React.ReactNode)=><><Back label={<span className="beta-detail-tools">
+    {!more&&<span>{activityCategoryLabel(event.category)}</span>}
     {view==='overview'&&!record&&!onsite&&<Link className="quiet" aria-label="分享活動" to={base+'/'+encodeURIComponent(id)+'/share'}
       state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>
       <Share2 className="icon" aria-hidden/>分享
     </Link>}
+    {more}
   </span>}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
-    <ActivityNavigation view={view} share={onsite||record?base+'/'+encodeURIComponent(id)+'/share':undefined} showFees={!!(hasSettlement||caps?.canManageSettlement)} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
-    {view==='overview'&&<div className="beta-detail" data-stage={stage}>
+  </>;
+  const sections=caps?.isOwner?undefined:event.sections;
+  const signupFirst=!!sections&&!closed&&!onsite&&!self&&event.registrationOpen;
+  return <><ActivityNavigation header={header} signupFirst={signupFirst} sections={sections} view={view} share={onsite||record?base+'/'+encodeURIComponent(id)+'/share':undefined} showFees={!!(hasSettlement||caps?.canManageSettlement)} repeatId={viewer.authenticated&&event.phase!=='draft'?id:undefined}>
+    {view==='overview'&&<div className="beta-detail" data-stage={stage} data-registered={self?.status}>
       <div className="beta-info-column">
-      <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
+      <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1></div>
         <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div className="beta-quick-copy"><b>{d.label} · {d.week}</b><small>{d.range}</small></div>
           {['live','today','tomorrow'].includes(stage)&&<span className="beta-timing" data-live={stage==='live'}>{stage==='live'?'進行中':stage==='today'?'今天':'明天'}</span>}
-          {shortcut('time')}</div>
+          </div>
         <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b className="beta-quick-copy">{event.location||'地點待定'}</b>
           {onsite&&event.location.trim()&&<a className="quiet beta-map" target="_blank" rel="noopener noreferrer" aria-label="在高德地圖搜尋地點"
             href={'https://uri.amap.com/search?keyword='+encodeURIComponent(event.location.trim())}><Navigation className="icon" aria-hidden/>地圖</a>}
-          {shortcut('location')}</div>
+          </div>
         <div className="beta-host-line">
           {owner&&<div className="detailrow"><Avatar size={36} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
           {stage==='elapsed'&&closed&&<h2 className="beta-elapsed" aria-live="polite">{closed.title}</h2>}
-          {!participant&&viewer.authenticated&&<BetaActivityManagement onExtend={()=>{quickTrigger.current=heading.current;setQuickField('extend');}} event={event} viewer={viewer} heading={heading}/>}
+          {!participant&&viewer.authenticated&&<BetaActivityManagement onQuickEdit={quickEdit} event={event} viewer={viewer} heading={heading}/>}
         </div>
-        {!record&&event.feePolicy&&<><div className="divider"/><Description fold={!!closed||onsite&&self?.status==='confirmed'} title="費用" text={event.feePolicy}/></>}
+        {!record&&event.feePolicy&&<><div className="divider"/><Description fold={!!closed||!!self} title="費用" text={event.feePolicy}/></>}
         {record&&(event.description||event.feePolicy)&&<details className="beta-original-info">
           <summary>活動資訊<ChevronDown className="icon" aria-hidden/></summary>
           {event.description&&<Description title="活動說明" text={event.description}/>}
@@ -342,8 +347,8 @@ function ActivityDetail({id,viewer,history,covered=false}:DetailProps) {
         </details>}
         {history}
       </section>
-      {!record&&(event.description||!onsite&&caps?.canEditArrangements)&&<div className="sheet beta-description">
-        <Description fold={fold} title="活動說明" text={event.description} action={shortcut('description')}/>
+      {!record&&event.description&&<div className="sheet beta-description">
+        <Description fold={fold||!!self} title="活動說明" text={event.description}/>
       </div>}
       </div>
       <aside className="side">
@@ -429,7 +434,7 @@ export default function BetaActivities({create=false,overlay}:{create?:boolean;o
   const fromEvent=copyId&&from.split(/[?#]/)[0]===base+'/'+encodeURIComponent(copyId);
   const drafts=from===betaDrafts;
   const legacyCreate=copyId?'/activities/new?'+new URLSearchParams({copyFrom:copyId}):location.pathname.slice(5);
-  return <BetaShell legacyInMenu={(list||isJoinPage(location)||(new URLSearchParams(location.search).has('preset')&&!!activityTask(location)))&&viewer.authenticated} focusPage={!list} legacy={id&&isJoinPage(location)?'/activities/'+encodeURIComponent(id)+'/signup':id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):legacyCreate} actions={list&&
+  return <BetaShell legacyInMenu={(list||!!id)&&viewer.authenticated} focusPage={!list} legacy={id&&isJoinPage(location)?'/activities/'+encodeURIComponent(id)+'/signup':id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):legacyCreate} actions={list&&
     <div className="flex beta-list-actions">
       {!group&&viewer.liveEnabled&&<ListLiveLink viewer={viewer}/>}
       <Link className="btn beta-create-link" aria-label="發起活動" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/><span>發起活動</span></Link>

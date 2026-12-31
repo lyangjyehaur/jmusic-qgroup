@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ArrowDownWideNarrow, ChevronRight } from 'lucide-react';
 import { createMusicSearchRank, type MusicSearchEntry } from '@qgroup/domain';
 import { Link, useLocation, useSearchParams } from './router';
 import { BetaButton } from './beta-ui';
@@ -55,10 +55,10 @@ export function InterestList<T extends CatalogItem>({items,label,popularLabel,pl
   }
   return <div className="beta-discovery">
     {heading&&<h1 className="sr-only">{label}</h1>}
-    <DiscoveryTools q={q} label={'搜尋'+label} placeholder={placeholder} change={value=>update('q',value)}>
+    <DiscoveryTools q={q} leading={heading&&<span className="catalog-count">{results.length} {label==='番劇'?'部番劇':'個詞條'}</span>} label={'搜尋'+label} placeholder={placeholder} change={value=>update('q',value)}>
       {tools}
-      {order?<BetaSelect label="排序" value={order.value} disabled={false} options={order.options}
-        onChange={value=>update('sort',value)}/>:showPopularity&&<BetaSelect label="排序" value={sort} disabled={false} options={[['popular',popularLabel],['new','最近新增']]}
+      {order?<BetaSelect label="排序" icon={heading?<ArrowDownWideNarrow className="icon" aria-hidden/>:undefined} value={order.value} disabled={false} options={order.options}
+        onChange={value=>update('sort',value)}/>:showPopularity&&<BetaSelect label="排序" icon={heading?<ArrowDownWideNarrow className="icon" aria-hidden/>:undefined} value={sort} disabled={false} options={[['popular',popularLabel],['new','最近新增']]}
         onChange={value=>update('sort',value==='new'?value:'')}/>}
     </DiscoveryTools>
     {results.length?<DiscoveryList label={label}>{results.slice(0,limit).map(({item})=>render(item))}</DiscoveryList>

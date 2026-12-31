@@ -131,3 +131,19 @@ print(json.dumps(dict(rows=[dict(id=r['id'],name=r['nickname'],position=r['posit
     }finally{rmSync(folder,{recursive:true,force:true});}
   });
 });
+
+it('keeps the compact list member-only and excludes the organizer even without a portrait',async()=>{
+  const {app,db,bob}=await setup();
+  db.exec("UPDATE events SET owner_id='alice' WHERE id='listen'; UPDATE attendees SET status='confirmed' WHERE id='guest-active'");
+  const url='/api/v2/activities?cards=1';
+  const read=async(headers:Record<string,string>)=>{
+    const response=await app.inject({url,headers});
+    expect(response.statusCode,response.body).toBe(200);
+    return response.json().events.find((e:{id:string})=>e.id==='listen');
+  };
+  expect(await read({cookie:bob.cookie})).not.toHaveProperty('card');
+  const {card}=await read(bob);
+  expect(card.faces).toContainEqual({name:'未認領同行',avatarUrl:''});
+  expect(card.faces).not.toContainEqual({name:card.ownerName,avatarUrl:''});
+  expect(JSON.stringify(card)).not.toMatch(/同行原文|私人邀請|invitation|manager_id|user_id/);
+});

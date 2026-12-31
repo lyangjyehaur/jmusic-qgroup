@@ -243,9 +243,10 @@ test('overdue is not finished on QQ or detail and all three host choices require
   await expect(button(page,'確認結束並前往結算')).toBeEnabled();
   await expect(button(page,'確認結束活動')).toHaveCount(0);
   await button(page,'返回活動').click();
-  await button(page,'結束活動').click();
+  await open(page,'結束活動');
   await expect(button(page,'確認結束活動')).toBeEnabled();
   await button(page,'返回活動').click();
+  await button(page,'更多活動操作').click();
   await button(page,'延長活動').click();
   await expect(page.getByRole('dialog',{name:'延長活動'})).toBeVisible();
   expect(writes).toEqual([]);

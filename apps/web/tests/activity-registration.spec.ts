@@ -93,3 +93,31 @@ for(const capacity of [1,2,3])test('QQ join requires explicit allocation approva
   }
   expect(writes).toBe(1);
 });
+
+for(const entry of ['','?view=join'])test('Beta companion counts, blank draft and explicit proxy '+(entry||'detail'),async({page,context})=>{
+  const id=await published(context,{capacity:6});
+  await login(context,'bob');
+  const path='/beta/activities/'+id,button=(name:string)=>page.getByRole('button',{name,exact:true});
+  await page.setViewportSize({width:320,height:720});
+  await page.goto(path+entry);
+  await button('新增同行').click();
+  await expect(page.getByLabel('同行稱呼')).toBeFocused();
+  await page.reload();
+  await expect(button('我要報名')).toBeEnabled();
+  await expect(button('恢復本機原稿')).toHaveCount(0);
+  await button('新增同行').click();
+  await page.getByLabel('同行稱呼').fill('同行甲');
+  await button('預覽 2 人名額').click();
+  await expect(page.locator('.join-person')).toHaveCount(2);
+  await expect(page.locator('.join-person').first()).toContainText('本人');
+  await button('返回修改').click();
+  await button('只幫別人報名').click();
+  await button('預覽 1 人名額').click();
+  await expect(page.locator('.join-person')).toHaveCount(1);
+  await expect(page.locator('.join-person')).toContainText('同行甲');
+  await button('確認報名').click();
+  await expect(page.locator('.beta-my-guests')).toContainText('同行甲');
+  await expect(button('我要報名')).toBeVisible();
+  expect((await info(context,id)).selfRegistered).toBe(false);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

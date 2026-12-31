@@ -8,11 +8,11 @@ import { scopedHttp } from './http';
 export const past = (e:ActivityView) => e.archived || e.estimatedOver || ['ended','cancelled'].includes(e.phase);
 export const attending = (e:z.infer<typeof ListedActivity>)=>!past(e)&&e.phase!=='draft'&&!!e.myRegistration;
 
-export function useBetaActivityFeed(viewer:Viewer,tab:number,q:string,status:z.infer<typeof ActivitiesQuery>['status'],homeLimit?:number,enabled=true){
+export function useBetaActivityFeed(viewer:Viewer,tab:number,q:string,status:z.infer<typeof ActivitiesQuery>['status'],homeLimit?:number,enabled=true,projection:'list'|'cards'='list'){
   const personal=tab===1||tab===2;
   const home=homeLimit!==undefined;
   const list=useInfiniteQuery({
-    queryKey:['private',viewer.scope,'kimi-activities','beta',home?'home':tab,q,status],
+    queryKey:['private',viewer.scope,'kimi-activities','beta',home?'home':tab,q,status,projection],
     initialPageParam:1,refetchInterval:60000,enabled:enabled&&(!personal||viewer.authenticated),
     queryFn:async({pageParam:page,signal})=>{
       const http=scopedHttp(viewer);
@@ -21,6 +21,14 @@ export function useBetaActivityFeed(viewer:Viewer,tab:number,q:string,status:z.i
           return await http.requestContract('GET /api/v2/me/activities',{query:{page,q,status,view:'home'},signal});
         }catch(error){
           // An older server rejects unknown query keys before reading the list.
+          if(!(error instanceof ApiError)||![400,422].includes(error.status))throw error;
+        }
+      }
+      if(projection==='cards'&&viewer.authenticated){
+        try{
+          return personal?await http.requestContract('GET /api/v2/me/activities',{query:{page,q,status,cards:'1'},signal}):
+            await http.requestContract('GET /api/v2/activities',{query:{page,q,status,period:tab===3?'history':'upcoming',cards:'1'},signal});
+        }catch(error){
           if(!(error instanceof ApiError)||![400,422].includes(error.status))throw error;
         }
       }

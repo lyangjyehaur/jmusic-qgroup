@@ -86,3 +86,12 @@
 .beta-app .extension-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
 .beta-app .extension-options .quiet{padding:8px 4px;min-height:44px;background:var(--soft);border-radius:12px}
 .beta-app .extension-options [aria-pressed=true]{background:var(--ink);color:var(--paper,var(--surface))}
+.beta-app .beta-detail-tools .beta-activity-more{color:var(--ink);font-size:var(--beta-font-px-14);padding:0 4px}
+.beta-app .beta-action-list .beta-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-block:1px solid var(--edge);padding:6px 0}
+.beta-app .beta-action-list .beta-edit-grid .quiet{justify-content:center;background:var(--soft);min-width:86px}
+.beta-app .beta-detail[data-registered] .beta-host-line .detailrow{display:flex;gap:8px;color:var(--muted);font-size:var(--beta-font-px-14)}
+.beta-app .beta-detail[data-registered] .beta-host-line .detailrow small{display:inline;margin-left:6px}
+@media(--app-beta-mobile){
+  .beta-app .beta-detail .beta-description{order:3}
+  .beta-app .beta-detail[data-registered] .info .divider{margin-block:8px}
+}

@@ -12,6 +12,7 @@ export const Activity = z.object({
   archived: z.boolean(), confirmed: z.number().int(), waiting: z.number().int(), tentative: z.number().int(),
   feePolicy:z.string(),withdrawalDeadline:z.string().nullable(),conditionsVersion:z.number().int(),changeSummary:z.string(),visibility:z.string(),
   capabilities: ActivityCapabilities.optional(),
+  sections:z.object({rooms:z.boolean(),songs:z.boolean()}).optional(),
   ownerAvatarUrl: z.string().optional(),
 });
 export type ActivityView = z.infer<typeof Activity>;
@@ -26,6 +27,10 @@ export function activityListStatus(event: Pick<ActivityView, 'phase' | 'estimate
   return event.capacity > 0 && event.confirmed >= event.capacity ? 'full' : 'open';
 }
 export const ListedActivity = Activity.extend({
+  card:z.object({
+    ownerName:z.string(),ownerAvatarUrl:z.string(),
+    faces:z.array(z.object({name:z.string(),avatarUrl:z.string()})).max(4),
+  }).optional(),
   // Actual organizer identity; management authority may also include administrators.
   isOrganizer: z.boolean().optional(),
   myRegistration: z.enum(['confirmed','waiting','tentative']).nullable().optional(),

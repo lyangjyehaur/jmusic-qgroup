@@ -1,3 +1,4 @@
+import { betaQuickFields, type BetaQuickField } from './beta-quick-arrangement';
 import { DoorOpen, Archive, ArchiveRestore, Ban, CircleCheck, Flag, Pause, Pencil, Play, Trash2, UsersRound } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useSearchParams } from './router';
@@ -24,7 +25,8 @@ import { betaLifecycleAction, betaLifecycleMenuActions, betaLifecycleDraftMatche
 const icons={pause:Pause,resume:Play,formation:UsersRound,start:CircleCheck,finish:Flag,archive:Archive,unarchive:ArchiveRestore,cancel:Ban,remove:Trash2};
 const ChangeLifecycle=lazyPage(()=>import('./activity-lifecycle').then(module=>({default:module.BetaChangeActivityLifecycle})),{workspaceStyles:false});
 
-export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend:()=>void;event:ActivityView;viewer:Member;heading:RefObject<HTMLHeadingElement|null>}){
+export function BetaActivityManagement({event,viewer,heading,onQuickEdit}:{onQuickEdit:(field:BetaQuickField)=>void;event:ActivityView;viewer:Member;heading:RefObject<HTMLHeadingElement|null>}){
+  const onExtend=()=>onQuickEdit('extend');
   const client=useQueryClient(),[operation,setOperation]=useState<{action:BetaLifecycleAction;finishThenSettle?:boolean;settleFirst?:boolean}|null>(null),trigger=useRef<HTMLElement>(null),base=betaActivities+'/'+encodeURIComponent(event.id);
   const canEdit=event.capabilities?.canEditArrangements,page=useGroupPage()??undefined;
   const arrangement=useQuery({queryKey:['private',viewer.scope,'beta-activity-arrangement-local',event.id],enabled:!canEdit,staleTime:0,refetchOnMount:'always',queryFn:async()=>{
@@ -98,25 +100,33 @@ export function BetaActivityManagement({event,viewer,heading,onExtend}:{onExtend
     requestAnimationFrame(()=>requestAnimationFrame(()=>heading.current?.focus({preventScroll:true})));
   };
   const close=()=>{setOperation(null);void client.invalidateQueries({queryKey:localKey});};
-  const hasMenu=!!(canEdit||menu.length||remove);
+  const hasMenu=!!(canEdit||menu.length||remove||editRooms||finish);
   const secondaryRollCall=stage==='elapsed'&&hasMenu;
   const attendanceLink=rollCall&&<Link className="quiet beta-roll-call" to={base+'?'+attendanceQuery} state={betaChildState(location.state)}>
     <UsersRound className="icon" aria-hidden/>點名
   </Link>;
+  const adjust=editRooms&&<Link className="quiet" to={base+'?'+roomQuery} state={betaChildState(location.state)}>
+    <DoorOpen className="icon" aria-hidden/>調整分房
+  </Link>;
+  const settle=stage==='elapsed'&&finish&&event.capabilities?.canManageSettlement;
+  const endAndSettle=settle&&<BetaButton variant="quiet" className="beta-roll-call" onClick={e=>{
+    trigger.current=e.currentTarget;
+    setOperation({action:'finish',settleFirst:true,finishThenSettle:resumingChoice});
+  }}>結束並結算</BetaButton>;
+  const highlight=endAndSettle||(!secondaryRollCall&&attendanceLink)||adjust;
   return <>
-    {(rollCall||editRooms||canEdit||actions.length>0||remove||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
-      {extend&&<BetaButton variant="quiet" className="beta-roll-call" onClick={onExtend}>延長活動</BetaButton>}
-      {!secondaryRollCall&&attendanceLink}
-      {editRooms&&<Link className="quiet" to={base+'?'+roomQuery} state={betaChildState(location.state)}>
-        <DoorOpen className="icon" aria-hidden/>調整分房
-      </Link>}
-      {finish&&actionButton(finish,true)}
-      {stage==='elapsed'&&finish&&event.capabilities?.canManageSettlement&&<BetaButton variant="quiet" onClick={e=>{
-        trigger.current=e.currentTarget;
-        setOperation({action:'finish',settleFirst:true,finishThenSettle:resumingChoice});
-      }}>結束並結算</BetaButton>}
-      {hasMenu&&<BetaActions id="beta-management-trigger" caption={rollCall||editRooms||extend||finish?undefined:'管理'} label="更多活動操作">
-        {secondaryRollCall&&attendanceLink}
+    {(rollCall||hasMenu||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
+      {highlight}
+      {!highlight&&finish&&actionButton(finish,true)}
+      {hasMenu&&<BetaActions id="beta-management-trigger" caption="管理" label="更多活動操作">
+        {highlight!==attendanceLink&&attendanceLink}
+        {highlight!==adjust&&adjust}
+        {highlight&&finish&&actionButton(finish)}
+        {extend&&<BetaButton variant="quiet" onClick={onExtend}>延長活動</BetaButton>}
+        {!onsite&&canEdit&&<div className="beta-edit-grid">
+          {(['title','time','location','description'] as const).map(field=><BetaButton key={field} variant="quiet"
+            onClick={()=>onQuickEdit(field)}>{betaQuickFields[field].title}</BetaButton>)}
+        </div>}
         {stage==='live'&&canEdit&&<BetaButton variant="quiet" onClick={onExtend}>延長活動</BetaButton>}
         {canEdit&&<Link className="quiet" data-return-focus="beta-management-trigger" to={base+'/edit'} state={{betaFrom:base}}><Pencil className="icon" aria-hidden/>編輯活動</Link>}
         {menu.filter(item=>item.action!=='cancel').map(item=>actionButton(item))}

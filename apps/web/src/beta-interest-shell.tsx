@@ -15,7 +15,7 @@ const categories={
 export function InterestShell({topic,children,nav}:{topic:keyof typeof categories;children:ReactNode;nav?:ReactNode}){
   const {legacy,mine,action,Icon}=categories[topic];
   const {data}=useSession(),location=useLocation();
-  return <BetaShell legacy={legacy} categoryAction={<Link className="quiet" to={mine}
+  return <BetaShell legacyInMenu={!!data?.authenticated} legacy={legacy} categoryAction={<Link className="quiet" to={mine}
     state={{betaFrom:location.pathname+location.search+location.hash}}><Icon className="icon"/>{action}</Link>}>
     {nav}
     {data?.authenticated&&!location.search&&<InterestConnections viewer={data} topic={topic}/>}

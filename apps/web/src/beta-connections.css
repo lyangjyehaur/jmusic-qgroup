@@ -131,3 +131,8 @@
 @media(max-width:849px){
  .beta-app .connection-grid[data-shared]>aside{order:-1}
 }
+.beta-app .interest-connections[data-topic]{padding:8px 16px;margin-bottom:10px;background:linear-gradient(115deg,color-mix(in srgb,var(--accent-tint) 14%,var(--surface)),var(--surface));--accent-tint:#cf8c69}
+.beta-app .interest-connections[data-topic=anime]{--accent-tint:#9492dc}
+.beta-app .interest-connections[data-topic]>.row{margin:0;gap:12px}
+.beta-app .interest-connections[data-topic] .duet-track>span:nth-child(2){display:grid;gap:2px}
+.beta-app .interest-connections[data-topic] .duet-track :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

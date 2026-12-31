@@ -1,3 +1,4 @@
+import { activitySections } from './activity-card-summary';
 import { safeAvatar } from './qq-provider';
 import type { DB } from '@qgroup/database';
 import { ActivityCapabilities } from '@qgroup/contracts';
@@ -13,7 +14,7 @@ import { attendanceEntryCapabilities } from './activity-attendance';
 export function memberActivityDetails(db: DB, id: string, userId: string, now: Date, qqClientId?: string) {
   requireActivityAccess(db,id,userId);
   const event=eventRow(db,id)!,roles=activityDelegationSummary(db,event,userId);
-  const hasSettlement=!!db.prepare('SELECT 1 FROM settlement_history WHERE event_id=? AND version=?').get(id,settlementVersion(db,id));
+  const version=settlementVersion(db,id),hasSettlement=!!db.prepare('SELECT 1 FROM settlement_history WHERE event_id=? AND version=?').get(id,version);
   const capabilities=ActivityCapabilities.parse({
     ownerName:roles.ownerName,settlerName:roles.roles.find(role=>role.permissions.includes('settlement'))?.name??null,collaborators:roles.roles.map(role=>role.name),
     isOwner:roles.isOwner,myScopes:roles.myScopes,
@@ -30,5 +31,5 @@ export function memberActivityDetails(db: DB, id: string, userId: string, now: D
       ON ep.user_id=ei.user_id AND ep.provider=ei.provider AND ep.client_id=ei.client_id
     WHERE ei.user_id=? AND ei.provider='qq' AND ei.client_id=?
   `).get(event.owner_id,qqClientId) as {avatar_url:string|null}|undefined : undefined;
-  return {capabilities,ownerAvatarUrl:safeAvatar(profile?.avatar_url??'')};
+  return {capabilities,sections:activitySections(db,id,version),ownerAvatarUrl:safeAvatar(profile?.avatar_url??'')};
 }

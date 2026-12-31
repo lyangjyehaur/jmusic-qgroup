@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createMusicSearchRank } from '@qgroup/domain';
 import { BetaButton, BetaSegments } from './beta-ui';
-import { Disc3,MonitorPlay } from 'lucide-react';
+import { BetaDialog } from './beta-dialog';
+import { ArrowDownWideNarrow, ChevronRight, Disc3, Ellipsis, MicVocal, MonitorPlay, UsersRound } from 'lucide-react';
 import { useGatherings } from './beta-interest-connections';
 import { useConnectionRoster,useAnimeConnections } from './beta-event-connections';
 import { BetaBack } from './beta-shell';
@@ -26,6 +27,21 @@ import { useAnimeRecord } from './use-anime-record';
 import { BetaCheckbox } from './beta-fields';
 import { DraftFeedback } from './draft-feedback';
 import { animeStatuses } from './beta-anime-library';
+
+function CommunityLinks(){
+  const location=useLocation(),trigger=useRef<HTMLButtonElement>(null);
+  const [open,setOpen]=useState(false);
+  const state={betaFrom:location.pathname+location.search};
+  return <>
+    <BetaButton ref={trigger} variant="icon" aria-label="社群工具" aria-haspopup="dialog" onClick={()=>setOpen(true)}><Ellipsis className="icon"/></BetaButton>
+    {open&&<BetaDialog title="社群工具" returnFocus={trigger} closeLabel="關閉社群工具" onClose={()=>setOpen(false)}>
+      <nav className="peer-links" aria-label="社群工具">
+        <Link to="/beta/interests/music?section=community" state={state}><MicVocal className="icon"/>找搭子<ChevronRight className="icon"/></Link>
+        <Link to="/beta/interests/music?section=community&tab=circles" state={state}><UsersRound className="icon"/>同好圈子<ChevronRight className="icon"/></Link>
+      </nav>
+    </BetaDialog>}
+  </>;
+}
 
 function Suggestions({viewer}:{viewer:Member}) {
   const location=useLocation();
@@ -63,8 +79,12 @@ function Suggestions({viewer}:{viewer:Member}) {
     const known=new Set([...matches,...sparseMatches].map(row=>row.member.id));
     const project=({member,shared,stats,upcoming}:typeof matches[number])=>{
       const titles=shows.get(member.id)?.map(item=>item.title)??[];
+      // Two generic genres tell little about a person. Surface shared
+      // artists first, then mutual favorites and less common selections.
+      const music=[...shared].sort((a,b)=>Number(b.kind==='sub')-Number(a.kind==='sub')||
+        Math.min(b.myLevel,b.theirLevel)-Math.min(a.myLevel,a.theirLevel)||a.count-b.count).map(p=>p.name);
       return {id:member.id,name:member.name,avatar:member.avatarUrl,upcoming,count:stats.sharedCount+titles.length,
-        aliases:[...shared.map(pick=>pick.name),...titles],music:shared.map(pick=>pick.name),titles};
+        aliases:[...music,...titles],music,titles};
     };
     const regular=matches.map(project),limited=sparseMatches.map(project);
     for(const person of sharedShows){
@@ -77,31 +97,34 @@ function Suggestions({viewer}:{viewer:Member}) {
   const filter=(items:typeof regular)=>items.filter(row=>!only||ids.has(row.id)).map(row=>({row,rank:q?rank(row.id,q):0}))
     .filter(value=>Number.isFinite(value.rank)).sort((a,b)=>a.rank-b.rank).map(value=>value.row);
   const found=filter(regular),sparse=filter(limited),total=found.length+sparse.length;
+  // Search, explicit sorting and event filters retain their own ordering.
+  if(!q&&!only&&!params.has('sort')&&sort==='rare'){
+    for(const group of [found,sparse])group.sort((a,b)=>Number(!!b.upcoming)-Number(!!a.upcoming));
+  }
   const rows=(items:typeof regular)=>items.map(({id,name,avatar,count,music,titles,upcoming})=>
     <DiscoveryRow key={id} to={'/beta/people/'+encodeURIComponent(id)}
-      art={<Avatar name={name} url={avatar} size={44}/>}
+      art={<Avatar name={name} url={avatar} size={48}/>}
       title={name} detail={<span className="peer-topics">
         {!!music.length&&<span><Disc3 aria-hidden="true"/>{music.slice(0,titles.length?1:2).join(' · ')}</span>}
         {!!titles.length&&<span><MonitorPlay aria-hidden="true"/>{titles.slice(0,music.length?1:2).join(' · ')}</span>}
       </span>}
-      aside={<>共同 {count} 項{upcoming&&<span className="duet-upcoming">即將同場</span>}</>}/>);
-  return <div className="beta-discovery">
+      aside={<>{upcoming&&!only&&<span className="duet-upcoming">即將同場</span>}共同 {count} 項</>}/>);
+  const options=explicit?[['all','全部同好'],['event','這場活動']] as const:
+    [['all','全部同好'],['event','即將同場'],['recent','最近同場']] as const;
+  return <div className="beta-discovery peer-discovery">
     {explicit&&<BetaBack to={back} label={null}>{back.startsWith('/beta/interests/')?'返回興趣':'返回活動'}</BetaBack>}
-    {explicit?<BetaSegments label="同好範圍" options={['全部','這場活動']} index={only?1:0} onSelect={i=>update('scope',i?'':'all')}/>:
-      (!!upcoming.length||!!recent.length||only)&&<BetaSegments label="同好範圍" options={['全部','即將同場','最近同場']} index={!only?0:scope==='recent'?2:1}
-        onSelect={i=>update('scope',i===2?'recent':i?'event':'')}/>}
+    <DiscoveryTools q={q} label="搜尋同好" placeholder="稱呼、共同喜好或 QQ" change={value=>update('q',value)}
+      leading={(!!explicit||!!upcoming.length||!!recent.length||only)&&<BetaSelect label="同好範圍" disabled={false}
+        value={!only?'all':!explicit&&scope==='recent'?'recent':'event'} options={options}
+        onChange={value=>update('scope',explicit?value==='event'?'':'all':value==='all'?'':value)}/>}
+      action={/^\d{5,20}$/.test(q.trim())?<Lookup viewer={viewer} query={q.trim()}/>:undefined}>
+      <BetaSelect label="推薦排序" value={sort} disabled={false} icon={<ArrowDownWideNarrow className="icon" aria-hidden/>}
+        options={[['rare','共同項優先'],['familiar','熟悉度優先']]} onChange={value=>change(value==='familiar'?'familiar':'rare')}/>
+      <CommunityLinks/>
+    </DiscoveryTools>
     {only&&!explicit&&!!event&&<div className="peer-event"><BetaSelect label="同場活動" disabled={choices.length===1}
       options={choices.map(e=>[e.id,e.startsAt.slice(5,10)+' · '+e.title] as const)} value={event} onChange={id=>update('at',id)}/>
       <Link className="peer-event-link" to={'/beta/activities/'+encodeURIComponent(event)} state={{betaFrom:location.pathname+location.search}}>查看活動</Link></div>}
-    {!only&&<nav className="peer-links" aria-label="社群工具">
-      <Link to="/beta/interests/music?section=community" state={{betaFrom:location.pathname+location.search}}>找搭子</Link>
-      <Link to="/beta/interests/music?section=community&tab=circles" state={{betaFrom:location.pathname+location.search}}>同好圈子</Link>
-    </nav>}
-    <DiscoveryTools q={q} label="搜尋同好" placeholder="稱呼、共同喜好或 QQ" change={value=>update('q',value)}
-      action={/^\d{5,20}$/.test(q.trim())?<Lookup viewer={viewer} query={q.trim()}/>:undefined}>
-      <BetaSelect label="推薦排序" value={sort} disabled={false}
-        options={[['rare','共同項優先'],['familiar','熟悉度優先']]} onChange={value=>change(value==='familiar'?'familiar':'rare')}/>
-    </DiscoveryTools>
     {only&&!explicit&&feed.error?<Failure error={feed.error} retry={()=>void feed.refetch()}/>:
       pendingScope?<LoadingNotice>正在核對同場活動…</LoadingNotice>:only&&!event?<p className="discovery-empty" role="status">沒有符合的活動。</p>:only&&roster.error?<Failure error={roster.error} retry={()=>void roster.refetch()}/>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:
       !ready?<LoadingNotice>正在尋找同好…</LoadingNotice>:
@@ -150,7 +173,7 @@ function AnimeSuggestions({viewer}:{viewer:Member}){
   useBetaListPosition(ready,viewer.scope);
   const matches=query.data?.matches??[],rank=useMemo(()=>createMusicSearchRank(matches.map((row,index)=>({id:String(index),name:row.name,
     aliases:[...row.anime.map(entry=>entry.title),...row.songs.flatMap(song=>[song.title,song.artist])]}))),[matches]);
-  const rows=matches.map((row,index)=>({row,index,rank:q?rank(String(index),q):0})).filter(row=>Number.isFinite(row.rank)).sort((a,b)=>a.rank-b.rank);
+  const rows=matches.map((match,index)=>({row:{...match,anime:[...match.anime].sort((a,b)=>Number(b.bothLiked)-Number(a.bothLiked))},index,rank:q?rank(String(index),q):0})).filter(row=>Number.isFinite(row.rank)).sort((a,b)=>a.rank-b.rank);
   const requested=Number(params.get('take')),take=Number.isSafeInteger(requested)&&requested>=24?Math.min(requested,10000):24;
   function update(key:string,value:string){const next=new URLSearchParams(params);if(key!=='take')next.delete('take');if(value)next.set(key,value);else next.delete(key);
     setParams(next,{replace:true,preventScrollReset:true,state:location.state});}
@@ -167,7 +190,7 @@ function AnimeSuggestions({viewer}:{viewer:Member}){
           disabled={record.locked} onChange={shared=>void run({path:'mine',key:crypto.randomUUID(),input:{command:'sharing',shared,revision:own.data!.revision}})}/>}
       </div>:rows.length?<ul className="sheet discovery-list" aria-label="番劇同好">{rows.slice(0,take).map(({row,index})=><li key={index}>
         <div className="discovery-anime-match">
-          <div className="row">{row.musicProfileId?<Link className="quiet" to={'/beta/people/'+encodeURIComponent(row.musicProfileId)}
+          <div className="row peer-anime-name"><Avatar name={row.name} size={38}/>{row.musicProfileId?<Link className="quiet" to={'/beta/people/'+encodeURIComponent(row.musicProfileId)}
             state={{betaFrom:location.pathname+location.search}}><strong>{row.name}</strong></Link>:<strong>{row.name}</strong>}
             <small>{row.anime.length} 部共同番劇 · {row.songs.length} 首共同歌曲</small></div>
           {row.anime.slice(0,3).map(entry=><Link key={entry.id} className="quiet" to={'/beta/interests/anime/'+encodeURIComponent(entry.id)}
@@ -186,7 +209,7 @@ function AnimeSuggestions({viewer}:{viewer:Member}){
 
 export default function BetaPeople() {
   const location=useLocation(),[params,setParams]=useSearchParams(),anime=params.get('tab')==='anime';
-  return <BetaShell legacy={anime?'/people/anime':'/people'}><div className="beta-discovery">
+  return <BetaShell legacyInMenu legacy={anime?'/people/anime':'/people'}><div className="beta-discovery">
     <div className="row discovery-heading"><h1>同好</h1><BetaSegments label="同好類別" options={['音樂','番劇']} index={anime?1:0} onSelect={index=>{
       const next=new URLSearchParams(params);next.delete('q');next.delete('take');if(index)next.set('tab','anime');else next.delete('tab');
       setParams(next,{replace:true,state:location.state});

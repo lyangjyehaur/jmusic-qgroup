@@ -79,7 +79,7 @@ for(const moveFocus of [false,true])test(`a rejected note save retains input and
 
 test('quick editing keeps controls reachable in a short mobile viewport',async({page,context})=>{
   await login(context,'alice');await page.setViewportSize({width:390,height:844});
-  await page.goto('/beta/activities/listen');await page.getByRole('button',{name:'修改標題',exact:true}).click();
+  await page.goto('/beta/activities/listen');await page.getByRole('button',{name:'更多活動操作'}).click();await page.getByRole('button',{name:'修改標題',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'修改標題',exact:true});
   await expect(dialog.getByRole('textbox',{name:'活動名稱',exact:true})).toBeFocused();
   await page.setViewportSize({width:390,height:420});
@@ -87,7 +87,7 @@ test('quick editing keeps controls reachable in a short mobile viewport',async({
   await expect(dialog.getByRole('button',{name:'關閉',exact:true})).toBeInViewport();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await dialog.getByRole('button',{name:'關閉',exact:true}).click();
-  await expect(page.getByRole('button',{name:'修改標題',exact:true})).toBeFocused();
+  await expect(page.getByRole('button',{name:'更多活動操作',exact:true})).toBeFocused();
 });
 
 const joinURL='/?event=listen&action=join';
@@ -180,8 +180,8 @@ test.describe('mobile sheet',()=>{
   test('a short drag keeps an edit sheet open and a full drag closes via the focus guard',async({page,context})=>{
     await login(context,'alice');
     await page.goto('/beta/activities/listen');
-    const trigger=page.getByRole('button',{name:'修改標題',exact:true});
-    await trigger.click();
+    const trigger=page.getByRole('button',{name:'更多活動操作',exact:true});
+    await trigger.click();await page.getByRole('button',{name:'修改標題',exact:true}).click();
     const dialog=page.getByRole('dialog',{name:'修改標題',exact:true});
     await expect(dialog.getByRole('textbox')).toBeFocused();
     const client=await context.newCDPSession(page);

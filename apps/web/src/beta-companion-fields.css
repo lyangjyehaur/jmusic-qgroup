@@ -1,0 +1,25 @@
+.beta-app .beta-guest-fields{display:grid;gap:var(--beta-space-px-12);font-size:var(--beta-font-px-14);font-weight:550;min-width:0}
+.beta-app .beta-guest-fields label{display:grid;gap:var(--beta-space-px-8)}
+.beta-app .beta-guest-fields .row{gap:var(--beta-space-px-8);flex-wrap:wrap}
+.beta-app .beta-guest-fields .row .beta-control{width:auto}
+.beta-app .beta-guest-fields :is(input:not([type=hidden]),textarea){min-width:0;width:100%;color:var(--ink);background:var(--soft);font-size:var(--beta-font-px-16);padding:var(--beta-space-px-12);border-radius:12px;min-height:46px}
+.beta-app .beta-guest-fields summary{display:flex;align-items:center;gap:var(--beta-space-px-6);min-height:40px;cursor:pointer;color:var(--muted)}
+.beta-app .beta-guest-fields summary::-webkit-details-marker{display:none}
+.beta-app .beta-guest-fields details[open] .icon:first-child{transform:rotate(180deg)}
+.beta-app .beta-guest-fields details .row{margin-bottom:10px}
+.beta-app .beta-inline-party{margin:12px 0 0;border-block:1px solid var(--edge);padding-block:6px;font-size:var(--beta-font-px-14)}
+.beta-app .beta-inline-party>.row{gap:6px;flex-wrap:wrap}
+.beta-app .beta-inline-party .join-guest{position:relative;margin-top:8px}
+.beta-app .beta-inline-party .join-guest>button{position:absolute;right:0;top:-11px}
+.beta-app .beta-inline-party .beta-guest-fields{gap:2px}
+.beta-app .beta-inline-party summary{color:var(--muted);cursor:pointer;font-size:var(--beta-font-px-13);min-height:40px}
+.beta-app .beta-party-options summary{padding-block:10px}
+.beta-app .beta-party-options .beta-control{margin-bottom:6px}
+.beta-app .rsvp .beta-inline-party .quiet{width:auto;margin:0;min-height:44px;font-size:var(--beta-font-px-13);padding-inline:4px}
+.beta-app .rsvp .beta-inline-party .circle{width:44px;right:-8px}
+.beta-app .beta-inline-party .beta-guest-fields>label{gap:0}
+.beta-app .beta-inline-party .beta-guest-fields>label>input{margin-top:10px}
+.beta-app .beta-inline-party .beta-guest-fields>label{line-height:24px}
+.beta-app .beta-party-options summary{list-style:none;display:flex;align-items:center;gap:6px}
+.beta-app .beta-party-options summary::-webkit-details-marker{display:none}
+.beta-app .beta-party-options[open] summary .icon{transform:rotate(180deg)}

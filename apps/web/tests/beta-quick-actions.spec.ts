@@ -36,7 +36,7 @@ test('QQ bot presets open directly without changing preference or submitting a f
   const writes:string[]=[];
   page.on('request',r=>{if(!['GET','HEAD'].includes(r.method()))writes.push(r.method());});
   for(const [action,path,selector] of [
-    ['party','listen?preset=party&view=roster&mode=signup','#signup-name-0'],
+    ['party','listen?preset=party&view=roster&mode=signup','#signup-name-1'],
     ['onsite','listen?preset=onsite&view=roster&mode=attendance','#onsite-name-0'],
     ['report','listen?preset=report&view=finance#finance-operation','#report-amount'],
     ['copy','new?copyFrom=listen','input[value="週末一起聽日系音樂"]'],
@@ -59,6 +59,7 @@ test('QQ party resumes after authorization without reading the roster as a guest
   expect(calls).toEqual([]);
   await page.getByRole('button',{name:'確認登入'}).click();
   await expect(page).toHaveURL('/beta/activities/listen?preset=party&view=roster&mode=signup');
-  await expect(page.locator('#signup-name-0')).toBeVisible();
+  await expect(page.getByLabel('稱呼',{exact:true})).toBeVisible();
+  await expect(page.getByRole('combobox',{name:'身分'})).toContainText('本人');
   expect(calls.every(method=>method==='GET')).toBe(true);
 });
