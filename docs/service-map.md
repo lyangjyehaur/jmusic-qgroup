@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-2026-12-31 01:35:26（Asia/Taipei）完成[Beta 預設入口](releases/2026-12-31-beta-default.md)發布後核對。前端 d2522d85918d532e29c41e95a694d2cebb981b0e，API a73bb377f4983c53eb85ec190d9c4e0be4e260a7，PID 638781。官方 bot 沿用 44ba51f5f6524f3d6295005f188b12c157348e39，PID 1287330。兩個服務皆為 active/running，NRestarts 0。發布範圍為 web（API 和 frontend），文件同步範圍為 none。網站預設進入 Beta，可切回舊版。原有服務、連接埠、資料表、備份與投遞設定保持。
+2026-12-31 13:26:24（Asia/Taipei）完成[Beta 首屏、活動與版本更新](releases/2026-12-31-beta-postlaunch.md)發布後核對。前端 2c1be7a41a4553327baf227da7153a12356762ae，API a73bb377f4983c53eb85ec190d9c4e0be4e260a7，PID 589。官方 bot 44ba51f5f6524f3d6295005f188b12c157348e39，PID 588。兩個服務皆為 active/running，切換前後程序和啟動時間相同。發布範圍為 web（frontend），文件同步範圍為 none。原有服務、連接埠、資料表、備份與投遞設定保持。
 
 目前原生切換工具固定 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`；備份 adapter 固定 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，原 scoped verifier／固定 Node／配置／timer 沿用。前次應用、SQLite 暫存權限與多群交接證據分別見[退群標識](releases/2026-12-23-beta-roster-fix.md)、[暫存權限](releases/2026-12-21-native-tmp-permissions.md)與[多群切換](releases/2026-12-21-multi-group.md)。main 與文件提交不代替上述運行來源。
 
