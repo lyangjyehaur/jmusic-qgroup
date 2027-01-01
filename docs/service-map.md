@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-2027-01-01 10:24:18（Asia/Taipei）完成[微信體驗版發布](releases/2027-01-01-wechat-experience.md)後唯讀核對。API `6c1955691425034a9ba8b120e393e8e960ba5e61`，PID 272308；前端 `aa25e8a793505df1d5acb7b760c48378d97582e6`，API pin `6c1955691425034a9ba8b120e393e8e960ba5e61`；官方 bot `44ba51f5f6524f3d6295005f188b12c157348e39`，PID 588 與切換前一致。兩服務 active/running、healthy、NRestarts 0，schema22／live schema2 與原設定保持。發布範圍 `web`（API 與必要前端）；文件同步 `none`。
+2027-01-01 10:50:39（Asia/Taipei）完成[Beta 參加人員成分與報名操作](releases/2027-01-01-beta-roster.md)發布後核對。前端 `74c54d3483ca63d0d46359f5b11a1e09a6c4aa08`，API `6c1955691425034a9ba8b120e393e8e960ba5e61`（PID 272308），官方 bot `44ba51f5f6524f3d6295005f188b12c157348e39`（PID 588）。本次僅切換前端，兩個原生服務均持續運行。
 
-小程序 1.0.1 已設為管理員先驗收的體驗版，沿用 server2 正常 HTTPS API、持久化業務 SQLite 與 `qgroup-native@web.service`，不新增常駐服務、端口或業務資料副本。新增私密檔 `/etc/qgroup-native/wechat-app-secret`、`wechat-session-secret`，服務帳號 0600，父目錄 root:qgroupsvc 0710；以獨立私密憑證流程保全，不放網站備份。新配對備份實際排程、逐檔摘要與 FK 已核對。微信後台備案「管局審核中」；手機驗收与正式版本審核仍待完成，見[小程序發布](miniprogram-release.md)。開發用 `/mini-preview` 與已登入記憶體預覽保持。
+[小程序 1.0.1](releases/2027-01-01-wechat-experience.md) 已設為管理員先驗收的體驗版，沿用 server2 正常 HTTPS API、持久化業務 SQLite 與 `qgroup-native@web.service`，不新增常駐服務、端口或業務資料副本。新增私密檔 `/etc/qgroup-native/wechat-app-secret`、`wechat-session-secret`，服務帳號 0600，父目錄 root:qgroupsvc 0710；以獨立私密憑證流程保全，不放網站備份。新配對備份實際排程、逐檔摘要與 FK 已核對。微信後台備案「管局審核中」；手機驗收与正式版本審核仍待完成，見[小程序發布](miniprogram-release.md)。開發用 `/mini-preview` 與已登入記憶體預覽保持。
 
 目前原生切換工具固定 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`；備份 adapter 固定 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，原 scoped verifier／固定 Node／配置／timer 沿用。前次應用、SQLite 暫存權限與多群交接證據分別見[退群標識](releases/2026-12-23-beta-roster-fix.md)、[暫存權限](releases/2026-12-21-native-tmp-permissions.md)與[多群切換](releases/2026-12-21-multi-group.md)。main 與文件提交不代替上述運行來源。
 
@@ -112,9 +112,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `2edb077abd0c4d5693ff02bd8c5ef942025eda1e`，schema 22，activity-plans-v1 已啟用，直播 schema 2 | `releases/web-2edb077abd0c4d5693ff02bd8c5ef942025eda1e-0d7260b4efd87f61` |
+| server2 web API | `6c1955691425034a9ba8b120e393e8e960ba5e61`，schema 22，activity-plans-v1 已啟用，直播 schema 2 | `releases/web-6c1955691425034a9ba8b120e393e8e960ba5e61-542b3b1daa452000` |
 | server2 官方 bot | `44ba51f5f6524f3d6295005f188b12c157348e39`；原群綁定／指令／投遞保全，直播封面與直達按鈕 | `releases/bot-44ba51f5f6524f3d6295005f188b12c157348e39-7499c1c3a3ececb5` |
-| server2 前端 | `4b24071e0e12cca5bd5d88034377bd6038ab2498`，API pin `2edb077abd0c4d5693ff02bd8c5ef942025eda1e`，預設 Beta | `releases/4b24071e0e12cca5bd5d88034377bd6038ab2498-1d7a4befb090e106` |
+| server2 前端 | `74c54d3483ca63d0d46359f5b11a1e09a6c4aa08`，API pin `6c1955691425034a9ba8b120e393e8e960ba5e61`，預設 Beta | `releases/74c54d3483ca63d0d46359f5b11a1e09a6c4aa08-7eae220f70565d48` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
