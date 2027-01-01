@@ -17,7 +17,10 @@
     "pages/login/login",
     "pages/privacy/privacy",
     "pages/contact/contact",
-    "pages/erasure/erasure"
+    "pages/erasure/erasure",
+    "pages/boards/boards",
+    "pages/account-erasure/account-erasure",
+    "pages/music-term/music-term"
   ],
   "window": {
     "navigationBarTextStyle": "black",

@@ -256,14 +256,14 @@ await check('original QQ qualification shows a reachable login action and preven
  handler=o=>o.url.endsWith('/session')?respond(o,{...viewer,groupAccess:{mode:'observe',state:'pending',allowed:false}}):respond(o,o.url.includes('/activity-plans')?{plans:[],enabled:true,page:1,hasMore:false}:{events:[],page:1,hasMore:false})
  const observing=page('index');await observing.load();assert.equal(observing.data.accessMessage,'');assert.equal(observing.data.error,'')
 })
-await check('enforced original board guides an unbound WeChat to its existing website account without registering another account',async()=>{
+await check('original qualification never disables independent WeChat creation or optional website binding',async()=>{
  const current=page('login'),guest={...viewer,authenticated:false,scope:'enforced-guest',groupAccess:{mode:'enforce',state:'login_required',allowed:false}}
  current.data.accepted=true
- handler=o=>{if(o.url.endsWith('/session'))respond(o,guest);else{assert.ok(o.url.endsWith('/wechat/start'));respond(o,{requestId:o.data.requestId,status:'unbound',pairingCode:'123456',bindingUrl:'https://kanban.danndann.cn/auth/wechat/bind#pair'})}}
- await current.start();assert.equal(current.data.status,'unbound');assert.equal(current.data.groupRequired,true);assert.equal(current.data.showBinding,true);current.copyBinding();assert.equal(wx.clipboard,current.data.bindingUrl)
- current.data.nicknameInput='新账号';current.data.createConfirmed=true
- handler=o=>{assert.ok(o.url.endsWith('/session'),'No account-creation POST when qualification requires binding');respond(o,guest)}
- await current.create();assert.match(current.data.error,/绑定已确认群资格/);assert.equal(current.data.registrationPending,false)
+ handler=o=>{if(o.url.endsWith('/session'))respond(o,guest);else respond(o,{requestId:o.data.requestId,status:'unbound',pairingCode:'123456',bindingUrl:'https://kanban.danndann.cn/auth/wechat/bind#pair'})}
+ await current.start();assert.equal(current.data.status,'unbound');assert.equal(current.data.showBinding,false);current.toggleBinding();assert.equal(current.data.showBinding,true);current.copyBinding();assert.equal(wx.clipboard,current.data.bindingUrl);current.toggleBinding()
+ current.data.nicknameInput='新账号';current.data.createConfirmed=true;let created=false
+ handler=o=>{if(o.url.endsWith('/session'))respond(o,created?{...viewer,scope:'created-wechat'}:guest);else{assert.ok(o.url.endsWith('/wechat/finish'));created=true;respond(o,{ok:true})}}
+ await current.create();assert.equal(created,true);assert.equal(current.data.member,true);assert.equal(current.data.registrationPending,false)
 })
 await check('personal activity shortcuts select the requested native tab and clear stale filters',async()=>{
  const original=wx.switchTab;let path='';wx.switchTab=o=>{path=o.url}
@@ -393,6 +393,44 @@ await check('a definitive deletion rejection can reload its range while an unkno
  handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,eraseSummary);const current=page('erasure');await current.load();current.data.confirmed=true;handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{code:'PROFILE_CHANGED',message:'资料版本已变更'},409);await current.submit();assert.equal(current.data.canReset,true);const key=erasure.erasureKey();assert.equal(storage.get(key).rejected,true)
  handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,eraseSummary);await current.resetRejected();assert.equal(storage.has(key),false);assert.equal(current.data.pending,false);assert.equal(current.data.confirmed,false)
  current.data.confirmed=true;handler=o=>o.url.endsWith('/session')?respond(o,viewer):o.fail({});await current.submit();const original=storage.get(key);await current.resetRejected();assert.equal(storage.get(key).body.requestId,original.body.requestId);assert.equal(current.data.canReset,false);storage.delete(key)
+})
+const boardA='g_'+'b'.repeat(32),boardB='g_'+'c'.repeat(32),originalBoard='g_'+'a'.repeat(32)
+function boardHandler(raw,groups){return o=>{
+ if(o.url.endsWith('/api/v2/session'))return respond(o,raw)
+ if(o.url.endsWith('/api/v2/boards'))return respond(o,{groups,originalGroupId:originalBoard})
+ if(o.url.endsWith('/session')&&o.url.includes('/groups/')){const id=o.url.includes(boardA)?boardA:boardB;return respond(o,{group:groups.find(g=>g.id===id),profile:{nickname:'看板称呼',revision:1},scope:'scope-'+id,musicEpoch:0,musicAccess:{enabled:false,ready:false,revision:1},policy:{policy:{nameRegistrationAllowed:false}}})}
+ respond(o,{ok:true})
+}}
+await check('ordinary WeChat account chooses a board and uses account and group proofs separately',async()=>{
+ api.forgetSession();const raw={...viewer,scope:'board-account',navigationMode:'group_isolated',groupAccess:{mode:'enforce',state:'qq_required',allowed:false}},groups=[boardA,boardB].map(id=>({id,name:id,role:'admin',revision:1,membershipRevision:1,status:'active'}));handler=boardHandler(raw,groups)
+ assert.equal((await api.session(true)).boardRequired,true);assert.equal((await api.requireMember(true)).accountScope,raw.scope);await assert.rejects(api.requireMember(),/看板/);await api.selectBoard(boardA);assert.equal(app.globalData.viewer.scope,'scope-'+boardA);assert.equal(app.globalData.viewer.accountScope,raw.scope);assert.equal(app.globalData.viewer.groupAccess,undefined)
+ handler=o=>{assert.equal(o.url,api.apiBase()+'/api/v2/groups/'+boardA+'/activities');assert.equal(o.header['x-account-scope'],raw.scope);assert.equal(o.header['x-group-scope'],'scope-'+boardA);respond(o,{events:[]})};await api.request({url:'/api/v2/activities'})
+ for(const [input,output] of [['/api/v2/me/activity-drafts','/api/v2/me/activity-drafts'],['/api/v2/activities/draft-results/key','/api/v2/activities/operation-results/key'],['/api/v2/activities/registration-results/key','/api/v2/activities/operation-results/key'],['/api/v2/me/create-intents/view','/api/v2/me/create-intents/view']]){handler=o=>{assert.equal(o.url,api.apiBase()+output.replace('/api/v2/','/api/v2/groups/'+boardA+'/'));assert.equal(o.header['x-group-scope'],'scope-'+boardA);respond(o,{ok:true})};await api.request({url:input})}
+ handler=o=>{assert.equal(o.url,api.apiBase()+'/api/v2/me/songs');assert.equal(o.header['x-account-scope'],raw.scope);assert.equal(o.header['x-group-scope'],undefined);respond(o,{songs:[]})};await api.request({url:'/api/v2/me/songs'})
+ let delayed;handler=o=>{delayed=o};const job=api.request({url:'/api/v2/activities'});handler=boardHandler(raw,groups);await api.selectBoard(boardB);respond(delayed,{events:[{id:'old'}]});await assert.rejects(job,/变更/)
+ for(const id of [boardA,boardB])storage.set('qgroup:mini:personal:'+encodeURIComponent(api.apiBase())+':'+encodeURIComponent('scope-'+id)+':music',{fields:{name:'保留输入'}})
+ const erasure=load('miniprogram/utils/erasure.ts');erasure.clearErasedData(api.apiBase(),raw.scope,true,false);for(const id of [boardA,boardB])assert.equal(storage.has('qgroup:mini:personal:'+encodeURIComponent(api.apiBase())+':'+encodeURIComponent('scope-'+id)+':music'),false)
+ api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('unknown board creation preserves its exact command and explicitly resumes without duplicates',async()=>{
+ api.forgetSession();const raw={...viewer,scope:'new-board-account',navigationMode:'group_isolated'},groups=[];handler=boardHandler(raw,groups);const current=page('boards');await current.load();current.data.name='自己的看板';let sent
+ handler=o=>{if(o.url.endsWith('/api/v2/boards')&&o.method==='POST'){sent=o;o.fail({})}else boardHandler(raw,groups)(o)};await current.create();assert.equal(current.data.pending,true);const saved=storage.get(current.key);assert.equal(saved.key,sent.header['idempotency-key']);const count=calls.length;await current.create();assert.equal(calls.length,count)
+ handler=o=>{if(o.url.endsWith('/api/v2/boards')&&o.method==='POST'){assert.equal(o.header['idempotency-key'],saved.key);assert.deepEqual(o.data,saved.body);groups.push({id:boardA,name:'自己的看板',role:'admin',revision:1,membershipRevision:1,status:'active'});respond(o,{id:boardA,name:'自己的看板'})}else boardHandler(raw,groups)(o)};await current.submit(saved.url,saved.body,saved);assert.equal(current.data.pending,false);assert.equal(storage.has(current.key),false);assert.equal(app.globalData.viewer.boardId,boardA)
+ storage.delete('qgroup:mini:board:'+encodeURIComponent(api.apiBase())+':'+raw.scope);storage.delete('qgroup:mini:board-scopes:'+encodeURIComponent(api.apiBase())+':'+raw.scope);api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('independent account closure preserves the original secret and queries after an unknown response',async()=>{
+ api.forgetSession();const raw={...viewer,scope:'account-close-user',navigationMode:'group_isolated'},summary={revision:'a'.repeat(64),musicProfiles:[],activeEvents:0,activePolls:0};handler=o=>{if(o.url.endsWith('/api/v2/account/privacy'))respond(o,summary);else boardHandler(raw,[])(o)}
+ const current=page('account-erasure');await current.load();current.data.confirmed=true;let posted
+ handler=o=>{if(o.url.endsWith('/api/v2/account/privacy/erase')){posted=o;o.fail({})}else boardHandler(raw,[])(o)};await current.submit();assert.equal(current.data.pending,true);const key='qgroup:mini:account-erasure:'+encodeURIComponent(api.apiBase()),saved=storage.get(key);assert.equal(saved.body.secret.length,64);assert.equal(saved.body.requestId,posted.data.requestId);assert.equal(saved.scope,raw.scope)
+ const reopened=page('account-erasure');await reopened.load();assert.equal(reopened.data.pending,true);let queryCount=0
+ handler=o=>{if(o.url.endsWith('/api/v2/account/privacy/receipt')){queryCount++;assert.equal(o.data.secret,saved.body.secret);respond(o,{requestId:saved.body.requestId,target:saved.body.target,status:'shared_review'})}else boardHandler({...raw,authenticated:false,scope:'visitor-after-close'},[])(o)};await reopened.check();assert.equal(queryCount,1);assert.equal(reopened.data.result.status,'shared_review');assert.equal(storage.get(key).body.requestId,saved.body.requestId);storage.delete(key);api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('new board music entry preserves an uncertain command and keeps its original board scope',async()=>{
+ api.forgetSession();const raw={...viewer,scope:'music-term-account',navigationMode:'group_isolated'},groups=[{id:boardA,name:'看板',role:'admin',revision:1,membershipRevision:1,status:'active'}];handler=boardHandler(raw,groups);await api.session(true);await api.selectBoard(boardA)
+ const profile={id:'new-profile'};handler=o=>o.url.endsWith('/me/music')?respond(o,profile):boardHandler(raw,groups)(o);const current=page('music-term');await current.load();current.data.name='我的音乐喜好';let sent
+ handler=o=>{if(o.method==='POST'){sent=o;o.fail({})}else boardHandler(raw,groups)(o)};await current.save();assert.equal(current.data.pending,true);const saved=storage.get(current.key);assert.equal(saved.body.profileId,profile.id);assert.equal(saved.scope,'scope-'+boardA);assert.equal(sent.header['x-group-scope'],saved.scope)
+ handler=o=>{if(o.method==='POST'){assert.deepEqual(o.data,saved.body);assert.equal(o.header['idempotency-key'],saved.key);respond(o,{id:'entry'})}else boardHandler(raw,groups)(o)};await current.save(saved);assert.equal(current.data.saved,true);assert.equal(storage.has(current.key),false)
+ api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
 })
 if(process.argv.includes('--isolated-songs')){
  const {isolatedAPI}=await import('./isolated-api.mjs')

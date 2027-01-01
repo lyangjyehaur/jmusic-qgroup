@@ -1,4 +1,6 @@
 export interface Viewer {
+  navigationMode?:'single_group'|'group_isolated';accountScope?:string;boardId?:string;boardName?:string;originalBoard?:boolean;boardRequired?:boolean
+  musicAccess?:{enabled:boolean;revision:number;ready:boolean}
   authenticated: boolean; nickname?: string; scope: string; csrf: string; musicEpoch?: number
   privacyVersion: string; privacyAccepted: boolean; nameRegistrationEnabled: boolean
   groupAccess?: { mode?: string; allowed: boolean; state: string }

@@ -1,0 +1,28 @@
+import {apiBase,ApiError,request,session} from '../../utils/request'
+import {erasureSecret,clearErasedData} from '../../utils/erasure'
+import {errorText,uuid} from '../../utils/presentation'
+interface Summary {revision:string;musicProfiles:{groupId:string;profileId:string}[];activeEvents:number;activePolls:number}
+interface Result {requestId:string;target:'account'|'both';status:'completed'|'shared_review'}
+interface Pending {scope:string;base:string;body:{requestId:string;secret:string;revision:string;target:'account'|'both';confirm:true};result?:Result}
+function key(base:string):string{return 'qgroup:mini:account-erasure:'+encodeURIComponent(base)}
+Page({
+ data:{loading:false,busy:false,error:'',member:false,summary:null as Summary|null,confirmed:false,includeMusic:true,pending:false,canRetry:false,result:null as Result|null},
+ base:'',scope:'',version:0,
+ onLoad(){void this.load()},onUnload(){this.version++},retry(){void this.load()},
+ async load(){if(this.data.busy)return;const version=++this.version;this.setData({loading:true,error:''});try{
+  this.base=apiBase();const saved=wx.getStorageSync(key(this.base)) as Pending|undefined;if(saved){this.setData({pending:!saved.result,result:saved.result||null});return}
+  const viewer=await session(true);if(version!==this.version)return;this.scope=viewer.accountScope||viewer.scope;this.setData({member:viewer.authenticated});if(viewer.authenticated){const summary=await request<Summary>({url:'/api/v2/account/privacy'});if(version===this.version)this.setData({summary})}
+ }catch(e){if(version===this.version)this.setData({error:errorText(e)})}finally{if(version===this.version)this.setData({loading:false})}},
+ confirm(e:WechatMiniprogram.CheckboxGroupChange){this.setData({confirmed:e.detail.value.includes('close')})},music(e:WechatMiniprogram.SwitchChange){if(!this.data.pending&&!this.data.busy)this.setData({includeMusic:e.detail.value})},
+ async submit(){if(this.data.busy||this.data.pending||this.data.result||!this.data.confirmed||!this.data.summary)return;if(this.data.summary.activeEvents||this.data.summary.activePolls){this.setData({error:'请先转交、结束或取消仍由你管理的活动和调查'});return}const version=this.version;this.setData({busy:true,error:''});try{
+  const accepted=await new Promise<boolean>(resolve=>wx.showModal({title:'确认注销账号',content:'所有设备上的登录将终止。'+(this.data.includeMusic?'同时删除各看板中的个人成分。':'个人成分按既有隐私规则处理。')+'共享活动与账务记录可能须人工核对。删除无法直接恢复。',confirmText:'确认注销',confirmColor:'#a43d37',success:r=>resolve(r.confirm),fail:()=>resolve(false)}));if(!accepted||version!==this.version)return
+  const secret=await erasureSecret();if(version!==this.version||apiBase()!==this.base)return
+  const record:Pending={base:this.base,scope:this.scope,body:{requestId:uuid(),secret,revision:this.data.summary.revision,target:this.data.includeMusic?'both':'account',confirm:true}};wx.setStorageSync(key(this.base),record);this.setData({pending:true});await this.send(record,version)
+ }catch(e){if(version===this.version)this.setData({error:errorText(e)})}finally{if(version===this.version)this.setData({busy:false})}},
+ async send(record:Pending,version:number){const viewer=await session(true);if(version!==this.version)return;if(apiBase()!==record.base||(viewer.accountScope||viewer.scope)!==record.scope)throw Error('原申请属于另一个账号或接口，请先查询原结果');try{const result=await request<Result>({url:'/api/v2/account/privacy/erase',method:'POST',data:record.body});this.complete(record,result,viewer.accountScope||viewer.scope,version)}catch(e){if(e instanceof ApiError&&e.status>=400&&e.status<500&&![401,403,408,429].includes(e.status)&&e.code!=='REQUEST_CONFLICT'){wx.removeStorageSync(key(record.base));this.setData({pending:false,confirmed:false});}throw e}},
+ complete(record:Pending,result:Result,currentScope:string,version:number){if(apiBase()!==record.base||result.requestId!==record.body.requestId||result.target!==record.body.target||!['completed','shared_review'].includes(result.status))throw Error('申请结果不一致，请查询原申请');record.result=result;wx.setStorageSync(key(record.base),record);clearErasedData(record.base,record.scope,true,currentScope===record.scope);if(version===this.version)this.setData({result,pending:false,canRetry:false})},
+ async check(){if(this.data.busy||apiBase()!==this.base)return;const record=wx.getStorageSync(key(this.base)) as Pending|undefined;if(!record)return;const version=this.version;this.setData({busy:true,error:'',canRetry:false});try{const viewer=await session(true);const result=record.result||await request<Result>({url:'/api/v2/account/privacy/receipt',method:'POST',data:{requestId:record.body.requestId,secret:record.body.secret}});this.complete(record,result,viewer.accountScope||viewer.scope,version)}catch(e){if(version===this.version)this.setData({error:errorText(e),canRetry:e instanceof ApiError&&e.status===404})}finally{if(version===this.version)this.setData({busy:false})}},
+ async resend(){const record=wx.getStorageSync(key(this.base)) as Pending|undefined;if(!record||!this.data.canRetry||this.data.busy)return;const version=this.version;this.setData({busy:true,error:''});try{await this.send(record,version)}catch(e){if(version===this.version)this.setData({error:errorText(e)})}finally{if(version===this.version)this.setData({busy:false})}},
+ done(){if(this.data.busy||apiBase()!==this.base||!this.data.result)return;const record=wx.getStorageSync(key(this.base)) as Pending|undefined;if(record?.result?.requestId!==this.data.result.requestId)return;wx.removeStorageSync(key(this.base));wx.reLaunch({url:'/pages/login/login'})},
+ contact(){wx.navigateTo({url:'/pages/contact/contact'})},login(){wx.navigateTo({url:'/pages/login/login'})},
+})

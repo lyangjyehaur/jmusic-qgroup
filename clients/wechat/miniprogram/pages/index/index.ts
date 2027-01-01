@@ -6,7 +6,7 @@ import {PlanningPage,planVM} from '../../utils/planning'
 const tabs = ['近期','已报名','我发起的','往期']
 const statuses = ['all','open','full','paused','ongoing','ended','unformed','cancelled','archived']
 Page({
- data:{ tabs,tab:0,q:'',showSearch:false,showFilter:false,statusIndex:0,statusNames:['全部状态','报名中','已满额','未开放报名','进行中','已结束','未成团','已取消','已归档'],events:[] as ActivityVM[],plans:[] as ReturnType<typeof planVM>[],planPage:0,planMore:false,planLoading:false,planError:'',loading:false,error:'',hasMore:false,page:0,member:false,accessMessage:'' },
+ data:{ tabs,tab:0,q:'',showSearch:false,showFilter:false,statusIndex:0,statusNames:['全部状态','报名中','已满额','未开放报名','进行中','已结束','未成团','已取消','已归档'],events:[] as ActivityVM[],plans:[] as ReturnType<typeof planVM>[],planPage:0,planMore:false,planLoading:false,planError:'',loading:false,error:'',hasMore:false,page:0,member:false,accessMessage:'',boardName:'',boardRequired:false },
  version:0,
  onShow(){const tab=wx.getStorageSync('qgroup:mini:activity-tab');if(typeof tab==='number'&&tab>=0&&tab<tabs.length){this.setData({tab,q:'',statusIndex:0});wx.removeStorageSync('qgroup:mini:activity-tab')}if(typeof this.getTabBar==='function')this.getTabBar()?.setData({selected:0});void this.load()},
  onUnload(){this.version++},
@@ -20,7 +20,7 @@ Page({
    const viewer=await session(true)
    if(version!==this.version)return
    const accessMessage=groupAccessMessage(viewer)
-   this.setData({member:viewer.authenticated,accessMessage})
+   this.setData({member:viewer.authenticated,accessMessage,boardName:viewer.boardName||'',boardRequired:!!viewer.boardRequired})
    if(accessMessage){this.setData({events:[],plans:[],hasMore:false,planMore:false,planLoading:false,planError:''});return}
    if(!more)void this.loadPlans(version,viewer.authenticated)
    if(tab===1||tab===2){if(!viewer.authenticated)throw new Error('请先登录后查看个人活动')}
@@ -55,6 +55,7 @@ Page({
  selectStatus(e:WechatMiniprogram.PickerChange){this.setData({statusIndex:Number(e.detail.value)});void this.load()},
  openActivity(e:WechatMiniprogram.TouchEvent){wx.navigateTo({url:'/pages/activity/activity?id='+encodeURIComponent(e.currentTarget.dataset.id)})},
  create(){wx.navigateTo({url:'/pages/compose/compose'})},
- login(){wx.navigateTo({url:'/pages/login/login'})},
+ login(){wx.navigateTo({url:this.data.boardRequired?'/pages/boards/boards':'/pages/login/login'})},
+ boards(){wx.navigateTo({url:'/pages/boards/boards'})},
  onShareAppMessage(){return{title:'群聚 · 活动',path:'/pages/index/index'}},
 })

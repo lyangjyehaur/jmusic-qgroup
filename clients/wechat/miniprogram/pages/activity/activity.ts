@@ -1,13 +1,13 @@
-import { request, session, requireMember, apiBase, ApiError } from '../../utils/request'
+import { request, session, requireMember, apiBase, ApiError, selectBoard, selectedBoardId } from '../../utils/request'
 import { Activity, ActivityVM, Roster, Rooms, Playlist, Finance, Bill, RegistrationContext } from '../../utils/models'
 import { activityVM, errorText, activityDateText, initial, money, statusLabels, uuid } from '../../utils/presentation'
 import {PendingOperation,performOperation} from '../../utils/operation'
 import {singingLevels,singingLabels} from '../../utils/song-library'
 interface Pending { key:string; scope:string; url:string; body:object }
 Page({
- data:{myStatus:'',descriptionOpen:false,id:'',event:null as ActivityVM|null,tabs:['详情','名册','分房','歌单','费用','结算'],tab:0,loading:false,error:'',panelLoading:false,panelError:'',participants:[] as (Roster['participants'][number]&{label:string;accessLabel:string;initial:string})[],rooms:[] as Rooms['rooms'],unassigned:[] as Rooms['unassigned'],songs:[] as Playlist['songs'],playlistEnabled:false,playlistLocked:false,playlistBusy:false,playlistPending:false,playlistError:'',playlistMessage:'',replyPeople:[] as Playlist['people'],replyNames:[] as string[],replyPersonIndex:0,replyAttendeeId:'',singingLabels,playlistBlocker:'',finance:null as Finance|null,balances:[] as {id:string;name:string;amount:string}[],cost:'',held:'',outstanding:'',bill:null as Bill|null,billPeople:[] as {id:string;name:string;amount:string}[],deadline:'',withdrawalDeadline:'',member:false,busy:false,registration:null as RegistrationContext|null,pending:false},
- version:0,panelVersion:0,playlistData:null as Playlist|null,playlistScope:'',playlistBase:'',playlistKey:'',
- onLoad(options:Record<string,string>){this.setData({id:options.id||''});void this.load()},
+ data:{incomingBoard:'',myStatus:'',descriptionOpen:false,id:'',event:null as ActivityVM|null,tabs:['详情','名册','分房','歌单','费用','结算'],tab:0,loading:false,error:'',panelLoading:false,panelError:'',participants:[] as (Roster['participants'][number]&{label:string;accessLabel:string;initial:string})[],rooms:[] as Rooms['rooms'],unassigned:[] as Rooms['unassigned'],songs:[] as Playlist['songs'],playlistEnabled:false,playlistLocked:false,playlistBusy:false,playlistPending:false,playlistError:'',playlistMessage:'',replyPeople:[] as Playlist['people'],replyNames:[] as string[],replyPersonIndex:0,replyAttendeeId:'',singingLabels,playlistBlocker:'',finance:null as Finance|null,balances:[] as {id:string;name:string;amount:string}[],cost:'',held:'',outstanding:'',bill:null as Bill|null,billPeople:[] as {id:string;name:string;amount:string}[],deadline:'',withdrawalDeadline:'',member:false,busy:false,registration:null as RegistrationContext|null,pending:false},
+ version:0,panelVersion:0,registrationKey:'',playlistData:null as Playlist|null,playlistScope:'',playlistBase:'',playlistKey:'',
+ onLoad(options:Record<string,string>){this.setData({id:options.id||'',incomingBoard:options.boardId||''});void this.load()},
  onUnload(){this.version++;this.panelVersion++},
  onPullDownRefresh(){void this.load().finally(()=>wx.stopPullDownRefresh())},
  retry(){void this.load()},
@@ -16,11 +16,14 @@ Page({
   const version=++this.version;this.setData({loading:true,error:''})
   try{
    if(!this.data.id)throw new Error('活动链接缺少编号')
-   const viewer=await session(true)
+   let viewer=await session(true)
+   if(this.data.incomingBoard&&viewer.boardId!==this.data.incomingBoard){await selectBoard(this.data.incomingBoard);viewer=await session()}
+   if(version!==this.version)return
    if(this.data.id.startsWith('plan-')&&viewer.authenticated){const plans=await request<{plans:{id:string;published:boolean}[]}>({url:'/api/v2/activity-plans',query:{id:this.data.id,page:1,filter:'active',q:''}});if(version!==this.version)return;if(plans.plans[0]&&!plans.plans[0].published){wx.redirectTo({url:'/pages/plan/plan?id='+encodeURIComponent(this.data.id)});return}}
    const event=await request<Activity>({url:'/api/v2/activities/'+encodeURIComponent(this.data.id)})
    if(!event||typeof event.title!=='string')throw new Error('活动详情返回格式有误')
    if(version!==this.version)return
+   this.registrationKey='qgroup:mini:registration:'+apiBase()+':'+(viewer.boardId&&!viewer.originalBoard?viewer.scope+':':'')+this.data.id
    const pending=wx.getStorageSync(this.pendingKey()) as Pending|undefined
    this.setData({event:activityVM(event),myStatus:'',registration:null,participants:[],member:viewer.authenticated,deadline:activityDateText(event.deadline,event.timezone),withdrawalDeadline:activityDateText(event.withdrawalDeadline||'',event.timezone),pending:!!pending})
    if(viewer.authenticated){
@@ -32,7 +35,7 @@ Page({
   finally{if(version===this.version)this.setData({loading:false})}
  },
  path(suffix:string){return'/api/v2/activities/'+encodeURIComponent(this.data.id)+suffix},
- pendingKey(){return'qgroup:mini:registration:'+apiBase()+':'+this.data.id},
+ pendingKey(){return this.registrationKey||'qgroup:mini:registration:'+apiBase()+':'+this.data.id},
  selectTab(e:WechatMiniprogram.TouchEvent){this.setData({tab:Number(e.currentTarget.dataset.index)});void this.loadPanel()},
  retryPanel(){void this.loadPanel()},
  toggleDescription(){this.setData({descriptionOpen:!this.data.descriptionOpen})},
@@ -95,13 +98,16 @@ Page({
   if(this.data.busy)return
   this.setData({busy:true})
   try{
+   const viewer=await requireMember()
+   this.registrationKey='qgroup:mini:registration:'+apiBase()+':'+(viewer.boardId&&!viewer.originalBoard?viewer.scope+':':'')+this.data.id
    const pending=wx.getStorageSync(this.pendingKey()) as Pending|undefined;if(!pending)return
-   const viewer=await requireMember();if(viewer.scope!==pending.scope)throw new Error('此操作属于原账号，请切回原账号核对')
+   if(viewer.scope!==pending.scope)throw new Error('此操作属于原账号，请切回原账号核对')
    const result=await request<{state:string}>({url:'/api/v2/activities/registration-results/'+encodeURIComponent(pending.key)})
    if(result.state==='completed'){wx.removeStorageSync(this.pendingKey());this.setData({pending:false});await this.load();wx.showToast({title:'已确认操作完成',icon:'success'})}
    else throw new Error('尚未查到完成记录，请保留此操作并稍后再核对')
   }catch(e){this.setData({error:errorText(e)})}finally{this.setData({busy:false})}
  },
- copyWebsite(){wx.setClipboardData({data:'https://kanban.danndann.cn/beta/activities/'+encodeURIComponent(this.data.id)})},
- onShareAppMessage(){return{title:this.data.event?.title||'群聚活动',path:'/pages/activity/activity?id='+encodeURIComponent(this.data.id)}},
+ copyWebsite(){const board=selectedBoardId();wx.setClipboardData({data:'https://kanban.danndann.cn'+(board?'/g/'+board+'/activities/':'/beta/activities/')+encodeURIComponent(this.data.id)})},
+ boards(){wx.navigateTo({url:'/pages/boards/boards?code='+encodeURIComponent(this.data.incomingBoard)})},
+ onShareAppMessage(){return{title:this.data.event?.title||'群聚活动',path:'/pages/activity/activity?id='+encodeURIComponent(this.data.id)+(selectedBoardId()?'&boardId='+encodeURIComponent(selectedBoardId()):'')}},
 })

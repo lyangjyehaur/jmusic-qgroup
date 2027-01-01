@@ -1,6 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
-import { completeGroupAdmission, requireGroupAdmission } from '@qgroup/database';
 import { createHmac, randomBytes } from 'node:crypto';
 import { DomainError } from '@qgroup/domain';
 import { PRIVACY_VERSION, WechatStart, WechatStatusQuery, WechatFinish, WechatBinding, WechatBind } from '@qgroup/contracts';
@@ -9,7 +8,7 @@ import { WechatIdentity, type WechatProvider } from './wechat-provider';
 import { recordConsent } from './privacy-consent';
 import { clearMusicClaims } from './music-claim-state';
 import { wechatBindingHTML, wechatBindingScript } from './wechat-binding-page';
-import { originalGroupSource } from './group-original-source';
+import { assertPanelAccess } from './panel-blacklist';
 import {checkWechatParts,requireWechatContentConsent} from './wechat-content-safety';
 
 interface Attempt { id: string; token_hash: string; user_id: string | null; app_id: string; status: string; expires_at: string; openid: string | null; return_path: string; privacy_version: string }
@@ -34,10 +33,10 @@ export function registerWechatAuth(app: FastifyInstance, db: DB, security: Secur
     if (!row || row.expires_at <= stamp() || row.privacy_version !== PRIVACY_VERSION) return fail('WECHAT_EXPIRED', '微信登入請求已失效，請重新登入');
     return row;
   }
-  function account(userId: string, request: FastifyRequest) {
+  function account(userId: string, request: FastifyRequest, login = false) {
     const user = db.prepare('SELECT id,nickname FROM users WHERE id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=users.id)').get(userId) as { id: string; nickname: string } | undefined;
     if (!user) return fail('ACCOUNT_CLOSED', '此帳號已停用，請聯絡管理員', 403);
-    security.assertAllowed(user.id, request);
+    if (login) assertPanelAccess(db, user.id); else security.assertAllowed(user.id, request);
     return user;
   }
   const identity = (row: Attempt) => db.prepare("SELECT user_id FROM external_identities WHERE provider='wechat' AND client_id=? AND subject=?").get(row.app_id, row.openid) as { user_id: string } | undefined;
@@ -49,11 +48,11 @@ export function registerWechatAuth(app: FastifyInstance, db: DB, security: Secur
     if (row.status === 'used') {
       const target = state(row).target;
       if (!target || !db.prepare('SELECT 1 FROM browser_sessions WHERE token_hash=? AND user_id=?').get(hash(tokenFor(row)), target)) return { ...base, status: 'expired' };
-      return { ...base, status: 'used', nickname: account(target, request).nickname };
+      return { ...base, status: 'used', nickname: account(target, request, true).nickname };
     }
     if (row.status !== 'verified') return { ...base, status: 'failed' };
     const target = identity(row);
-    if (target) return { ...base, status: 'ready', nickname: account(target.user_id, request).nickname };
+    if (target) return { ...base, status: 'ready', nickname: account(target.user_id, request, true).nickname };
     return { ...base, status: 'unbound', pairingCode: pairFor(row.id), bindingUrl: security.origin + publicPath + '/auth/wechat/bind#' + new URLSearchParams({ attemptId: row.id, key: keyFor(row.id), pairingCode: pairFor(row.id) }) };
   }
   app.post('/api/v2/auth/wechat/start', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async request => {
@@ -131,15 +130,12 @@ export function registerWechatAuth(app: FastifyInstance, db: DB, security: Secur
         if (!creating || row.status === 'used') return fail('WECHAT_NOT_READY', '請選擇建立微信帳號或綁定既有帳號');
         const userId = randomBytes(16).toString('hex');
         db.prepare('INSERT INTO users VALUES(?,?,?,?)').run(userId, randomBytes(32).toString('hex'), data.nickname, stamp());
-        // The default board keeps its existing self-join policy and member role.
-        // A WeChat registration never grants access to another or restricted group.
-        const source = originalGroupSource(db);
-        if (source) completeGroupAdmission(db, requireGroupAdmission(db, source.groupId, userId, ''), userId, now());
+        // Login establishes account identity only. Joining any board is explicit.
         db.prepare("INSERT INTO external_identities VALUES('wechat',?,?,?,'',?)").run(row.app_id, row.openid, userId, stamp());
         db.prepare('INSERT INTO account_audit(user_id,action,details_json,created_at) VALUES(?,?,?,?)').run(userId, 'wechat_registered', '{}', stamp());
         bound = { user_id: userId };
       }
-      const user = account(bound.user_id, request), token = tokenFor(row), tokenHash = hash(token);
+      const user = account(bound.user_id, request, true), token = tokenFor(row), tokenHash = hash(token);
       if (row.status === 'used') {
         if (state(row).target !== user.id || !db.prepare('SELECT 1 FROM browser_sessions WHERE token_hash=? AND user_id=?').get(tokenHash, user.id)) return fail('WECHAT_EXPIRED', '登入已登出或失效，請重新微信登入');
       } else {

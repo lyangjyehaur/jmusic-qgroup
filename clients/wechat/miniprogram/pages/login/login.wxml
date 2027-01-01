@@ -5,6 +5,7 @@
   <view class="card-title">{{nickname}}</view>
   <view wx:if="{{accessMessage}}" class="hint">{{accessMessage}}</view><button wx:if="{{accessMessage}}" bindtap="copyLogin">复制网站登录链接</button><button wx:if="{{accessMessage}}" class="secondary" bindtap="check">重新核对资格</button>
   <button style="margin-top:24rpx" bindtap="goMine">返回我的</button>
+  <button class="secondary" bindtap="boards">我的看板</button>
  </view>
  <view wx:else class="card">
   <view class="label">微信登录</view>
@@ -15,7 +16,7 @@
     <checkbox-group bindchange="onCreateConfirm"><label><checkbox value="create" checked="{{createConfirmed}}" disabled="{{loading||registrationPending}}"/>确认建立新的独立账号</label></checkbox-group>
    </view>
    <view wx:else>
-    <view wx:if="{{groupRequired}}" class="hint">看板仅开放给 QQ 群成员。请绑定使用入群 QQ 的已有网站账号，保留原报名与喜好。</view>
+    <view class="hint">原 QQ 群须验证群资格。已有网站账号可在此绑定，继续使用原报名与喜好。</view>
     <view class="hint">复制绑定链接，在浏览器登录已有网站账号，核对配对码并确认绑定。</view>
     <view class="card-title">配对码：{{pairingCode}}</view>
     <button disabled="{{loading}}" bindtap="copyBinding">复制绑定链接</button>
@@ -27,7 +28,7 @@
     <button disabled="{{loading||registrationPending||!accepted||!createConfirmed}}" bindtap="create">建立微信账号并登录</button>
    </view>
    <view wx:if="{{registrationPending}}"><view class="hint">请查询原结果；未收到回复时不要重复建立账号。</view><button disabled="{{loading}}" bindtap="check">查询原结果</button></view>
-   <button wx:if="{{!groupRequired}}" class="secondary" disabled="{{loading||registrationPending}}" bindtap="toggleBinding">{{showBinding?'改用独立微信账号':'绑定已有网站账号'}}</button>
+   <button class="secondary" disabled="{{loading||registrationPending}}" bindtap="toggleBinding">{{showBinding?'改用独立微信账号':'绑定已有网站账号'}}</button>
   </view>
   <view wx:elif="{{status==='ready'||status==='used'}}">
    <view class="card-title">{{nickname}}</view><view class="hint">请确认这是要使用的账号。</view><button disabled="{{loading}}" bindtap="finish">确认登录</button>

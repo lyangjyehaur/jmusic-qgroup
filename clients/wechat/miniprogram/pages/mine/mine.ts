@@ -5,7 +5,7 @@ import { activityVM, errorText, initial } from '../../utils/presentation'
 import { groupAccessMessage } from '../../utils/group-access'
 import { homeTodos } from '../../utils/todos'
 Page({
- data:{nicknameInitial:'?',nickname:'未登录',member:false,loading:false,error:'',accessMessage:'',agenda:[] as ActivityVM[],unread:0,todos:[] as ReturnType<typeof homeTodos>,musicSummary:'',animeSummary:'',songSummary:''},version:0,
+ data:{nicknameInitial:'?',nickname:'未登录',member:false,loading:false,error:'',accessMessage:'',boardRequired:false,boardName:'',agenda:[] as ActivityVM[],unread:0,todos:[] as ReturnType<typeof homeTodos>,musicSummary:'',animeSummary:'',songSummary:''},version:0,
  onShow(){if(typeof this.getTabBar==='function')this.getTabBar()?.setData({selected:3});void this.load()},
  onUnload(){this.version++},onPullDownRefresh(){void this.load().finally(()=>wx.stopPullDownRefresh())},retry(){void this.load()},
  async load(){
@@ -13,7 +13,7 @@ Page({
   try{
    const viewer=await session(true);if(version!==this.version)return
    const accessMessage=groupAccessMessage(viewer)
-   this.setData({accessMessage,member:viewer.authenticated,nickname:viewer.nickname||'未登录',nicknameInitial:initial(viewer.nickname||'未登录'),agenda:[],unread:0,todos:[],musicSummary:'',animeSummary:'',songSummary:''})
+   this.setData({accessMessage,boardRequired:!!viewer.boardRequired,boardName:viewer.boardName||'',member:viewer.authenticated,nickname:viewer.nickname||'未登录',nicknameInitial:initial(viewer.nickname||'未登录'),agenda:[],unread:0,todos:[],musicSummary:'',animeSummary:'',songSummary:''})
    if(accessMessage)return
    if(viewer.authenticated){
     const results=await Promise.allSettled([
@@ -49,5 +49,5 @@ Page({
  library(e:WechatMiniprogram.TouchEvent){wx.navigateTo({url:'/pages/library/library?kind='+e.currentTarget.dataset.kind})},
  tasks(e:WechatMiniprogram.TouchEvent){wx.navigateTo({url:'/pages/inbox/inbox?tab=2&eventId='+encodeURIComponent(e.currentTarget.dataset.id||'')})},
  activities(e:WechatMiniprogram.TouchEvent){wx.setStorageSync('qgroup:mini:activity-tab',Number(e.currentTarget.dataset.tab));wx.switchTab({url:'/pages/index/index'})},
- inbox(){wx.navigateTo({url:'/pages/inbox/inbox'})},settings(){wx.navigateTo({url:'/pages/settings/settings'})},goLogin(){wx.navigateTo({url:'/pages/login/login'})},drafts(){wx.navigateTo({url:'/pages/drafts/drafts'})},
+ inbox(){wx.navigateTo({url:'/pages/inbox/inbox'})},settings(){wx.navigateTo({url:'/pages/settings/settings'})},goLogin(){wx.navigateTo({url:this.data.boardRequired?'/pages/boards/boards':'/pages/login/login'})},boards(){wx.navigateTo({url:'/pages/boards/boards'})},drafts(){wx.navigateTo({url:'/pages/drafts/drafts'})},
 })

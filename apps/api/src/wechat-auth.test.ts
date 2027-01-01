@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { openDatabase, migrateGroupIsolation, provisionGroup, requireGroupMember, readGroupPolicy, updateGroupPolicy } from '@qgroup/database';
+import { openDatabase, migrateGroupIsolation, requireGroupMember, readGroupPolicy, updateGroupPolicy } from '@qgroup/database';
 import { PRIVACY_VERSION } from '@qgroup/contracts';
 import { randomUUID } from 'node:crypto';
 import { createApp, accountScope, hash } from './app';
@@ -92,18 +92,12 @@ it('rolls back the new account, identity, consent and session together on a fail
   expect((await s.status(guest, result.requestId)).json().status).toBe('unbound');
   s.db.exec('DROP TRIGGER fail_creation'); expect((await s.write(guest, 'finish', registration(result.requestId))).statusCode).toBe(200);
 });
-it('creates only ordinary membership in the original self-join board, independently of name-registration settings', async () => {
-  const s = await setup(undefined, 'kanban_mini_preview', true);
-  const unrelated = provisionGroup(s.db, { name: '其他群', adminUserIds: ['bob'] }, 'offline:test', new Date()).id;
-  const context = requireGroupMember(s.db, groupId, 'alice'), policy = readGroupPolicy(s.db, context);
-  updateGroupPolicy(s.db, context, { ...policy, policy: { ...policy.policy, nameRegistrationAllowed: false, musicAccessRequired: false } }, new Date());
-  const guest = await s.read(), result = (await s.start(guest)).json(), done = await s.write(guest, 'finish', registration(result.requestId));
-  expect(done.statusCode, done.body).toBe(200);
-  const member = await s.read(String(done.headers['set-cookie']).split(';')[0]); expect(member.viewer).toMatchObject({ authenticated: true, nickname: '微信用戶', administrator: false, qq: { bound: false } });
-  const user = s.db.prepare("SELECT user_id FROM external_identities WHERE provider='wechat'").get() as { user_id: string };
-  expect(requireGroupMember(s.db, groupId, user.user_id).role).toBe('member');
-  expect(s.db.prepare('SELECT 1 FROM group_memberships WHERE group_id=? AND user_id=?').get(unrelated, user.user_id)).toBeUndefined();
-  for (const url of ['/api/v2/activities', '/api/v2/me/music', '/api/v2/me/anime', '/api/v2/me/todos']) expect((await s.app.inject({ url, headers: { cookie: member.cookie, 'x-account-scope': member.viewer.scope } })).statusCode).toBe(200);
+it('establishes account identity without automatically joining any board', async () => {
+  const s=await setup(undefined,'kanban_mini_preview',true),guest=await s.read(),result=(await s.start(guest)).json(),done=await s.write(guest,'finish',registration(result.requestId));
+  expect(done.statusCode,done.body).toBe(200);
+  const member=await s.read(String(done.headers['set-cookie']).split(';')[0]),user=s.db.prepare("SELECT user_id FROM external_identities WHERE provider='wechat'").get() as {user_id:string};
+  expect(member.viewer).toMatchObject({authenticated:true,nickname:'微信用戶',navigationMode:'group_isolated',qq:{bound:false}});
+  expect(s.db.prepare('SELECT * FROM group_memberships WHERE user_id=?').all(user.user_id)).toEqual([]);
   expect(s.db.pragma('foreign_key_check')).toEqual([]);
 });
 it('does not recreate a standalone session after logout or create another account for a closed WeChat identity', async () => {
@@ -116,18 +110,11 @@ it('does not recreate a standalone session after logout or create another accoun
   const next = await s.read(); expect((await s.start(next)).statusCode).toBe(403);
   expect(s.db.prepare('SELECT count(*) n FROM users').get()).toEqual({ n: 3 });
 });
-it('keeps restricted-group admission and rolls back failed membership creation', async () => {
-  const s = await setup(undefined, 'kanban_mini_preview', true), guest = await s.read(), result = (await s.start(guest)).json();
-  const tables = ['users', 'external_identities', 'group_memberships', 'group_member_profiles', 'browser_sessions'];
-  const before = tables.map(table => s.db.prepare('SELECT * FROM ' + table + ' ORDER BY rowid').all());
-  s.db.exec("CREATE TRIGGER fail_membership BEFORE INSERT ON group_member_profile_history BEGIN SELECT RAISE(ABORT,'private-failure'); END");
-  expect((await s.write(guest, 'finish', registration(result.requestId))).statusCode).toBe(500);
-  expect(tables.map(table => s.db.prepare('SELECT * FROM ' + table + ' ORDER BY rowid').all())).toEqual(before);
-  s.db.exec('DROP TRIGGER fail_membership');
-  const context = requireGroupMember(s.db, groupId, 'alice'), policy = readGroupPolicy(s.db, context);
-  updateGroupPolicy(s.db, context, { ...policy, policy: { ...policy.policy, admission: 'listed' } }, new Date());
-  expect((await s.write(guest, 'finish', registration(result.requestId))).statusCode).toBeGreaterThanOrEqual(400);
-  expect(tables.map(table => s.db.prepare('SELECT * FROM ' + table + ' ORDER BY rowid').all())).toEqual(before);
+it('registers independently of a restricted original board without changing its policy or membership',async()=>{
+ const s=await setup(undefined,'kanban_mini_preview',true),context=requireGroupMember(s.db,groupId,'alice'),policy=readGroupPolicy(s.db,context);
+ updateGroupPolicy(s.db,context,{...policy,policy:{...policy.policy,admission:'listed'}},new Date());
+ const before=s.db.prepare('SELECT * FROM group_memberships ORDER BY rowid').all(),guest=await s.read(),result=(await s.start(guest)).json(),done=await s.write(guest,'finish',registration(result.requestId));
+ expect(done.statusCode,done.body).toBe(200);expect(s.db.prepare('SELECT * FROM group_memberships ORDER BY rowid').all()).toEqual(before);
 });
 it('binds only an explicitly confirmed existing account and logs the mini device into that same stable account',async()=>{
   const s=await setup(),guest=await s.read(),alice=await s.read('kanban_session=fixture-alice');

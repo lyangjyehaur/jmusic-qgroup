@@ -64,9 +64,6 @@ describe('official group admission and all-device revocation',()=>{
     expect((await s.get(guest,'/api/v2/auth/wechat/status?requestId='+requestId)).json()).toEqual(started.json());
     expect((await s.get(guest,'/api/v2/auth/wechat/status?requestId='+requestId,{'x-account-scope':'wrong'})).json().code).toBe('ACCOUNT_CHANGED');
     const other=await s.browser();expect((await s.get(other,'/api/v2/auth/wechat/status?requestId='+requestId)).json().status).toBe('not_found');
-    const tables=['users','external_identities','browser_sessions','account_audit',...composition==='group'?['group_memberships','group_member_profiles']:[]],before=tables.map(table=>s.site.prepare('SELECT * FROM '+table+' ORDER BY rowid').all());
-    const create=await s.post(guest,'/api/v2/auth/wechat/finish',{requestId,confirm:true,createAccount:true,nickname:'unqualified',acceptPrivacy:true,privacyVersion:PRIVACY_VERSION});expect(create.json().code).toBe('GROUP_ACCESS_REQUIRED');expect(create.headers['set-cookie']).toBeUndefined();
-    expect(tables.map(table=>s.site.prepare('SELECT * FROM '+table+' ORDER BY rowid').all())).toEqual(before);
     const binding=Object.fromEntries(new URLSearchParams(new URL(started.json().bindingUrl).hash.slice(1))),body={...binding,confirm:true,acceptPrivacy:true,privacyVersion:PRIVACY_VERSION};
     const memberBefore=await s.browser('kanban_session=fixture-bob');expect((await s.post(memberBefore,'/api/v2/auth/wechat/bind',body)).json().code).toBe('GROUP_ACCESS_REQUIRED');
     s.bind();s.message();const member=await s.browser(memberBefore.cookie);expect(member.groupAccess.allowed).toBe(true);
@@ -78,8 +75,9 @@ describe('official group admission and all-device revocation',()=>{
     expect((await s.get(mini,'/api/v2/activities')).statusCode).toBe(200);expect((await s.browser(member.cookie)).scope).toBe(member.scope);
     if(composition==='group')expect(s.site.prepare('SELECT * FROM group_memberships ORDER BY rowid').all()).toEqual(membership);
     s.advance();s.event('GROUP_MEMBER_REMOVE');
-    for(const url of ['/api/v2/activities','/api/v2/me/music','/api/v2/auth/wechat/status?requestId='+requestId])expect((await s.get(url.includes('/wechat/')?guest:mini,url)).json().code).toBe('GROUP_ACCESS_REQUIRED');
-    expect((await s.post(guest,'/api/v2/auth/wechat/finish',{requestId,confirm:true})).json().code).toBe('GROUP_ACCESS_REQUIRED');
+    for(const url of ['/api/v2/activities','/api/v2/me/music'])expect((await s.get(url.includes('/wechat/')?guest:mini,url)).json().code).toBe('GROUP_ACCESS_REQUIRED');
+    expect((await s.get(guest,'/api/v2/auth/wechat/status?requestId='+requestId)).json().status).toBe('used');
+    expect((await s.post(guest,'/api/v2/auth/wechat/finish',{requestId,confirm:true})).statusCode).toBe(200);
     expect((await s.post(mini,'/api/v2/auth/logout',{confirm:true})).statusCode).toBe(200);
     s.site.prepare("INSERT INTO panel_blacklist VALUES('bob',1,1,?)").run(s.now().toISOString());
     expect((await s.get(member,'/auth/wechat/bind')).json().code).toBe('ACCOUNT_BLOCKED');

@@ -10,6 +10,7 @@
    <picker range="{{choiceNames}}" bindchange="choose" disabled="{{busy || pending || loading}}"><view class="picker-value">{{kind==='music'?'添加成分词条':choiceName||'选择番剧'}} ⌄</view></picker>
    <view wx:if="{{!choices.length}}" class="hint">没有符合的词条</view><view wx:if="{{choices.length===100}}" class="hint">显示前 100 项，可输入名称缩小范围</view>
   </view>
+  <button wx:if="{{kind==='music' && ownBoard}}" class="secondary" disabled="{{busy || pending || loading}}" bindtap="term">新增成分词条</button>
   <view wx:if="{{kind==='music'}}" class="card">
    <view wx:if="{{!selected.length}}" class="muted">尚未选择成分</view>
    <view wx:for="{{selected}}" wx:key="entryId" class="selection"><view class="choice"><view class="choice-name">{{item.name}}</view><picker range="{{levelLabels}}" value="{{item.level-1}}" data-id="{{item.entryId}}" bindchange="level" disabled="{{busy || pending || loading}}"><view class="chip">{{levelLabels[item.level-1]}} ⌄</view></picker></view><button class="quiet small" data-id="{{item.entryId}}" bindtap="removeSelection" disabled="{{busy || pending || loading}}">移除</button></view>

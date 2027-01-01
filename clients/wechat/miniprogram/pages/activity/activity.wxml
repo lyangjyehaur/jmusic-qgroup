@@ -1,4 +1,4 @@
-<view class="page">
+<view class="page"><button wx:if="{{incomingBoard && error}}" class="quiet" bindtap="boards">加入或选择此看板</button>
  <load-state loading="{{loading && !event}}" error="{{error}}" bind:retry="retry"/>
  <block wx:if="{{event}}">
   <view class="row detail-tools"><text class="muted">{{tab===0?'活动详情':tabs[tab]}}</text><view class="detail-tool-buttons"><button class="icon-button" open-type="share" aria-label="分享活动"><image class="icon" src="/assets/icons/share.png"/></button><button class="icon-button" bindtap="more" aria-label="更多活动功能"><image class="icon" src="/assets/icons/more.png"/></button></view></view>

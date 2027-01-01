@@ -1,6 +1,6 @@
 <view class="page tab-page">
  <app-header action="{{accessMessage?'':'＋ 发起'}}" bind:action="tools"/>
- <view wx:if="{{accessMessage}}" class="card"><view class="hint">{{accessMessage}}</view><button bindtap="login">{{member?'核对账号':'微信登录'}}</button><button wx:if="{{member}}" class="secondary" bindtap="retry">重新核对资格</button></view>
+ <view wx:if="{{accessMessage}}" class="card"><view class="hint">{{accessMessage}}</view><button bindtap="login">{{boardRequired?'建立或加入看板':member?'核对账号':'微信登录'}}</button><button wx:if="{{member}}" class="secondary" bindtap="retry">重新核对资格</button></view>
  <block wx:else>
  <view class="toolbar"><view class="segments"><view wx:for="{{tabs}}" wx:key="*this" class="segment {{tab===index?'active':''}}" data-index="{{index}}" bindtap="selectTab">{{item}}</view></view><button class="icon-button {{showSearch || q?'active':''}}" bindtap="toggleSearch" aria-label="搜索活动"><image class="icon" src="/assets/icons/search.png"/></button><button class="icon-button {{showFilter || statusIndex?'active':''}}" bindtap="toggleFilter" aria-label="筛选活动"><image class="icon" src="/assets/icons/filter.png"/></button></view>
  <input wx:if="{{showSearch}}" class="search" value="{{q}}" placeholder="搜索活动或地点" maxlength="100" confirm-type="search" bindinput="onSearch" bindconfirm="search"/>

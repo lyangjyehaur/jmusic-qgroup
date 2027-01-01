@@ -13,7 +13,7 @@ Page({
  onPrivacy(e:WechatMiniprogram.CheckboxGroupChange){this.setData({accepted:e.detail.value.includes('privacy')})},
  onNickname(e:WechatMiniprogram.Input){if(!this.data.loading&&!this.data.registrationPending)this.setData({nicknameInput:e.detail.value})},
  onCreateConfirm(e:WechatMiniprogram.CheckboxGroupChange){if(!this.data.loading&&!this.data.registrationPending)this.setData({createConfirmed:e.detail.value.includes('create')})},
- toggleBinding(){if(!this.data.groupRequired&&!this.data.loading&&!this.data.registrationPending)this.setData({showBinding:!this.data.showBinding,error:''})},
+ toggleBinding(){if(!this.data.loading&&!this.data.registrationPending)this.setData({showBinding:!this.data.showBinding,error:''})},
  async check(){
   if(this.data.loading)return
   this.setData({loading:true,error:''})
@@ -26,7 +26,7 @@ Page({
    else if(pending){this.setData({error:'账号已变更，请重新微信登录',status:'',bindingUrl:'',pairingCode:'',registrationPending:false})}
   }catch(e){this.setData({error:errorText(e)})}finally{this.setData({loading:false})}
  },
- showViewer(viewer:Awaited<ReturnType<typeof session>>){const accessMessage=groupAccessMessage(viewer);this.setData({member:viewer.authenticated,nickname:viewer.nickname||'',groupRequired:!!accessMessage,accessMessage,...accessMessage?{showBinding:true}:{}})},
+ showViewer(viewer:Awaited<ReturnType<typeof session>>){const accessMessage=viewer.boardRequired?'':groupAccessMessage(viewer);this.setData({member:viewer.authenticated,nickname:viewer.nickname||'',groupRequired:!!accessMessage,accessMessage})},
  showStatus(value:LoginStatus){this.setData({status:value.status,nickname:value.nickname||'',bindingUrl:value.bindingUrl||'',pairingCode:value.pairingCode||''})},
  async start(){
   if(this.data.loading)return
@@ -37,7 +37,7 @@ Page({
   try{const viewer=await session(true);this.showViewer(viewer);if(viewer.authenticated)return
    const code=await getWechatCode();if(apiBase()!==base)throw Error('接口已变更，请重新登录')
    const requestId=uuid();wx.setStorageSync(storageKey(),{requestId,scope:viewer.scope} as Pending)
-   this.setData({status:'exchanging',nickname:'',bindingUrl:'',pairingCode:'',showBinding:this.data.groupRequired,registrationPending:false})
+   this.setData({status:'exchanging',nickname:'',bindingUrl:'',pairingCode:'',showBinding:false,registrationPending:false})
    const value=await request<LoginStatus>({url:'/api/v2/auth/wechat/start',method:'POST',data:{requestId,code,confirm:true,acceptPrivacy:true,privacyVersion:viewer.privacyVersion}});this.showStatus(value)
   }catch(e){this.setData({error:errorText(e)})}finally{this.setData({loading:false})}
  },
@@ -50,7 +50,6 @@ Page({
   try{const viewer=await session(true),pending=wx.getStorageSync(storageKey()) as Pending|undefined
    if(viewer.authenticated){this.showViewer(viewer);return}
    if(!pending||pending.scope!==viewer.scope)throw Error('账号已变更，请重新微信登录')
-   if(groupAccessMessage(viewer)){this.showViewer(viewer);throw Error('请绑定已确认群资格的网站账号')}
    const registration:Registration={createAccount:true,nickname,acceptPrivacy:true,privacyVersion:viewer.privacyVersion}
    wx.setStorageSync(storageKey(),{...pending,registration});this.setData({registrationPending:true})
    await request({url:'/api/v2/auth/wechat/finish',method:'POST',data:{requestId:pending.requestId,confirm:true,...registration}})
@@ -73,5 +72,6 @@ Page({
  copyLogin(){wx.setClipboardData({data:apiBase()+'/beta/login'})},
  copyPrivacy(){wx.navigateTo({url:'/pages/privacy/privacy'})},
  settings(){wx.navigateTo({url:'/pages/settings/settings'})},
+ boards(){wx.navigateTo({url:'/pages/boards/boards'})},
  goMine(){wx.switchTab({url:'/pages/mine/mine'})},
 })

@@ -5,11 +5,13 @@ export function erasureSecret():Promise<string> {
 }
 /** Delete only data owned by this server/account after a confirmed erasure. */
 export function clearErasedData(base:string,scope:string,account:boolean,clearSession=true):void {
+ const registry='qgroup:mini:board-scopes:'+encodeURIComponent(base)+':'+encodeURIComponent(scope)
+ const scopes=account?[scope,...((wx.getStorageSync(registry)||[]) as string[])]:[scope]
  for(const key of wx.getStorageInfoSync().keys){
   if(key===erasureKey(base)||!key.startsWith('qgroup:mini:'))continue
-  const own=key.includes(base+':'+scope+':')||key.endsWith(base+':'+scope)||key.includes(encodeURIComponent(base)+':'+encodeURIComponent(scope)+':')||key.endsWith(encodeURIComponent(base)+':'+encodeURIComponent(scope))
+  const own=scopes.some(scope=>key.includes(base+':'+scope+':')||key.endsWith(base+':'+scope)||key.includes(encodeURIComponent(base)+':'+encodeURIComponent(scope)+':')||key.endsWith(encodeURIComponent(base)+':'+encodeURIComponent(scope)))
   const record=wx.getStorageSync(key) as {scope?:string}|undefined
-  const registration=key.startsWith('qgroup:mini:registration:'+base+':')&&record?.scope===scope
+  const registration=key.startsWith('qgroup:mini:registration:'+base+':')&&scopes.includes(record?.scope||'')
   if(account&&(own||registration)||!account&&own&&key.startsWith('qgroup:mini:personal:')&&key.includes(':music'))wx.removeStorageSync(key)
  }
  if(account&&clearSession&&apiBase()===base)forgetSession()

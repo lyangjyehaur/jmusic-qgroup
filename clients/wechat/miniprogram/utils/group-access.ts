@@ -1,5 +1,6 @@
 import { Viewer } from './models'
 export function groupAccessMessage(viewer: Viewer): string {
+ if(viewer.boardRequired)return '请先建立或加入看板，再查看活动与看板内喜好。'
  if (!viewer.groupAccess || viewer.groupAccess.mode !== 'enforce' || viewer.groupAccess.allowed) return ''
  if (!viewer.authenticated) return '请先微信登录，再绑定已确认群资格的网站账号。'
  const messages: Record<string, string> = {

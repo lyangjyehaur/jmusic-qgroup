@@ -64,7 +64,12 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
     const device = security.ensure(request, reply);
     return db.transaction((): Viewer => {
       const groupAccess=security.groupAccess(uid(device)??undefined,request);
-      const original=originalAuth.metadata(device);
+      // A provider-verified WeChat account without original membership starts
+      // in its own board navigation. Original website/QQ sessions keep their
+      // existing admission metadata and account recovery semantics.
+      const independentWechat=device.kind==='member'&&security.sessionToken(request)?.startsWith('wx1.')&&originalAuth.source&&
+        !db.prepare("SELECT 1 FROM group_memberships WHERE group_id=? AND user_id=? AND status='active'").get(originalAuth.source.groupId,device.id);
+      const original=independentWechat?undefined:originalAuth.metadata(device);
       const base = { ...(liveEnabled&&(!groupStorage||original)?{liveEnabled:true}:{}), ...(groupAccess?{groupAccess}:{}), blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), ...groupStorage&&!original?{navigationMode:'group_isolated' as const}:{},nameRegistrationEnabled: original?.nameRegistrationEnabled??(groupStorage?false:nameRegistration(db).enabled), musicAccess: original?.musicAccess??(groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device))) };
       if (device.kind === 'visitor') return { authenticated: false, ...base };
       const bound = provider ? db.prepare(`SELECT e.display_name,p.avatar_url,EXISTS(SELECT 1 FROM external_unionids x WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionid_bound

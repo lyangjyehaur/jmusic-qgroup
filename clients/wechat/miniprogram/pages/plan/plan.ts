@@ -1,16 +1,17 @@
-import {apiBase,request,requireMember,ApiError} from '../../utils/request'
+import {apiBase,request,requireMember,ApiError,selectBoard,selectedBoardId,session} from '../../utils/request'
 import {categoryLabels,categoryValues,errorText,uuid} from '../../utils/presentation'
 import {PlanningPage,Choice,Editor,editor,planVM,slotLabel,addSlot,command} from '../../utils/planning'
 interface Pending {scope:string;key:string;body:object}
 Page({
- data:{id:'',plan:null as ReturnType<typeof planVM>|null,form:editor(),categories:categoryLabels,categoryIndex:0,editing:false,loading:false,busy:false,error:'',message:'',pending:false,choices:null as Choice,options:[] as {label:string;count:number;selected:boolean;isNew:boolean}[],slots:[] as {label:string}[],history:[] as {title:string;summary:string;countText:string}[],member:false},
+ data:{incomingBoard:'',id:'',plan:null as ReturnType<typeof planVM>|null,form:editor(),categories:categoryLabels,categoryIndex:0,editing:false,loading:false,busy:false,error:'',message:'',pending:false,choices:null as Choice,options:[] as {label:string;count:number;selected:boolean;isNew:boolean}[],slots:[] as {label:string}[],history:[] as {title:string;summary:string;countText:string}[],member:false},
  version:0,scope:'',storageKey:'',
- onLoad(options:Record<string,string>){this.setData({id:options.id||'',editing:!options.id});return this.load()},
+ onLoad(options:Record<string,string>){this.setData({id:options.id||'',editing:!options.id,incomingBoard:options.boardId||''});return this.load()},
  onUnload(){this.version++},
  onPullDownRefresh(){void this.load().finally(()=>wx.stopPullDownRefresh())},retry(){void this.load()},
  async load(){
   const version=++this.version;this.setData({loading:true,error:''})
   try{
+   if(this.data.incomingBoard&&(await session()).boardId!==this.data.incomingBoard)await selectBoard(this.data.incomingBoard)
    const viewer=await requireMember();if(version!==this.version)return
    if(this.scope&&this.scope!==viewer.scope){this.setData({plan:null,choices:null,editing:!this.data.id,form:editor(),slots:[],pending:false})}
    this.scope=viewer.scope;this.storageKey='qgroup:mini:plan:'+apiBase()+':'+viewer.scope+':'+(this.data.id||'new')
@@ -69,5 +70,6 @@ Page({
   finally{if(version===this.version)this.setData({busy:false})}
  },
  async retryPending(){const p=wx.getStorageSync(this.storageKey+':pending') as Pending|undefined;if(p)await this.send(p.body,'重试原操作','沿用原请求编号与内容，不创建新的操作。',true)},
- onShareAppMessage(){return {title:this.data.plan?.round.title||'群聚意向调查',path:this.data.id?'/pages/plan/plan?id='+encodeURIComponent(this.data.id):'/pages/index/index'}},
+ boards(){wx.navigateTo({url:'/pages/boards/boards?code='+encodeURIComponent(this.data.incomingBoard)})},
+ onShareAppMessage(){return {title:this.data.plan?.round.title||'群聚意向调查',path:this.data.id?'/pages/plan/plan?id='+encodeURIComponent(this.data.id)+(selectedBoardId()?'&boardId='+encodeURIComponent(selectedBoardId()):''):'/pages/index/index'}},
 })

@@ -1,8 +1,9 @@
 export const WECHAT_CONTENT_PRIVACY_VERSION='wechat-text-2027-01-01'
 export function hasEditableText(url:string,data:object|undefined):boolean {
+ url=url.replace(/^\/api\/v2\/groups\/g_[a-f0-9]{32}\//,'/api/v2/');
  if(!data)return false
  if(/^\/api\/v2\/activities\/[^/]+\/draft\/publish$/.test(url))return true
- if(!/^\/api\/v2\/(?:me\/(?:profile|music|songs)$|activities(?:\/|$)|activity-plans$|auth\/wechat\/finish$)/.test(url))return false
+ if(!/^\/api\/v2\/(?:boards$|me\/(?:profile|music(?:\/(?:fields|entries))?|songs)$|activities(?:\/|$)|activity-plans$|auth\/wechat\/finish$)/.test(url))return false
  const keys=['nickname','name','note','message','reason','title','artist','version','location','description','range','feePolicy']
  const walk=(value:unknown):boolean=>{
   if(Array.isArray(value))return value.some(walk)

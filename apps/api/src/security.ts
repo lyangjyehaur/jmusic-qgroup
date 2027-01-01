@@ -42,10 +42,14 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
     if (!device) throw withApiError(new DomainError('SESSION_EXPIRED', '工作階段已失效，請重新整理', 401));
     return device;
   }
-  function member(request: FastifyRequest): Extract<Device, { kind: 'member' }> {
+  function accountMember(request: FastifyRequest): Extract<Device, { kind: 'member' }> {
     const device = read(request);
     if (device?.kind !== 'member') throw withApiError(new DomainError('LOGIN_REQUIRED', '請先登入', 401));
     assertPanelAccess(db, device.id);
+    return device;
+  }
+  function member(request: FastifyRequest): Extract<Device, { kind: 'member' }> {
+    const device = accountMember(request);
     if (admission&&!/^\/api\/v2\/me\/privacy(?:\/|$)/.test(request.url.split('?')[0]!)&&admissionApplies(request,undefined,device.id)) admission.assert(device.id);
     return device;
   }
@@ -71,6 +75,6 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
     if (!key) throw Error('Missing operation security key');
     return createHmac('sha256', key).update('qgroup-private-operation:' + value).digest('hex');
   };
-  return { sessionToken:(request:FastifyRequest)=>request.cookies[sessionCookie.name], groupAccess:(userId?:string,request?:FastifyRequest,attemptId?:string)=>!request||admissionApplies(request,attemptId,userId)?admission?.check(userId):undefined, assertAllowed, origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, clearCookie:(reply:FastifyReply)=>reply.clearCookie(sessionCookie.name,{path:sessionCookie.path,httpOnly:true,sameSite:'lax',secure:origin.startsWith('https:')}), privateSignature };
+  return { sessionToken:(request:FastifyRequest)=>request.cookies[sessionCookie.name], groupAccess:(userId?:string,request?:FastifyRequest,attemptId?:string)=>!request||admissionApplies(request,attemptId,userId)?admission?.check(userId):undefined, assertAllowed, accountMember, origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, clearCookie:(reply:FastifyReply)=>reply.clearCookie(sessionCookie.name,{path:sessionCookie.path,httpOnly:true,sameSite:'lax',secure:origin.startsWith('https:')}), privateSignature };
 }
 export type Security = ReturnType<typeof createSecurity>;

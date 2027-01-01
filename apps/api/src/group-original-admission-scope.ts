@@ -13,12 +13,16 @@ export function originalAdmissionScope(db:DB,cookieName='kanban_session'){
   if(!current||current.sourceId!==source.sourceId||current.groupId!==source.groupId||current.sourceDigest!==source.sourceDigest)throw Error('Original admission source changed');
   const path=request.url.split('?')[0]!,match=/^\/api\/(?:v2|public\/v[12])\/groups\/([^/]+)(?:\/|$)/.exec(path);
   if(match){let id;try{id=decodeURIComponent(match[1]!);}catch{return true;}return id===source.groupId;}
-  if(path==='/api/v2/me/groups'||path==='/api/v2/me/platform'||path.startsWith('/api/v2/platform/'))return false;
+  if(path==='/api/v2/me/groups'||path==='/api/v2/me/platform'||path.startsWith('/api/v2/platform/')||/^\/api\/v2\/boards(?:\/|$)/.test(path))return false;
   // Schema-22 account privacy retains the native own-privacy exception.
   // Writes check the current device; receipts verify their exact body-secret
   // proof after closure. The global blacklist fence still runs first.
   if(/^\/api\/v2\/account\/privacy(?:\/|$)/.test(path))return false;
   const token=request.cookies[cookieName],tokenHash=token?hash(token):'';
+  // A valid WeChat account can use shared personal records before joining a
+  // board. Original/group business routes retain their qualification fences.
+  if(token?.startsWith('wx1.')&&/^\/api\/v2\/(?:me\/(?:accounts|devices|account-history|songs|payment-codes)(?:\/|$)|device-links\/(?:view|accept)(?:\/|$)|anime\/poster$)/.test(path)&&
+   db.prepare('SELECT 1 FROM browser_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)').get(tokenHash))return false;
   if(attemptId){
    const proof=db.prepare(`SELECT group_id FROM group_login_admissions WHERE attempt_id=? AND token_hash=?
     UNION ALL SELECT group_id FROM music_claim_intents WHERE attempt_id=? AND current_token_hash=?`).all(attemptId,tokenHash,attemptId,tokenHash) as {group_id:string}[];

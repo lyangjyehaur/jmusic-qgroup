@@ -2,7 +2,7 @@ import {apiBase,ApiError,request,requireMember} from './request'
 import {uuid} from './presentation'
 export interface PendingOperation {key:string;scope:string;base:string;url:string;body:object}
 export async function performOperation<T>(storageKey:string,scope:string,base:string,url:string,body:object,existing?:PendingOperation,active:()=>boolean=()=>true):Promise<T>{
- const viewer=await requireMember()
+ const viewer=await requireMember(url==='/api/v2/me/songs')
  if(!active())throw Error('页面已离开，本次没有提交')
  if(viewer.scope!==scope||apiBase()!==base)throw Error('账号或接口已变更，请重新读取')
  const saved=wx.getStorageSync(storageKey) as PendingOperation|undefined

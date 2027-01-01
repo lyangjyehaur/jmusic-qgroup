@@ -6,7 +6,7 @@ interface Pending {key:string;scope:string;base:string;url:string;method:'PUT'|'
 interface Choice {id:string;name:string;episodes?:number|null}
 const titles:Record<string,string>={music:'编辑成分',anime:'编辑番剧',songs:'编辑歌单'}
 Page({
- data:{kind:'music',title:'编辑成分',loading:false,busy:false,error:'',message:'',dirty:false,pending:false,ready:false,q:'',choices:[] as Choice[],choiceNames:[] as string[],choiceId:'',choiceName:'',selections:[] as Selection[],selected:[] as {entryId:string;name:string;level:number}[],statusIndex:0,liking:0,progress:'',statusLabels,likingLabels,levelLabels,songLevels:['会唱','部分会唱'],songId:'',songTitle:'',artist:'',songVersion:'',levelIndex:0,songs:[] as MySongs['songs'],shared:false,revision:0,currentRevision:0},
+ data:{ownBoard:false,kind:'music',title:'编辑成分',loading:false,busy:false,error:'',message:'',dirty:false,pending:false,ready:false,q:'',choices:[] as Choice[],choiceNames:[] as string[],choiceId:'',choiceName:'',selections:[] as Selection[],selected:[] as {entryId:string;name:string;level:number}[],statusIndex:0,liking:0,progress:'',statusLabels,likingLabels,levelLabels,songLevels:['会唱','部分会唱'],songId:'',songTitle:'',artist:'',songVersion:'',levelIndex:0,songs:[] as MySongs['songs'],shared:false,revision:0,currentRevision:0},
  version:0,scope:'',base:'',storageKey:'',catalog:[] as Choice[],profile:null as MusicProfile|null,anime:null as MyAnime|null,library:null as MySongs|null,epoch:-1,
  async onLoad(options:Record<string,string>){const kind=titles[options.kind]?options.kind:'music';this.setData({kind,title:titles[kind]});wx.setNavigationBarTitle({title:titles[kind]});await this.load()},
  onUnload(){this.persist();this.version++},
@@ -15,8 +15,9 @@ Page({
   if(this.data.busy)return
   const version=++this.version;this.setData({loading:true,error:'',ready:false})
   try{
-   const base=apiBase(),viewer=await requireMember();if(version!==this.version)return
+   const base=apiBase(),viewer=await requireMember(this.data.kind==='songs');if(version!==this.version)return
    if(apiBase()!==base)throw Error('接口已变更，请重新读取')
+   this.setData({ownBoard:!!viewer.boardId&&!viewer.originalBoard})
    const scope=viewer.scope,key='qgroup:mini:personal:'+encodeURIComponent(base)+':'+encodeURIComponent(scope)+':'+this.data.kind
    const authorityChanged=!!this.scope&&(this.scope!==scope||this.base!==base)
    this.scope=scope;this.base=base;this.storageKey=key;this.epoch=viewer.musicEpoch??-1
@@ -59,7 +60,8 @@ Page({
  editSong(e:WechatMiniprogram.TouchEvent){if(!this.editable())return;const song=this.library?.songs.find(s=>s.id===e.currentTarget.dataset.id);if(!song)return;this.setData({songId:song.id,songTitle:song.title,artist:song.artist,songVersion:song.version,levelIndex:song.level==='yes'?0:1,dirty:true,error:'',message:''});this.persist()},
  newSong(){if(!this.editable())return;this.setData({songId:'',songTitle:'',artist:'',songVersion:'',levelIndex:0,dirty:true,error:'',message:''});this.persist()},
  songPicker(){if(!this.editable())return;if(this.data.dirty){this.setData({error:'请先保存或重新读取当前输入，再搜索与导入歌曲'});return}wx.navigateTo({url:'/pages/song-picker/song-picker'})},
- onShow(){if(this.scope&&this.data.kind==='songs'&&!this.data.dirty&&!this.data.pending&&!this.data.busy)void this.load()},
+ onShow(){if(this.scope&&(this.data.kind==='songs'||this.data.kind==='music')&&!this.data.dirty&&!this.data.pending&&!this.data.busy)void this.load()},
+ term(){if(!this.editable())return;if(this.data.dirty){this.setData({error:'请先保存或重新读取当前喜好，再新增词条'});return}wx.navigateTo({url:'/pages/music-term/music-term'})},
  async reload(){if(this.data.busy||this.data.pending)return;const answer=await new Promise<boolean>(resolve=>wx.showModal({title:'重新读取',content:'丢弃本页保存的输入，读取服务器当前版本？',success:r=>resolve(r.confirm),fail:()=>resolve(false)}));if(answer)await this.load(true)},
  async save(){if(!this.editable())return;try{
   let body:object,url:string,method:'PUT'|'POST'='POST';const d=this.data
@@ -74,7 +76,7 @@ Page({
   if(this.data.busy||(!existing&&!this.editable()))return
   const version=this.version,key=this.storageKey;this.setData({busy:true,error:'',message:''});let submitted=false
   try{
-   const viewer=await requireMember();if(version!==this.version)return
+   const viewer=await requireMember(this.data.kind==='songs');if(version!==this.version)return
    if(viewer.scope!==this.scope||apiBase()!==this.base)throw Error('账号或接口已变更，请重新进入本页')
    if(existing&&(existing.scope!==this.scope||existing.base!==this.base))throw Error('原操作属于另一个账号或接口，请切回后核对')
    const pending=existing||{...command,key:uuid(),scope:this.scope,base:this.base};this.setData({pending:true});this.persist();wx.setStorageSync(key+':pending',pending);submitted=true
