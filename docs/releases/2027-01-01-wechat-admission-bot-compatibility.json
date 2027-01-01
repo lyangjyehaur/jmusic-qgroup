@@ -5,7 +5,7 @@
   "botCommit": "44ba51f5f6524f3d6295005f188b12c157348e39",
   "candidateBotFingerprint": "ae96f2ebe5a0a209a8446b2d678e39dcf87de14a23b381e03a248720f2853fb1",
   "retainedBotFingerprint": "ede80b6fe58bf78d69f0abff53e9cf861a7d219a1c4b410d537749c26671bcdb",
-  "evidenceSHA256": "3906f808d82dbb0a79c392e5c10846e5e096c1f0e1b5bc74c6f4a92d49ef5697",
+  "evidenceSHA256": "cc4de7393ec1ddfbfcced4d92abef1be0bfc4dd887a5c9583cb27b85a83254cc",
   "verifiedAt": "2027-01-01T02:50:31.442355+00:00",
   "verification": {
     "schemaUnchanged": true,
@@ -22,5 +22,5 @@
     "pendingQQCases": 16,
     "wechatQualificationCases": 12
   },
-  "notes": "The exact WeChat bootstrap and binding shell routes are reachable before original QQ qualification. Target-account, bind, finish, all business routes, blacklist and all-device group revocation remain enforced. Original reads, pending QQ authorization and retained actual bot replies match the previously deployed API on the same sanitized production state. The currently installed frontend is verified with this API; its source is unchanged. Application validation is at the preceding fixed commit, with all apps/packages/deploy sources verified identical; only the manually reviewed HTTP boundary metadata differs. No schema, outbox, settings or bot runtime change, and no production test writes or external messages."
+  "notes": "Exact WeChat bootstrap routes and the binding shell are reachable before original QQ qualification. Target-account admission, blacklist, all business fences and all-device group revocation remain enforced. API/bot/database runtime sources match the fixed application commit validated by 190 tests, 572 original reads, 16 pending QQ checks, 78 retained bot replies and 12 WeChat qualification checks. The actually deployed roster frontend 74c54d3483ca63d0d46359f5b11a1e09a6c4aa08 is verified with this API on 12 desktop/mobile pages, and frontend application sources match that deployed version. The API source is 6eb0cb0bc7a1180866803d38dd738d9d1b3483a3; no schema, outbox, settings or bot runtime change. No production test writes or external messages."
 }
