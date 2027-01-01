@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-2027-01-01T10:30:23.628660+00:00 完成[微信 1.0.4 API 與相容前端](releases/2027-01-01-wechat-submit.md)切換後唯讀核對。API `9b75271e818d7ebe56f2ff9f521c37668e9813da`（PID 344446），前端 `13f5858a337f1d6b41becbfd89e6497739f432cd`，官方 bot `44ba51f5f6524f3d6295005f188b12c157348e39`（PID 588）保持。發布範圍 web，API 與相容前端；本次文件補充範圍 none。固定 manifest、實際 exe/cwd、健康、原設定／已完成投遞及前後備份通過。啟動依原規則沿用未滿一小時配對備份，自然週期新版備份待監測。官方 CLI 已上傳小程序 1.0.4 並產生預覽码，尚未核對為體驗版、完成本次包真機驗收或提交審核。原開發預覽保持。
+2027-01-01T12:07:11.225980+00:00 完成[微信 1.0.4 API 與相容前端](releases/2027-01-01-wechat-submit.md)後續唯讀核對。API `9b75271e818d7ebe56f2ff9f521c37668e9813da`（PID 344446），前端 `13f5858a337f1d6b41becbfd89e6497739f432cd`，官方 bot `44ba51f5f6524f3d6295005f188b12c157348e39`（PID 588）保持。發布範圍 web，API 與相容前端；本次文件補充範圍 none。固定 manifest、實際 exe/cwd、健康、原設定／已完成投遞及前後備份通過。2027-01-01T11:28:05.929Z 自然週期產生新版配對備份，249 檔摘要及原群投影 integrity/FK 通過，監測完成。官方 CLI 已上傳小程序 1.0.4，後台已核對為體驗版並保存 UGC 聲明。最終隱私指引及審核表單已完成草稿，尚未提交；本次包真機驗收、附屬興趣類目與來源權利仍待確認。備案仍為管局審核中。原開發預覽保持。
 
 [小程序 1.0.3](releases/2027-01-01-wechat-songs.md) 已於 2027-01-01 13:33:36（Asia/Taipei）上傳並核對為體驗版，新增歌曲搜尋／匯入、動畫會唱與活動歌單回覆；公共來源在 `clients/wechat/`。1.0.2 的管理員登入／保存驗收通過，1.0.3 新功能真機驗收尚待確認；可自行加入其他體驗成員。13:27:12 唯讀核對 API／前端／bot 的實際版本與上述紀錄相同；本輪 web／bot 發布範圍 none。沿用 server2 正常 HTTPS API、持久化業務 SQLite 與 `qgroup-native@web.service`，不新增常駐服務、端口或業務資料副本。新增私密檔 `/etc/qgroup-native/wechat-app-secret`、`wechat-session-secret`，服務帳號 0600，父目錄 root:qgroupsvc 0710；以獨立私密憑證流程保全，不放網站備份。本次啟動按未滿一小時的既有規則沿用配對備份，2027-01-01T04:12:52.195Z 自然週期再產生新備份，249 個檔案摘要及主庫／原群投影 integrity/FK 通過。微信後台備案「管局審核中」；管理員已回報手機登入、活動與喜好保存正常；正式版本審核仍未提交，見[小程序發布](miniprogram-release.md)。開發用 `/mini-preview` 與已登入記憶體預覽保持。
 
@@ -123,7 +123,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-web、bot 與前端於 2027-01-01T10:30:23.628660+00:00 唯讀核對。其他列沿用各自發布紀錄。備份與回退見[微信 1.0.4 發布](releases/2027-01-01-wechat-submit.md)。調查資料保全仍依[調查啟用紀錄](releases/2026-12-28-beta-survey-activation.md)辦理。
+web、bot 與前端於 2027-01-01T12:07:11.225980+00:00 唯讀核對。其他列沿用各自發布紀錄。備份與回退見[微信 1.0.4 發布](releases/2027-01-01-wechat-submit.md)。調查資料保全仍依[調查啟用紀錄](releases/2026-12-28-beta-survey-activation.md)辦理。
 
 ## 先查什麼
 

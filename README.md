@@ -55,6 +55,7 @@ npm run dev:rebuild
 | Beta 四個核心流程 | [設計規範](docs/beta-design.md)、[元件與驗收交接](docs/beta-handoff.md)、[表單控件](docs/beta-form-controls.md) |
 | HTTP API、登入和權限 | [Fastify 應用](apps/api/src/app.ts)、[測試預覽](apps/api/testsupport/preview.ts) |
 | 群指令、回呼與通知 | [官方 bot](apps/bot/)、[日誌](docs/bot-logging.md) |
+| 微信小程序 | [原生客戶端](clients/wechat/)、[1.0.4 提審狀態](docs/miniprogram-review-readiness.md)、[UGC 巡檢與投訴](docs/miniprogram-ugc-operations.md) |
 | 共用行為 | [契約](packages/contracts/)、[業務規則](packages/domain/)、[SQLite](packages/database/)、[執行設定](packages/runtime/) |
 | 建置、遷移和服務管理 | [建置工具](tools/rebuild/)、[遷移工具](tools/migration/)、[發布工具](deploy/) |
 

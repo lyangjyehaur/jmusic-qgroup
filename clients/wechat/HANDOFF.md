@@ -6,7 +6,7 @@ API 固定運行來源 `9b75271e818d7ebe56f2ff9f521c37668e9813da`，應用已合
 
 私人任務資料位於主專案 `artifacts/private/mini-submit-20270101`。`bounded-stage-9zfb453p/boards-validation.json` 與 `latest-parity.json` 是獨立成功證據；該 stage 外層失敗保持。`bounded-stage-fdb00g2r/service-verification.json` 通過，後續留存包受未提交發布文件阻擋，原失敗保持。禁止把這兩個外層結果改成成功。
 
-目前線上 API `9b75271e818d7ebe56f2ff9f521c37668e9813da`、前端 `13f5858a337f1d6b41becbfd89e6497739f432cd`、bot `44ba51f5f6524f3d6295005f188b12c157348e39`。18:30:23（Asia/Taipei）切換後唯讀核對及 161 個公開 HTTPS 請求通過；前後完整備份與原設定／投遞保持。官方 CLI 已上傳 1.0.4 並產生預覽碼，尚未在後台設為體驗版、完成本次包真機驗收或送審。下一步登入後台核對隱私／類目／UGC／備案與普通微信看板流程；自然週期新版配對備份待監測。完整 manifest／保全／回退見 [發布紀錄](../../docs/releases/2027-01-01-wechat-submit.md)。原 5139、SSH 與外部開發工程保持，不讀取失效對話的加密項目。
+目前線上 API `9b75271e818d7ebe56f2ff9f521c37668e9813da`、前端 `13f5858a337f1d6b41becbfd89e6497739f432cd`、bot `44ba51f5f6524f3d6295005f188b12c157348e39`。18:30:23（Asia/Taipei）切換後唯讀核對及 161 個公開 HTTPS 請求通過；前後完整備份與原設定／投遞保持。19:28:05 自然週期的新配對備份已於 20:07:11 核對 249 檔及原群投影 integrity/FK 通過，監測完成。官方 CLI 已上傳 1.0.4，後台已確認為體驗版；UGC 用戶資料／文本及內容安全 API 聲明已保存。兩份最終隱私指引已預覽，送審表單已填普通微信路徑，尚未提交協議或審核。剪貼簿項已按官方對應表處理：寫入接口也歸入「讀取」項，用途明示不讀取既有內容，無需重傳。最終協議、1.0.4 真機流程、附屬興趣類目、圖片使用依据及備案尚待完成。完整 manifest／保全／回退見 [發布紀錄](../../docs/releases/2027-01-01-wechat-submit.md)，日常巡檢及投訴見 [UGC 維運](../../docs/miniprogram-ugc-operations.md)。原 5139、SSH 與外部開發工程保持，不讀取失效對話的加密項目。
 
 ## 2027-01-01 接续完成：体验版本机验证
 
