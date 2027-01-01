@@ -216,7 +216,7 @@
     "apps/api/src/group-admin-bot.ts": "5508e4de15c381fed8acdc19042b42d0272a099499281c43bf3956239c7beca0",
     "apps/api/src/group-admin-music-catalog.ts": "63f774fa6942e77e4064e2b814bae63632c1f43e763acb19a150e3fe28d818d7",
     "apps/api/src/group-admin-music.ts": "d8f3de06a31cd322dd870a19d49aa3661bb976b31b61589cef84ad8a0eab1d26",
-    "apps/api/src/group-admission-hooks.ts": "4a3b28c362a2966582cfc7aab7e4782890d91b99e0708f9d39ebaf1eaaed9b9f",
+    "apps/api/src/group-admission-hooks.ts": "30ea0af0eebb4fca1d91607257684380ff8ef505fa847a4f4717ec669efb66c3",
     "apps/api/src/group-anime-data.ts": "ca619e0d5e31af54735d3d85c85bcc1dad1d21f28be65fe0a4a75780f6afd256",
     "apps/api/src/group-anime-write.ts": "a617f6b5413282c82c2932f79f7a3f3872be2af5fa7cf4b2af06125c7a36b021",
     "apps/api/src/group-anime.ts": "52119f7072bda93b09be10498e924927bb7c82ac024dbc2c395a644fab3f2d4e",
@@ -5534,7 +5534,9 @@
         "apps/api/src/security.ts",
         "apps/api/src/wechat-provider.ts",
         "apps/api/src/privacy-consent.ts",
-        "apps/api/src/music-claim-state.ts"
+        "apps/api/src/music-claim-state.ts",
+        "apps/api/src/group-admission-hooks.ts",
+        "apps/api/src/group-admission.ts"
       ]
     },
     {
@@ -5543,14 +5545,17 @@
       "mode": "scoped-device",
       "conditions": [
         "Exact visitor device and request UUID.",
-        "Only ready target nickname disclosed after account closure, blacklist and admission checks."
+        "Only ready target nickname disclosed after account closure, blacklist and admission checks.",
+        "Exact device bootstrap route is reachable before original QQ qualification; target-account admission, blacklist and all business-route fences remain enforced."
       ],
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
         "apps/api/src/wechat-provider.ts",
         "apps/api/src/privacy-consent.ts",
-        "apps/api/src/music-claim-state.ts"
+        "apps/api/src/music-claim-state.ts",
+        "apps/api/src/group-admission-hooks.ts",
+        "apps/api/src/group-admission.ts"
       ]
     },
     {
@@ -5911,7 +5916,7 @@
       "conditions": [
         "Requires migrated schema 22 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
@@ -7330,7 +7335,7 @@
         "Anonymous and activity-only readers receive only participationNeedsReview for affected attendees. Detailed accessState requires member authority.",
         "Requires migrated schema 22 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
@@ -12383,7 +12388,7 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device’s previously authorized active accounts are returned.",
+        "Only the current account and this device\u2019s previously authorized active accounts are returned.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
@@ -18777,7 +18782,7 @@
       "mode": "device-write",
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
-        "Binding requires a member and rejects another account’s identity; login does not merge accounts.",
+        "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts.",
         "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires an explicit claim group for new groups, with only the exact frozen original-source exception described below. Single-group schemas 19/20 behavior stays unchanged.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions.",
         "Missing musicClaimGroupId may locate only the exact claim ID/current-token/target-account intent joined to the frozen original rebuild_v2 source, with current source-group admission and retained proof. It returns the original /me/music/recover path. Explicit group hints retain scoped URLs and never fall back. Matching fresh QQ attempt/identity, rotation and completion checks stay enforced; source mapping alone grants no group business access.",
@@ -18948,7 +18953,9 @@
         "apps/api/src/security.ts",
         "apps/api/src/wechat-provider.ts",
         "apps/api/src/privacy-consent.ts",
-        "apps/api/src/music-claim-state.ts"
+        "apps/api/src/music-claim-state.ts",
+        "apps/api/src/group-admission-hooks.ts",
+        "apps/api/src/group-admission.ts"
       ]
     },
     {
@@ -18960,7 +18967,9 @@
         "Standalone registration requires a valid Unicode name and current privacy consent. Account, WeChat identity, consent, ordinary original self-join membership and session commit together; no website session required.",
         "An existing or concurrently bound identity cannot be replaced or merged by registration. Other groups and restricted groups receive no membership or role grant.",
         "Closure, blacklist and applicable admission rechecked before atomic session rotation.",
-        "Receipt retry reuses the original live session and creation name only; changed registration, other devices and logged-out sessions cannot recreate an account or revive a session."
+        "Receipt retry reuses the original live session and creation name only; changed registration, other devices and logged-out sessions cannot recreate an account or revive a session.",
+        "Exact device bootstrap route is reachable before original QQ qualification; target-account admission, blacklist and all business-route fences remain enforced.",
+        "On an enforced original QQ board, WeChat-only registration without confirmed QQ qualification rolls back the entire creation transaction; bind an admitted existing website account instead."
       ],
       "additionalHeaders": [],
       "dependencies": [
@@ -18968,7 +18977,9 @@
         "apps/api/src/wechat-provider.ts",
         "apps/api/src/privacy-consent.ts",
         "apps/api/src/music-claim-state.ts",
-        "apps/api/src/group-original-source.ts"
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-admission-hooks.ts",
+        "apps/api/src/group-admission.ts"
       ]
     },
     {
@@ -18978,14 +18989,17 @@
       "conditions": [
         "Visitor only; explicit confirmation and current privacy consent.",
         "Request reserved before bounded provider exchange; same device and exact request signature required.",
-        "No account creation or nickname matching."
+        "No account creation or nickname matching.",
+        "Exact device bootstrap route is reachable before original QQ qualification; target-account admission, blacklist and all business-route fences remain enforced."
       ],
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
         "apps/api/src/wechat-provider.ts",
         "apps/api/src/privacy-consent.ts",
-        "apps/api/src/music-claim-state.ts"
+        "apps/api/src/music-claim-state.ts",
+        "apps/api/src/group-admission-hooks.ts",
+        "apps/api/src/group-admission.ts"
       ]
     },
     {
@@ -25551,7 +25565,7 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person\u2019s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
         "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
