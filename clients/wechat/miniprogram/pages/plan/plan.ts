@@ -1,4 +1,4 @@
-import {apiBase,request,requireMember,ApiError,selectBoard,selectedBoardId,session} from '../../utils/request'
+import {apiBase,request,requireMember,isDefiniteRejection,selectBoard,selectedBoardId,session} from '../../utils/request'
 import {categoryLabels,categoryValues,errorText,uuid} from '../../utils/presentation'
 import {PlanningPage,Choice,Editor,editor,planVM,slotLabel,addSlot,command} from '../../utils/planning'
 interface Pending {scope:string;key:string;body:object}
@@ -66,7 +66,7 @@ Page({
    this.setData({pending:false,editing:false,form:editor(),message:'操作已保存'})
    if(!this.data.id){wx.redirectTo({url:'/pages/plan/plan?id='+encodeURIComponent(result.id)});return}
    this.setData({busy:false});await this.load()
-  }catch(e){if(version===this.version){if(submitted&&e instanceof ApiError&&e.status<500&&e.status!==429){wx.removeStorageSync(this.storageKey+':pending');this.setData({pending:false})}this.setData({error:errorText(e)})}}
+  }catch(e){if(version===this.version){if(submitted&&!retry&&isDefiniteRejection(e)){wx.removeStorageSync(this.storageKey+':pending');this.setData({pending:false})}this.setData({error:errorText(e)})}}
   finally{if(version===this.version)this.setData({busy:false})}
  },
  async retryPending(){const p=wx.getStorageSync(this.storageKey+':pending') as Pending|undefined;if(p)await this.send(p.body,'重试原操作','沿用原请求编号与内容，不创建新的操作。',true)},

@@ -11,6 +11,16 @@ let generation = 0
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); this.name = 'ApiError' }
 }
+export class RequestNotSentError extends Error {
+  constructor(message: string) { super(message); this.name = 'RequestNotSentError' }
+}
+/** A transport timeout or an arbitrary server failure can still mean committed.
+ * Text-check failures occur before writes; explicit preflight cancellation never sends. */
+export function isDefiniteRejection(error: unknown): boolean {
+  return error instanceof RequestNotSentError || error instanceof ApiError &&
+    (error.status >= 400 && error.status < 500 && ![408,429].includes(error.status) ||
+     error.status === 503 && error.code === 'CONTENT_CHECK_UNAVAILABLE')
+}
 export function apiBase(): string { return DEVELOPMENT_SETTINGS ? (wx.getStorageSync(ENV_KEY) as string) || API_BASE : API_BASE }
 function allowedBase(base: string): boolean { return DEVELOPMENT_SETTINGS ? /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(base) || base === WECHAT_TEST_API : base === WEBSITE_BASE }
 function apiOrigin(base: string): string { return base.replace(/^(https?:\/\/[^/]+).*$/, '$1') }
@@ -25,13 +35,13 @@ export function setApiBase(value: string): void {
 function cookieKey(base: string): string { return 'qgroup:mini:cookies:' + base }
 export interface RequestOptions { url: string; method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: object; query?: Record<string, string | number | undefined>; requestId?: string; auth?: boolean; timeout?: number }
 export async function request<T>(options: RequestOptions): Promise<T> {
-  if (!/^\/api\/v2\//.test(options.url) || options.url.indexOf('..') >= 0) return Promise.reject(new Error('无效的接口路径'))
+  if (!/^\/api\/v2\//.test(options.url) || options.url.indexOf('..') >= 0) throw new RequestNotSentError('无效的接口路径')
   const base = apiBase(), version = generation, authority = viewer?.scope, accountAuthority = accountViewer?.scope
   const grouped = isBoardPath(options.url)
-  if (grouped && viewer?.boardRequired) return Promise.reject(new Error('请先建立或选择看板'))
+  if (grouped && viewer?.boardRequired) throw new RequestNotSentError('请先建立或选择看板')
   const mapped = board && !board.original ? options.url.replace(/^\/api\/v2\/activities\/(?:draft-results|registration-results)\//, '/api/v2/activities/operation-results/') : options.url
   const url = grouped && board && !board.original ? mapped.replace('/api/v2/', '/api/v2/groups/' + board.id + '/') : options.url
-  if (!allowedBase(base)) return Promise.reject(new Error('接口地址不在允许范围，请重新设置'))
+  if (!allowedBase(base)) throw new RequestNotSentError('接口地址不在允许范围，请重新设置')
   const cookies = (wx.getStorageSync(cookieKey(base)) || {}) as Record<string, string>
   const header: Record<string, string> = { Accept: 'application/json', 'content-type': 'application/json', 'x-qgroup-client': 'wechat' }
   const method = options.method || 'GET'
@@ -40,9 +50,12 @@ export async function request<T>(options: RequestOptions): Promise<T> {
   if (options.auth !== false && viewer) { header['x-account-scope'] = accountViewer?.scope || viewer.scope; header['x-csrf-token'] = accountViewer?.csrf || viewer.csrf }
   if (board && !board.original && (grouped || url.startsWith('/api/v2/groups/' + board.id + '/'))) header['x-group-scope'] = board.scope
   if (options.requestId) header['idempotency-key'] = options.requestId
-  if (method !== 'GET' && (!viewer || options.auth === false)) return Promise.reject(new Error('请先重新确认账号'))
-  if(method!=='GET'&&hasEditableText(options.url,options.data))header['x-wechat-content-privacy-version']=await contentConsent(base,authority!,()=>generation===version&&apiBase()===base&&viewer?.scope===authority)
-  if(generation!==version||apiBase()!==base||(options.auth!==false&&(authority!==viewer?.scope||accountAuthority!==accountViewer?.scope)))return Promise.reject(new Error('账号、接口或看板已变更，本次未发送'))
+  if (method !== 'GET' && (!viewer || options.auth === false)) throw new RequestNotSentError('请先重新确认账号')
+  if(method!=='GET'&&hasEditableText(options.url,options.data)){
+    try { header['x-wechat-content-privacy-version']=await contentConsent(base,authority!,()=>generation===version&&apiBase()===base&&viewer?.scope===authority) }
+    catch(error) { throw new RequestNotSentError(error instanceof Error ? error.message : '文字内容安全检查尚未同意，本次未发送；输入已保留') }
+  }
+  if(generation!==version||apiBase()!==base||(options.auth!==false&&(authority!==viewer?.scope||accountAuthority!==accountViewer?.scope)))throw new RequestNotSentError('账号、接口或看板已变更，本次未发送')
   const query = options.query ? Object.keys(options.query).filter(k => options.query![k] !== undefined).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(String(options.query![k]))).join('&') : ''
   return new Promise<T>((resolve, reject) => wx.request({
     url: base + url + (query ? '?' + query : ''), method, data: options.data, header, timeout: options.timeout || 15000,

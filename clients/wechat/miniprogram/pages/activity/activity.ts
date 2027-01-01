@@ -1,4 +1,4 @@
-import { request, session, requireMember, apiBase, ApiError, selectBoard, selectedBoardId } from '../../utils/request'
+import { request, session, requireMember, apiBase, isDefiniteRejection, selectBoard, selectedBoardId } from '../../utils/request'
 import { Activity, ActivityVM, Roster, Rooms, Playlist, Finance, Bill, RegistrationContext } from '../../utils/models'
 import { activityVM, errorText, activityDateText, initial, money, statusLabels, uuid } from '../../utils/presentation'
 import {PendingOperation,performOperation} from '../../utils/operation'
@@ -90,7 +90,7 @@ Page({
    await request({url:pending.url,method:'POST',data:pending.body,requestId:pending.key})
    wx.removeStorageSync(this.pendingKey());this.setData({pending:false});wx.showToast({title:'报名已保存',icon:'success'});await this.load()
   }catch(e){
-   if(submitted&&e instanceof ApiError&&e.status>=400&&e.status<500&&e.status!==429){wx.removeStorageSync(this.pendingKey());this.setData({pending:false})}
+   if(submitted&&isDefiniteRejection(e)){wx.removeStorageSync(this.pendingKey());this.setData({pending:false})}
    this.setData({error:errorText(e)})
   }finally{this.setData({busy:false})}
  },

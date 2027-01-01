@@ -1,17 +1,18 @@
-import { apiBase, request, session } from '../../utils/request'
+import { apiBase, isDefiniteRejection, request, session } from '../../utils/request'
 import { getWechatCode } from '../../utils/auth'
 import { errorText, uuid } from '../../utils/presentation'
 import { groupAccessMessage } from '../../utils/group-access'
 
 interface LoginStatus { requestId:string;status:string;nickname?:string;bindingUrl?:string;pairingCode?:string }
 interface Registration { createAccount:true;nickname:string;acceptPrivacy:true;privacyVersion:string }
-interface Pending { requestId:string;scope:string;registration?:Registration }
+interface Pending { requestId:string;scope:string;registration?:Registration;nicknameDraft?:string }
 function storageKey():string{return 'qgroup:mini:wechat:'+encodeURIComponent(apiBase())}
 Page({
  data:{groupRequired:false,accessMessage:'',member:false,nickname:'',loading:false,error:'',accepted:false,status:'',bindingUrl:'',pairingCode:'',nicknameInput:'',createConfirmed:false,showBinding:false,registrationPending:false},
+ scope:'',
  onLoad(){void this.check()},
  onPrivacy(e:WechatMiniprogram.CheckboxGroupChange){this.setData({accepted:e.detail.value.includes('privacy')})},
- onNickname(e:WechatMiniprogram.Input){if(!this.data.loading&&!this.data.registrationPending)this.setData({nicknameInput:e.detail.value})},
+ onNickname(e:WechatMiniprogram.Input){if(this.data.loading||this.data.registrationPending)return;this.setData({nicknameInput:e.detail.value});const pending=wx.getStorageSync(storageKey()) as Pending|undefined;if(pending?.scope===this.scope)wx.setStorageSync(storageKey(),{...pending,nicknameDraft:e.detail.value})},
  onCreateConfirm(e:WechatMiniprogram.CheckboxGroupChange){if(!this.data.loading&&!this.data.registrationPending)this.setData({createConfirmed:e.detail.value.includes('create')})},
  toggleBinding(){if(!this.data.loading&&!this.data.registrationPending)this.setData({showBinding:!this.data.showBinding,error:''})},
  async check(){
@@ -20,13 +21,13 @@ Page({
   try{const viewer=await session(true);this.showViewer(viewer)
    const pending=wx.getStorageSync(storageKey()) as Pending|undefined
    if(viewer.authenticated){wx.removeStorageSync(storageKey());this.setData({status:'',bindingUrl:'',pairingCode:'',registrationPending:false});return}
-   if(pending?.scope===viewer.scope){if(pending.registration)this.setData({nicknameInput:pending.registration.nickname,createConfirmed:true,accepted:true,registrationPending:true})
+   if(pending?.scope===viewer.scope){if(typeof pending.nicknameDraft==='string')this.setData({nicknameInput:pending.nicknameDraft});if(pending.registration)this.setData({nicknameInput:pending.registration.nickname,createConfirmed:true,accepted:true,registrationPending:true})
     const value=await request<LoginStatus>({url:'/api/v2/auth/wechat/status',query:{requestId:pending.requestId}});this.showStatus(value)
-    if(pending.registration&&['unbound','expired','failed','not_found'].includes(value.status)){wx.setStorageSync(storageKey(),{requestId:pending.requestId,scope:pending.scope} as Pending);this.setData({registrationPending:false})}}
+    if(pending.registration&&['unbound','expired','failed','not_found'].includes(value.status)){wx.setStorageSync(storageKey(),{requestId:pending.requestId,scope:pending.scope,nicknameDraft:pending.registration.nickname} as Pending);this.setData({registrationPending:false})}}
    else if(pending){this.setData({error:'账号已变更，请重新微信登录',status:'',bindingUrl:'',pairingCode:'',registrationPending:false})}
   }catch(e){this.setData({error:errorText(e)})}finally{this.setData({loading:false})}
  },
- showViewer(viewer:Awaited<ReturnType<typeof session>>){const accessMessage=viewer.boardRequired?'':groupAccessMessage(viewer);this.setData({member:viewer.authenticated,nickname:viewer.nickname||'',groupRequired:!!accessMessage,accessMessage})},
+ showViewer(viewer:Awaited<ReturnType<typeof session>>){if(this.scope&&this.scope!==viewer.scope)this.setData({nicknameInput:'',accepted:false,createConfirmed:false,registrationPending:false});this.scope=viewer.scope;const accessMessage=viewer.boardRequired?'':groupAccessMessage(viewer);this.setData({member:viewer.authenticated,nickname:viewer.nickname||'',groupRequired:!!accessMessage,accessMessage})},
  showStatus(value:LoginStatus){this.setData({status:value.status,nickname:value.nickname||'',bindingUrl:value.bindingUrl||'',pairingCode:value.pairingCode||''})},
  async start(){
   if(this.data.loading)return
@@ -47,20 +48,24 @@ Page({
   if(Array.from(nickname).length<1||Array.from(nickname).length>24||/[\x00-\x1f\x7f]/.test(nickname)){this.setData({error:'称呼须为 1–24 字'});return}
   if(!this.data.accepted||!this.data.createConfirmed){this.setData({error:'请同意隐私政策，并确认建立独立账号'});return}
   this.setData({loading:true,error:''})
-  try{const viewer=await session(true),pending=wx.getStorageSync(storageKey()) as Pending|undefined
+  const key=storageKey();let issued:Pending|undefined
+  try{const viewer=await session(true);this.scope=viewer.scope;const pending=wx.getStorageSync(storageKey()) as Pending|undefined
    if(viewer.authenticated){this.showViewer(viewer);return}
    if(!pending||pending.scope!==viewer.scope)throw Error('账号已变更，请重新微信登录')
    const registration:Registration={createAccount:true,nickname,acceptPrivacy:true,privacyVersion:viewer.privacyVersion}
-   wx.setStorageSync(storageKey(),{...pending,registration});this.setData({registrationPending:true})
+   issued={...pending,registration};wx.setStorageSync(key,issued);this.setData({registrationPending:true})
    await request({url:'/api/v2/auth/wechat/finish',method:'POST',data:{requestId:pending.requestId,confirm:true,...registration}})
    const current=await session(true);if(!current.authenticated)throw Error('尚未确认登入结果，请查询原结果')
    wx.removeStorageSync(storageKey());this.showViewer(current);this.setData({member:true,nickname:current.nickname||'',status:'',bindingUrl:'',pairingCode:'',registrationPending:false})
-  }catch(e){this.setData({error:errorText(e)+'；请查询原结果，不要重复建立账号'})}finally{this.setData({loading:false})}
+  }catch(e){
+   if(issued&&isDefiniteRejection(e)){const saved=wx.getStorageSync(key) as Pending|undefined;if(saved?.requestId===issued.requestId&&saved.scope===issued.scope){wx.setStorageSync(key,{requestId:saved.requestId,scope:saved.scope,nicknameDraft:issued.registration?.nickname});this.setData({registrationPending:false})}}
+   this.setData({error:errorText(e)+(this.data.registrationPending?'；请查询原结果，不要重复建立账号':'')})
+  }finally{this.setData({loading:false})}
  },
  async finish(){
   if(this.data.loading)return
   this.setData({loading:true,error:''})
-  try{const viewer=await session(true),pending=wx.getStorageSync(storageKey()) as Pending|undefined
+  try{const viewer=await session(true);this.scope=viewer.scope;const pending=wx.getStorageSync(storageKey()) as Pending|undefined
    if(viewer.authenticated){this.showViewer(viewer);return}
    if(!pending||pending.scope!==viewer.scope)throw Error('账号已变更，请重新微信登录')
    await request({url:'/api/v2/auth/wechat/finish',method:'POST',data:{requestId:pending.requestId,confirm:true}})

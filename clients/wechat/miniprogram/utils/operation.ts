@@ -1,4 +1,4 @@
-import {apiBase,ApiError,request,requireMember} from './request'
+import {apiBase,isDefiniteRejection,request,requireMember} from './request'
 import {uuid} from './presentation'
 export interface PendingOperation {key:string;scope:string;base:string;url:string;body:object}
 export async function performOperation<T>(storageKey:string,scope:string,base:string,url:string,body:object,existing?:PendingOperation,active:()=>boolean=()=>true):Promise<T>{
@@ -15,7 +15,7 @@ export async function performOperation<T>(storageKey:string,scope:string,base:st
   wx.removeStorageSync(storageKey)
   return result
  }catch(e){
-  if(e instanceof ApiError&&e.status>=400&&e.status<500&&e.status!==408&&e.status!==429)wx.removeStorageSync(storageKey)
+  if(!existing&&isDefiniteRejection(e))wx.removeStorageSync(storageKey)
   throw e
  }
 }

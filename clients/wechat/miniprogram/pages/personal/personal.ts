@@ -1,4 +1,4 @@
-import {apiBase,request,requireMember,ApiError} from '../../utils/request'
+import {apiBase,request,requireMember,isDefiniteRejection} from '../../utils/request'
 import {AnimeEntry,MusicEntry} from '../../utils/models'
 import {errorText,uuid} from '../../utils/presentation'
 import {Selection,MusicProfile,MyAnime,MySongs,musicCommand,watchCommand,songCommand,statusValues,statusLabels,levelLabels,likingLabels} from '../../utils/personal'
@@ -83,7 +83,7 @@ Page({
    await request({url:pending.url,method:pending.method,data:pending.body,requestId:pending.key})
    if(version!==this.version)return
    wx.removeStorageSync(key+':pending');wx.removeStorageSync(key);this.setData({pending:false,dirty:false,songId:'',songTitle:'',artist:'',songVersion:'',choiceId:'',choiceName:'',progress:'',message:'已保存'});this.setData({busy:false});await this.load();if(version+1===this.version&&!this.data.error)this.setData({message:'已保存'})
-  }catch(e){if(version===this.version){if(submitted&&e instanceof ApiError&&e.status>=400&&e.status<500&&![408,429].includes(e.status)){wx.removeStorageSync(key+':pending');this.setData({pending:false})}this.setData({error:errorText(e)})}}
+  }catch(e){if(version===this.version){if(submitted&&!existing&&isDefiniteRejection(e)){wx.removeStorageSync(key+':pending');this.setData({pending:false})}this.setData({error:errorText(e)})}}
   finally{if(version===this.version)this.setData({busy:false})}
  },
  async retryPending(){const pending=wx.getStorageSync(this.storageKey+':pending') as Pending|undefined;if(!pending||this.data.busy)return;await this.send(pending,pending)},

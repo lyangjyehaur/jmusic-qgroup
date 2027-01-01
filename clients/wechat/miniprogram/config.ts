@@ -14,4 +14,4 @@ export const API_BASE = DEVELOPMENT_SETTINGS ? WECHAT_TEST_API : WEBSITE_BASE
 export const ENABLE_QQ_PLUGIN = false
 
 export const APP_NAME = '群聚看板'
-export const APP_VERSION = '1.0.3'
+export const APP_VERSION = '1.0.4'

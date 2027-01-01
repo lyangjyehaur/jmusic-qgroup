@@ -7,7 +7,7 @@ if(process.env.QGROUP_API_SOURCE!==source||!process.env.QGROUP_PREVIEW_SNAPSHOT|
 const results=[]
 const tests=['boards','wechat-auth','wechat-content-safety','wechat-runtime','group-admission','group-admission-parity','group-current-admission','account-devices','group-account-erasure','group-original-account-profile','group-original-http','http-responses','activity-plans','group-activity-drafts','group-music-catalog']
 const jobs=[
- ['backend',['node_modules/vitest/vitest.mjs','run','--root',source,'--config',resolve(source,'vitest.rebuild.config.ts'),...tests.map(test=>'apps/api/src/'+test+'.test.ts')]],
+ ['backend',['node_modules/vitest/vitest.mjs','run','--root',source,'--config',resolve(source,'vitest.rebuild.config.ts'),...tests.map(test=>'apps/api/src/'+test+'.test.ts'),'apps/api/testsupport/http-paths.test.ts']],
  ['types',['node_modules/typescript/bin/tsc','-p','tsconfig.rebuild.json']],
  ['http',['--import','tsx','tools/rebuild/build-http-contracts.ts','--check']],
  ['browser-http',['--import','tsx','tools/rebuild/build-browser-http.ts','--check']],

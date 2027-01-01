@@ -79,8 +79,51 @@ it('uses normal stable-token caching and retries one invalid-token response with
  let stable=0,checks=0;const fetcher=vi.fn<typeof fetch>(async(url,init)=>{if(String(url).includes('stable_token')){stable++;expect(JSON.parse(String(init?.body))).toMatchObject({force_refresh:false,grant_type:'client_credential'});return new Response(JSON.stringify({access_token:'token-'+stable,expires_in:7200}))}checks++;expect(JSON.parse(String(init?.body))).toEqual({openid:subject,content:'核对文字',scene:3,version:2});return new Response(JSON.stringify(checks===1?{errcode:40014}:{errcode:0,result:{suggest:'pass'},trace_id:'isolated'}))});
  const provider=wechatProvider({REBUILD_WECHAT_APP_ID:clientId,REBUILD_WECHAT_APP_SECRET:'a'.repeat(32)},fetcher)!;expect(await provider.checkText!(subject,'核对文字',3)).toEqual({suggest:'pass',traceId:'isolated'});await provider.checkText!(subject,'核对文字',3);expect(stable).toBe(2);expect(checks).toBe(3);
 });
+it('returns a committed board receipt after provider outage without creating another board',async()=>{
+ const s=await setup(true),member=await s.bind(),headers={cookie:member.cookie,origin,'x-account-scope':member.viewer.scope,'x-csrf-token':member.viewer.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01','idempotency-key':randomUUID()},payload={name:'已确认的看板',confirm:true};
+ const first=await s.app.inject({method:'POST',url:'/api/v2/boards',headers,payload});expect(first.statusCode,first.body).toBe(200);
+ s.checkText.mockClear();s.checkText.mockRejectedValue(Error('provider offline'));const before=s.db.serialize();
+ const replay=await s.app.inject({method:'POST',url:'/api/v2/boards',headers,payload});expect(replay.statusCode,replay.body).toBe(200);expect(replay.rawPayload).toEqual(first.rawPayload);expect(s.checkText).not.toHaveBeenCalled();expect(s.db.serialize()).toEqual(before);
+ s.checkText.mockResolvedValue({suggest:'risky',traceId:'isolated'});const conflict=await s.app.inject({method:'POST',url:'/api/v2/boards',headers,payload:{...payload,name:'另一份未检查内容'}});expect(conflict.statusCode,conflict.body).toBe(422);expect(s.db.serialize()).toEqual(before);
+});
+it.each([false,true])('preserves a committed nickname receipt when later safety checks are unavailable (grouped=%s)',async grouped=>{
+ const s=await setup(grouped),member=await s.bind(),headers={cookie:member.cookie,origin,'x-account-scope':member.viewer.scope,'x-csrf-token':member.viewer.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01','idempotency-key':randomUUID()};
+ const current=await s.app.inject({url:'/api/v2/me/profile',headers});expect(current.statusCode,current.body).toBe(200);const payload={nickname:'已确认称呼',revision:current.json().revision};
+ const first=await s.app.inject({method:'PUT',url:'/api/v2/me/profile',headers,payload});expect(first.statusCode,first.body).toBe(200);s.checkText.mockClear();s.checkText.mockRejectedValue(Error('provider offline'));const before=s.db.serialize();
+ const replay=await s.app.inject({method:'PUT',url:'/api/v2/me/profile',headers,payload});expect(replay.statusCode,replay.body).toBe(200);expect(replay.rawPayload).toEqual(first.rawPayload);expect(s.checkText).not.toHaveBeenCalled();expect(s.db.serialize()).toEqual(before);
+});
+it('checks percent-encoded group writes and preserves a committed group receipt after outage',async()=>{
+ const s=await setup(true),member=await s.bind(),group='g_'+'a'.repeat(32),headers={cookie:member.cookie,origin,'x-account-scope':member.viewer.scope,'x-csrf-token':member.viewer.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01'};
+ const details=await s.app.inject({url:'/api/v2/groups/'+group+'/session',headers});expect(details.statusCode,details.body).toBe(200);const h={...headers,'x-group-scope':details.json().scope,'idempotency-key':randomUUID()},payload={nickname:'编码路径称呼',revision:details.json().profile.revision},url='/api/v2/groups/%67_'+group.slice(2)+'/me/profile';
+ s.checkText.mockResolvedValueOnce({suggest:'risky',traceId:'isolated'});const before=s.db.serialize();const refused=await s.app.inject({method:'PUT',url,headers:h,payload});expect(refused.statusCode,refused.body).toBe(422);expect(s.checkText).toHaveBeenCalledWith(subject,payload.nickname,1);expect(s.db.serialize()).toEqual(before);
+ const first=await s.app.inject({method:'PUT',url,headers:h,payload});expect(first.statusCode,first.body).toBe(200);s.checkText.mockClear();s.checkText.mockRejectedValue(Error('provider offline'));const saved=s.db.serialize();
+ const replay=await s.app.inject({method:'PUT',url,headers:h,payload});expect(replay.statusCode,replay.body).toBe(200);expect(replay.rawPayload).toEqual(first.rawPayload);expect(s.checkText).not.toHaveBeenCalled();expect(s.db.serialize()).toEqual(saved);
+});
 it.each(['oversized','invalid','private'] as const)('fails closed without disclosing provider data (%s)',async mode=>{
  const provider=wechatProvider({REBUILD_WECHAT_APP_ID:clientId,REBUILD_WECHAT_APP_SECRET:'a'.repeat(32)},async url=>new Response(String(url).includes('stable_token')?JSON.stringify({access_token:'SECRET_TOKEN',expires_in:7200}):mode==='oversized'?'x'.repeat(65537):mode==='invalid'?'invalid-json':JSON.stringify({errcode:87014,errmsg:'PRIVATE_PROVIDER_DETAIL'})))!;
  await expect(provider.checkText!(subject,'PRIVATE_USER_TEXT',1)).rejects.toMatchObject({code:'CONTENT_CHECK_UNAVAILABLE',status:503});
  try{await provider.checkText!(subject,'PRIVATE_USER_TEXT',1)}catch(error){expect(String(error)).not.toMatch(/SECRET|PRIVATE/)}
+});
+
+it.each([false,true])('returns a committed song import after a safety outage (grouped=%s)',async grouped=>{
+ const s=await setup(grouped),member=await s.bind(),headers={cookie:member.cookie,origin,'x-account-scope':member.viewer.scope,'x-csrf-token':member.viewer.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01','idempotency-key':randomUUID()};
+ const current=await s.app.inject({url:'/api/v2/me/songs',headers});expect(current.statusCode,current.body).toBe(200);
+ const payload={command:'import',revision:current.json().revision,level:'yes',songs:[{title:'已保存歌曲',artist:'歌手',version:'原版',sourceId:null,durationMs:null}]};
+ const first=await s.app.inject({method:'POST',url:'/api/v2/me/songs',headers,payload});expect(first.statusCode,first.body).toBe(200);
+ s.checkText.mockClear();s.checkText.mockRejectedValue(Error('provider offline'));const before=s.db.serialize();
+ const replay=await s.app.inject({method:'POST',url:'/api/v2/me/songs',headers,payload});expect(replay.statusCode,replay.body).toBe(200);expect(replay.rawPayload).toEqual(first.rawPayload);expect(s.checkText).not.toHaveBeenCalled();expect(s.db.serialize()).toEqual(before);
+});
+it.each([false,true])('returns a committed activity draft after a safety outage (grouped=%s)',async grouped=>{
+ const s=await setup(grouped),member=await s.bind(),headers:Record<string,string>={cookie:member.cookie,origin,'x-account-scope':member.viewer.scope,'x-csrf-token':member.viewer.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01','idempotency-key':randomUUID()},group='g_'+'a'.repeat(32);
+ if(grouped){const details=await s.app.inject({url:'/api/v2/groups/'+group+'/session',headers});expect(details.statusCode,details.body).toBe(200);headers['x-group-scope']=details.json().scope;}
+ const url=grouped?'/api/v2/groups/'+group+'/activities/drafts':'/api/v2/activities/drafts',payload={values:{title:'已保存活动',category:'其他',location:'隔离地点',startsAt:'2027-01-03T18:00:00+08:00',deadline:'2027-01-03T16:00:00+08:00',capacity:10,botEnabled:false}};
+ const first=await s.app.inject({method:'POST',url,headers,payload});expect(first.statusCode,first.body).toBe(200);
+ s.checkText.mockClear();s.checkText.mockRejectedValue(Error('provider offline'));const before=s.db.serialize();
+ const replay=await s.app.inject({method:'POST',url,headers,payload});expect(replay.statusCode,replay.body).toBe(200);expect(replay.rawPayload).toEqual(first.rawPayload);expect(s.checkText).not.toHaveBeenCalled();expect(s.db.serialize()).toEqual(before);
+});
+it('a committed receipt cannot restore suspended group access',async()=>{
+ const s=await setup(true),member=await s.bind(),group='g_'+'a'.repeat(32),headers={cookie:member.cookie,origin,'x-account-scope':member.viewer.scope,'x-csrf-token':member.viewer.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01','idempotency-key':randomUUID()};
+ const details=await s.app.inject({url:'/api/v2/groups/'+group+'/session',headers});expect(details.statusCode,details.body).toBe(200);const h={...headers,'x-group-scope':details.json().scope},payload={nickname:'原成功称呼',revision:details.json().profile.revision},url='/api/v2/groups/'+group+'/me/profile';
+ expect((await s.app.inject({method:'PUT',url,headers:h,payload})).statusCode).toBe(200);s.db.prepare("UPDATE group_memberships SET status='suspended',revision=revision+1 WHERE group_id=? AND user_id='alice'").run(group);
+ s.checkText.mockClear();s.checkText.mockRejectedValue(Error('provider offline'));const before=s.db.serialize();const replay=await s.app.inject({method:'PUT',url,headers:h,payload});expect([403,409]).toContain(replay.statusCode);expect(s.checkText).not.toHaveBeenCalled();expect(s.db.serialize()).toEqual(before);
 });

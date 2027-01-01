@@ -9,6 +9,7 @@ import * as pathContracts from '@qgroup/contracts/http-paths';
 import { HttpResponses } from '@qgroup/contracts/http';
 import { assertHttpOpenAPI,httpOpenAPI } from './http-openapi';
 import { readHttpAccessBindings,type HttpAccessSource } from './http-access';
+import {wechatContentPathInjectionNodes} from './http-content-safety-path';
 import {originalHttpPathInjectionNodes} from './http-original-path-injection';
 const contracts = { ...baseContracts, ...pathContracts };
 
@@ -199,10 +200,10 @@ export function readHttpOperationSources(root:string):HttpOperationSource[]{
     const id=method+' '+path;rows.push({id,method,path,body:[...bindings][0]??null,query:[...queries][0]??null,params,file:'apps/api/src/'+file,line:location.start.line,response:responseSource(id)});
    }
   });
-  const originalInjections=originalHttpPathInjectionNodes(ast,file);
+  const originalInjections=originalHttpPathInjectionNodes(ast,file),contentPaths=wechatContentPathInjectionNodes(ast,file);
   walk(ast,child=>{
    if(child.type==='MemberExpression'&&node(child.object)?.name==='request'&&node(child.property)?.name==='query'&&!coveredQueries.has(child)&&!externalQueries.has(child))throw Error('Query read is outside the audited local route graph: '+file);
-   if(child.type==='MemberExpression'&&node(child.object)?.name==='request'&&node(child.property)?.name==='params'&&!coveredPaths.has(child)&&!externalPaths.has(child)&&!originalInjections.has(child))throw Error('Path read is outside the audited local route graph: '+file);
+   if(child.type==='MemberExpression'&&node(child.object)?.name==='request'&&node(child.property)?.name==='params'&&!coveredPaths.has(child)&&!externalPaths.has(child)&&!originalInjections.has(child)&&!contentPaths.has(child))throw Error('Path read is outside the audited local route graph: '+file);
   });
  }
  rows.splice(0,rows.length,...originalAdminMusicSources(rows));

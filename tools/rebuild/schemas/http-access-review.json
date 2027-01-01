@@ -409,8 +409,9 @@
     "apps/api/src/wechat-binding-page.ts": "7c4c962d76732d837e1ddb47ab119eacc5bac5494627e5e53412701049238d03",
     "apps/api/src/wechat-provider.ts": "a303e1db46f7454b3d2871be7013ce2cfb43e22308fb4e5ca56e786d08330870",
     "apps/api/src/boards.ts": "7469901eae00255671e63f7fae8acb3b6ba0dc08e73e60d0db0051bf39f81659",
-    "apps/api/src/wechat-content-safety.ts": "3574fc47e74224305eea9844752a539ca5eda000c5ee8893579ce6e8a960ee47",
-    "packages/contracts/src/boards.ts": "5af613848455edb8c51ded626863ccd9762c9f6b488f2edd4f00bd6c9f3cec73"
+    "apps/api/src/wechat-content-safety.ts": "79a8be88ff6e016b8f0a8437748262a87a21b98ee46734fc4f065b7ce6dfad9a",
+    "packages/contracts/src/boards.ts": "5af613848455edb8c51ded626863ccd9762c9f6b488f2edd4f00bd6c9f3cec73",
+    "apps/api/src/wechat-content-receipts.ts": "e1ba9eea5a20d290f6d28f81d5ce3a1aedadf77f1d834463e54fcfffda214479"
   },
   "operations": [
     {
@@ -5577,7 +5578,8 @@
         "apps/api/src/panel-blacklist.ts",
         "apps/api/src/wechat-content-safety.ts",
         "packages/contracts/src/boards.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/wechat-content-receipts.ts"
       ]
     },
     {
@@ -19040,7 +19042,8 @@
         "apps/api/src/panel-blacklist.ts",
         "apps/api/src/wechat-content-safety.ts",
         "packages/contracts/src/boards.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/wechat-content-receipts.ts"
       ]
     },
     {
@@ -19061,7 +19064,8 @@
         "apps/api/src/panel-blacklist.ts",
         "apps/api/src/wechat-content-safety.ts",
         "packages/contracts/src/boards.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/wechat-content-receipts.ts"
       ]
     },
     {

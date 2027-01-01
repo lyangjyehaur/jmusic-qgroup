@@ -313,8 +313,8 @@ await check('search-song writes strip display metadata and preserve duplicates w
  const current=page('song-picker');handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{revision:6,limit:500,songs:[]});await current.load();current.data.results=[{...searchSong,artworkUrl:'https://is1-ssl.mzstatic.com/image/cover.jpg',duplicate:false}];current.data.levelIndex=1
  handler=o=>{if(o.url.endsWith('/session'))respond(o,viewer);else if(o.method==='POST'){assert.equal(o.data.song.artworkUrl,undefined);assert.equal(o.data.song.sourceId,'42');assert.equal(o.data.song.durationMs,123000);assert.equal(o.data.level,'partial');respond(o,{revision:6,duplicate:true})}else respond(o,{revision:6,limit:500,songs:[]})};await current.add({currentTarget:{dataset:{index:0}}});assert.match(current.data.message,/保持原设置/);storage.delete(current.storageKey)
 })
-await check('operation receipts survive 408 and 429, reject a changed account, and clear a terminal conflict',async()=>{
- const operation=load('miniprogram/utils/operation.ts');for(const status of [408,429]){const key='test:operation:'+status;handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{message:'稍后核对'},status);await assert.rejects(operation.performOperation(key,viewer.scope,api.apiBase(),'/api/v2/me/songs',{command:'add'}));assert.ok(storage.has(key));const pending=storage.get(key);let posts=0;handler=o=>{if(o.method==='POST')posts++;respond(o,{...viewer,scope:'another-account'})};await assert.rejects(operation.performOperation(key,viewer.scope,api.apiBase(),pending.url,pending.body,pending),/账号或接口/);assert.equal(posts,0);assert.ok(storage.has(key));handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{message:'已有更新'},409);await assert.rejects(operation.performOperation(key,viewer.scope,api.apiBase(),pending.url,pending.body,pending));assert.equal(storage.has(key),false)}
+await check('operation receipts survive transport failures, account changes and refused replays',async()=>{
+ const operation=load('miniprogram/utils/operation.ts');for(const status of [408,429]){const key='test:operation:'+status;handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{message:'稍后核对'},status);await assert.rejects(operation.performOperation(key,viewer.scope,api.apiBase(),'/api/v2/me/songs',{command:'add'}));assert.ok(storage.has(key));const pending=storage.get(key);let posts=0;handler=o=>{if(o.method==='POST')posts++;respond(o,{...viewer,scope:'another-account'})};await assert.rejects(operation.performOperation(key,viewer.scope,api.apiBase(),pending.url,pending.body,pending),/账号或接口/);assert.equal(posts,0);assert.ok(storage.has(key));handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{message:'已有更新'},409);await assert.rejects(operation.performOperation(key,viewer.scope,api.apiBase(),pending.url,pending.body,pending));assert.equal(storage.has(key),true);storage.delete(key)}
 })
 await check('anime singing uses the song revision and preserves an unknown result across reopening',async()=>{
  const current=page('entry');Object.assign(current.data,{kind:'anime',id:'anime-feature'});const detail={entry:{title:'番剧',airDate:'2026',format:'TV',episodes:12,summary:'',posterUrl:null},songs:[{id:'anime-song',...searchSong}]},own={revision:2,shared:true,preferences:[],skills:[{songId:'anime-song',level:'partial',revision:4}]}
@@ -430,6 +430,83 @@ await check('new board music entry preserves an uncertain command and keeps its 
  const profile={id:'new-profile'};handler=o=>o.url.endsWith('/me/music')?respond(o,profile):boardHandler(raw,groups)(o);const current=page('music-term');await current.load();current.data.name='我的音乐喜好';let sent
  handler=o=>{if(o.method==='POST'){sent=o;o.fail({})}else boardHandler(raw,groups)(o)};await current.save();assert.equal(current.data.pending,true);const saved=storage.get(current.key);assert.equal(saved.body.profileId,profile.id);assert.equal(saved.scope,'scope-'+boardA);assert.equal(sent.header['x-group-scope'],saved.scope)
  handler=o=>{if(o.method==='POST'){assert.deepEqual(o.data,saved.body);assert.equal(o.header['idempotency-key'],saved.key);respond(o,{id:'entry'})}else boardHandler(raw,groups)(o)};await current.save(saved);assert.equal(current.data.saved,true);assert.equal(storage.has(current.key),false)
+ api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('cancelled text consent leaves editable board input after reopening and sends no board mutation',async()=>{
+ api.forgetSession();const raw={...viewer,scope:'cancelled-board-account',navigationMode:'group_isolated'},groups=[];handler=boardHandler(raw,groups)
+ const current=page('boards');await current.load();current.name({detail:{value:'保留的新看板'}});let mutations=0
+ handler=o=>{if(o.method==='POST')mutations++;boardHandler(raw,groups)(o)}
+ const original=wx.showModal;wx.showModal=o=>o.success({confirm:false})
+ try{await current.create();assert.equal(mutations,0);assert.equal(current.data.pending,false);assert.match(current.data.error,/未同意/);assert.equal(storage.has(current.key),false)}finally{wx.showModal=original}
+ const reopened=page('boards');await reopened.load();assert.equal(reopened.data.name,'保留的新看板');reopened.name({detail:{value:'可以修改'}});assert.equal(reopened.data.name,'可以修改')
+ handler=boardHandler({...raw,scope:'different-board-account'},groups);await reopened.load();assert.equal(reopened.data.name,'');assert.equal(storage.get(current.key+':draft').name,'可以修改')
+ api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('confirmed safety unavailability unlocks board editing while transport uncertainty retains the command',async()=>{
+ api.forgetSession();const raw={...viewer,scope:'failed-board-account',navigationMode:'group_isolated'},groups=[];handler=boardHandler(raw,groups)
+ const current=page('boards');await current.load();current.name({detail:{value:'安全检查未完成'}})
+ handler=o=>o.method==='POST'?respond(o,{code:'CONTENT_CHECK_UNAVAILABLE',message:'检查不可用，未发布'},503):boardHandler(raw,groups)(o)
+ await current.create();assert.equal(current.data.pending,false);assert.equal(storage.has(current.key),false);const reopened=page('boards');handler=boardHandler(raw,groups);await reopened.load();assert.equal(reopened.data.name,current.data.name)
+ for(const status of [408,429,500,503]){
+  handler=o=>o.method==='POST'?respond(o,{code:'HTTP_ERROR',message:'未知结果'},status):boardHandler(raw,groups)(o)
+  await current.create();assert.equal(current.data.pending,true);assert.ok(storage.get(current.key).key);storage.delete(current.key);current.setData({pending:false})
+ }
+ api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('accepted board creation survives a later selection refusal and resumes without creating a second board',async()=>{
+ api.forgetSession();const raw={...viewer,scope:'accepted-board-account',navigationMode:'group_isolated'},groups=[];handler=boardHandler(raw,groups)
+ const current=page('boards');await current.load();current.data.name='已建立的看板';let mutations=0,refuse=true
+ handler=o=>{if(o.method==='POST'){mutations++;respond(o,{id:boardA,name:current.data.name})}else if(refuse&&mutations&&o.url.endsWith('/api/v2/boards'))respond(o,{code:'FORBIDDEN',message:'暂不可读取'},403);else boardHandler(raw,groups)(o)}
+ await current.create();assert.equal(mutations,1);assert.equal(current.data.pending,true);const saved=storage.get(current.key);assert.equal(saved.result.id,boardA)
+ refuse=false;groups.push({id:boardA,name:current.data.name,role:'admin',revision:1,membershipRevision:1,status:'active'});await current.submit(saved.url,saved.body,saved);assert.equal(mutations,1);assert.equal(current.data.pending,false)
+ api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('cancelled music-term consent retains its draft and allows changing text on reopening',async()=>{
+ api.forgetSession();const raw={...viewer,scope:'cancelled-term-account',navigationMode:'group_isolated'},groups=[{id:boardB,name:'词条看板',role:'admin',revision:1,membershipRevision:1,status:'active'}];handler=boardHandler(raw,groups);await api.session(true);await api.selectBoard(boardB)
+ handler=o=>o.url.endsWith('/me/music')?respond(o,null):boardHandler(raw,groups)(o);const current=page('music-term');await current.load();current.input({currentTarget:{dataset:{field:'name'}},detail:{value:'保留词条'}});let mutations=0
+ handler=o=>{if(o.method==='POST')mutations++;if(o.url.endsWith('/me/music'))respond(o,null);else boardHandler(raw,groups)(o)}
+ const original=wx.showModal;wx.showModal=o=>o.success({confirm:false})
+ try{await current.save();assert.equal(mutations,0);assert.equal(current.data.pending,false);assert.equal(storage.has(current.key),false)}finally{wx.showModal=original}
+ const reopened=page('music-term');await reopened.load();assert.equal(reopened.data.name,'保留词条');assert.equal(reopened.data.pending,false)
+ handler=o=>o.method==='POST'?respond(o,{code:'CONTENT_CHECK_UNAVAILABLE',message:'未发布'},503):o.url.endsWith('/me/music')?respond(o,null):boardHandler(raw,groups)(o)
+ await reopened.save();assert.equal(reopened.data.pending,false);assert.equal(storage.has(reopened.key),false);assert.equal(storage.get(reopened.key+':draft').name,'保留词条')
+ api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('cancelled account text consent permits editing its nickname and retains the original login attempt',async()=>{
+ api.forgetSession();const guest={...viewer,authenticated:false,scope:'cancelled-account-guest'},key='qgroup:mini:wechat:'+encodeURIComponent(api.apiBase()),requestId='550e8400-e29b-41d4-a716-446655440004'
+ storage.set(key,{requestId,scope:guest.scope});const current=page('login');Object.assign(current.data,{status:'unbound',nicknameInput:'保留称呼',accepted:true,createConfirmed:true});let mutations=0
+ handler=o=>{if(o.method!=='GET')mutations++;respond(o,guest)};const original=wx.showModal;wx.showModal=o=>o.success({confirm:false})
+ try{await current.create();assert.equal(mutations,0);assert.equal(current.data.registrationPending,false);assert.equal(current.data.nicknameInput,'保留称呼');assert.equal(storage.get(key).requestId,requestId);assert.equal(storage.get(key).registration,undefined);current.onNickname({detail:{value:'修改称呼'}});assert.equal(current.data.nicknameInput,'修改称呼')}finally{wx.showModal=original}
+ storage.delete(key);api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('nickname and personal-song replays retain original uncertain commands after refusal',async()=>{
+ for(const status of [409,503]){
+  api.forgetSession();handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{nickname:'原称呼',revision:3});const settings=page('settings');await settings.onLoad();settings.data.nickname='原未知称呼'
+  handler=o=>o.url.endsWith('/session')?respond(o,viewer):o.fail({});await settings.saveNickname();const nickname=storage.get(settings.storageKey);assert.ok(nickname)
+  handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{code:'CONTENT_CHECK_UNAVAILABLE',message:'请核对'},status);await settings.saveNickname();assert.equal(settings.data.pending,true);assert.deepEqual(storage.get(settings.storageKey),nickname);storage.delete(settings.storageKey)
+  handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{revision:3,limit:500,songs:[]});const personal=page('personal');await personal.onLoad({kind:'songs'});Object.assign(personal.data,{songTitle:'原未知歌曲',artist:'歌手',songVersion:'版本'});
+  handler=o=>o.url.endsWith('/session')?respond(o,viewer):o.fail({});await personal.save();const song=storage.get(personal.storageKey+':pending');assert.ok(song)
+  handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{code:'CONTENT_CHECK_UNAVAILABLE',message:'请核对'},status);await personal.retryPending();assert.equal(personal.data.pending,true);assert.deepEqual(storage.get(personal.storageKey+':pending'),song);storage.delete(personal.storageKey+':pending');storage.delete(personal.storageKey)
+ }
+})
+await check('cancelled nickname input survives reopening and uncertain settings stay recoverable without a profile read',async()=>{
+ api.forgetSession();handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{nickname:'原称呼',revision:3});const current=page('settings');await current.onLoad();current.onNickname({detail:{value:'保留设置称呼'}})
+ const original=wx.showModal;wx.showModal=o=>o.success({confirm:false});for(const key of storage.keys())if(key.includes('content-consent'))storage.delete(key);
+ try{await current.saveNickname();assert.equal(current.data.pending,false)}finally{wx.showModal=original}
+ const reopened=page('settings');await reopened.onLoad();assert.equal(reopened.data.nickname,'保留设置称呼');assert.equal(reopened.data.revision,3)
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):o.fail({});await reopened.saveNickname();const saved=storage.get(reopened.storageKey);assert.ok(saved)
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{message:'读取失败'},503);const failed=page('settings');await failed.onLoad();assert.equal(failed.data.pending,true);assert.equal(failed.data.canEdit,true);assert.equal(failed.data.nickname,saved.body.nickname);storage.delete(reopened.storageKey);storage.delete(reopened.storageKey+':draft')
+})
+await check('cancelled registration keeps a nickname draft under its original guest identity',async()=>{
+ api.forgetSession();const guest={...viewer,authenticated:false,scope:'nickname-draft-guest'},key='qgroup:mini:wechat:'+encodeURIComponent(api.apiBase()),requestId='711b74f3-5a4e-4512-8c78-9418389642a3';storage.set(key,{requestId,scope:guest.scope});handler=o=>o.url.endsWith('/session')?respond(o,guest):respond(o,{requestId,status:'unbound'})
+ const current=page('login');Object.assign(current.data,{nicknameInput:'保留注册称呼',accepted:true,createConfirmed:true});const original=wx.showModal;wx.showModal=o=>o.success({confirm:false});
+ try{await current.create();assert.equal(current.data.registrationPending,false)}finally{wx.showModal=original}
+ const reopened=page('login');await reopened.check();assert.equal(reopened.data.nicknameInput,'保留注册称呼');assert.equal(reopened.data.registrationPending,false);reopened.onNickname({detail:{value:'修改后称呼'}});assert.equal(storage.get(key).nicknameDraft,'修改后称呼');storage.delete(key)
+})
+await check('a refused replay cannot discard a previously uncertain board command',async()=>{
+ api.forgetSession();const raw={...viewer,scope:'uncertain-board-replay',navigationMode:'group_isolated'},groups=[];handler=boardHandler(raw,groups);const current=page('boards');await current.load();current.data.name='原未知操作'
+ handler=o=>o.method==='POST'?o.fail({}):boardHandler(raw,groups)(o);await current.create();const saved=storage.get(current.key);assert.equal(current.data.pending,true)
+ handler=o=>o.method==='POST'?respond(o,{code:'CONTENT_CHECK_UNAVAILABLE',message:'检查不可用'},503):boardHandler(raw,groups)(o);await current.submit(saved.url,saved.body,saved);assert.equal(current.data.pending,true);assert.equal(storage.get(current.key).key,saved.key);assert.deepEqual(storage.get(current.key).body,saved.body)
  api.forgetSession();handler=o=>respond(o,viewer);await api.session(true)
 })
 if(process.argv.includes('--isolated-songs')){

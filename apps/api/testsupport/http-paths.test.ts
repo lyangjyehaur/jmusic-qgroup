@@ -16,9 +16,9 @@ import { fixture } from './fixture';
 const root=fileURLToPath(new URL('../../..',import.meta.url));
 const cleanups:(()=>void|Promise<void>)[]=[];
 afterEach(async()=>{for(const close of cleanups.splice(0).reverse())await close();});
-function inventory(source:string){
+function inventory(source:string,file='routes.ts'){
  const directory=mkdtempSync(join(tmpdir(),'qgroup-path-source-'));cleanups.push(()=>rmSync(directory,{recursive:true,force:true}));
- mkdirSync(join(directory,'apps/api/src'),{recursive:true});writeFileSync(join(directory,'apps/api/src/routes.ts'),source);
+ mkdirSync(join(directory,'apps/api/src'),{recursive:true});writeFileSync(join(directory,'apps/api/src',file),source);
  return readHttpOperationSources(directory);
 }
 it('binds every parameterized operation and decoded path value to its actual shared validators',async()=>{
@@ -157,4 +157,12 @@ it.each(['same-wire','changed-body','unrelated-file','third-declaration'])('audi
  if(mode==='third-declaration')writeFileSync(join(source,'extra-admin.ts'),declaration('SaveMusicLink'));
  if(mode!=='same-wire'){expect(()=>readHttpOperationSources(directory)).toThrow(/Duplicate/);return;}
  const rows=readHttpOperationSources(directory);expect(rows).toHaveLength(1);expect(rows[0]).toMatchObject({id:'POST /api/v2/admin/music/:id/link',file:'apps/api/src/admin-music.ts',body:'SaveMusicLink',params:['MusicProfilePath'],originalSourceVariants:[{file:'apps/api/src/group-original-admin-music.ts',line:1}]});
+});
+
+it('audits only canonical safety-hook parameters and rejects new raw path reads',()=>{
+ const safety=readFileSync(join(root,'apps/api/src/wechat-content-safety.ts'),'utf8'),version="\napp.get('/api/v2/version',()=>({}));";
+ expect(inventory(safety+version,'wechat-content-safety.ts')).toHaveLength(1);
+ expect(()=>inventory(safety.replace("encodeURIComponent(params[key]??'')","params[key]??''")+version,'wechat-content-safety.ts')).toThrow(/outside the audited/);
+ expect(()=>inventory(safety+"\nfunction extra(request){return request.params;}"+version,'wechat-content-safety.ts')).toThrow(/outside the audited/);
+ expect(()=>inventory(safety.replace('const routePath=request.routeOptions.url','const routePath=request.url')+version,'wechat-content-safety.ts')).toThrow(/outside the audited/);
 });

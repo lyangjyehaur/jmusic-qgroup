@@ -1,4 +1,4 @@
-import {apiBase,request,requireMember,ApiError} from '../../utils/request'
+import {apiBase,request,requireMember,isDefiniteRejection} from '../../utils/request'
 import {Arrangement} from '../../utils/models'
 import {categoryLabels,categoryValues,errorText,uuid} from '../../utils/presentation'
 import {Plan,PlanningPage,wall,instant} from '../../utils/planning'
@@ -64,7 +64,7 @@ Page({
    if(!await this.confirm(title,kind==='remove'?'删除后无法继续编辑此草稿。':this.data.values.title+'。请核对人数、费用规则与时间（北京时间）。')||version!==this.version)return
    this.persistDraft();const pending:Pending={key:uuid(),scope:viewer.scope,body,url,method,kind:operation,published};wx.setStorageSync(this.storageKey+':pending',pending);this.setData({pending:true});submitted=true
    const result=await request<Result>({url,method,data:body,requestId:pending.key});accepted=true;if(version===this.version)await this.complete(pending,result)
-  }catch(e){if(version===this.version){if(submitted&&!accepted&&e instanceof ApiError&&e.status>=400&&e.status<500&&e.status!==429){wx.removeStorageSync(this.storageKey+':pending');this.setData({pending:false})}this.setData({error:errorText(e)})}}finally{if(version===this.version)this.setData({busy:false})}
+  }catch(e){if(version===this.version){if(submitted&&!accepted&&isDefiniteRejection(e)){wx.removeStorageSync(this.storageKey+':pending');this.setData({pending:false})}this.setData({error:errorText(e)})}}finally{if(version===this.version)this.setData({busy:false})}
  },
  async complete(pending:Pending,result:Result){
   if(!result||typeof result.id!=='string'||this.data.id&&result.id!==this.data.id||this.data.planId&&result.id!==this.data.planId)throw new Error('返回结果与原操作不符，请保留原操作')

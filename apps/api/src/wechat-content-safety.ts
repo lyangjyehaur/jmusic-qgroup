@@ -5,6 +5,7 @@ import {withApiError} from './error-display';
 import type {Security} from './security';
 import type {WechatProvider} from './wechat-provider';
 import {groupMemberWrite,groupActivityWrite} from './group-security';
+import {hasWechatContentReceipt} from './wechat-content-receipts';
 
 type TextPart={text:string;scene:1|3|4};
 export const WECHAT_CONTENT_PRIVACY_VERSION='wechat-text-2027-01-01';
@@ -44,9 +45,13 @@ export function registerWechatContentSafety(app:FastifyInstance,db:DB,security:S
   if(!['POST','PUT','PATCH'].includes(request.method))return;
   const token=security.sessionToken(request),marked=token?.startsWith('wx1.'),legacy=request.headers['x-qgroup-client']==='wechat';
   if(!marked&&!legacy)return;
-  const rawPath=request.url.split('?')[0]!,group=/^\/api\/v2\/groups\/(g_[a-f0-9]{32})\//.exec(rawPath),path=rawPath.replace(/^\/api\/v2\/groups\/g_[a-f0-9]{32}\//,'/api/v2/'),parts=wechatContentParts(path,request.body),publish=/^\/api\/v2\/activities\/([^/]+)\/draft\/publish$/.exec(path);
+  // Resolve registered parameters, including percent-encoded group identifiers.
+  // The URL spelling cannot move a valid group write outside safety coverage.
+  const routePath=request.routeOptions.url;if(!routePath)return;
+  const params=request.params as Record<string,string>,rawPath=routePath.replace(/:([A-Za-z0-9_]+)/g,(_match,key:string)=>encodeURIComponent(params[key]??'')),group=/^\/api\/v2\/groups\/(g_[a-f0-9]{32})\//.exec(rawPath),path=rawPath.replace(/^\/api\/v2\/groups\/g_[a-f0-9]{32}\//,'/api/v2/'),parts=wechatContentParts(path,request.body),publish=/^\/api\/v2\/activities\/([^/]+)\/draft\/publish$/.exec(path);
   let member:ReturnType<Security['memberWrite']>|undefined;
   if((parts.length||publish)&&group){const activity=/^\/api\/v2\/activities\/([^/]+)\//.exec(path);member=activity?groupActivityWrite(db,security,request,group[1]!,decodeURIComponent(activity[1]!)).user:groupMemberWrite(db,security,request,group[1]!).user;}
+  if(parts.length||publish){member??=security.memberWrite(request);if(hasWechatContentReceipt(db,member.id,request.headers['idempotency-key'],request.method,path,request.body,group?.[1]))return;}
   if(publish){member??=security.memberWrite(request);const saved=db.prepare("SELECT title,location,description,fee_policy FROM events WHERE id=? AND owner_id=? AND lifecycle='draft'"+(group?' AND group_id=?':'')).get(decodeURIComponent(publish[1]!),member.id,...(group?[group[1]!]:[])) as {title:string;location:string;description:string;fee_policy:string}|undefined;if(saved)parts.push(...wechatContentParts('/api/v2/activities/drafts',{values:{...saved,feePolicy:saved.fee_policy}}));}
   if(!parts.length)return;
   member??=security.memberWrite(request);const subject=marked?token!.split('.')[1]:undefined;
