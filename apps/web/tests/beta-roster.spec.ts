@@ -106,7 +106,7 @@ test.describe('music preview',()=>{
       await expect(row.locator('.music-affordance')).toHaveCount(0);
       await expect(page.getByRole('dialog',{name:'音樂成分'})).toHaveCount(0);
       await expect(roster.getByRole('button',{name:'查看 未認領同行 的成分'})).toHaveCount(0);
-      await expect(roster.getByRole('link',{name:'管理 未認領同行 的報名'})).toHaveText('管理');
+      await expect(roster.getByRole('link',{name:'管理 未認領同行 的報名'}).locator('svg')).toBeVisible();
       for(const width of [320,390,1440])for(const theme of ['light','dark'] as const){
         await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -164,7 +164,9 @@ test.describe('music preview',()=>{
     const row=page.locator('#participants .beta-participant-row').filter({hasText:'小白'});
     const profile=row.getByRole('button',{name:'查看 小白 的成分'});
     const manage=row.getByRole('link',{name:'管理 小白 的報名'});
-    await expect(manage).toHaveText('管理');
+    await expect(manage).toHaveText('');
+    await expect(manage.locator('svg[aria-hidden="true"]')).toBeVisible();
+    await expect(manage).toHaveAttribute('title','編輯報名');
     await expect(profile.locator('.music-affordance')).toHaveCount(0);
     const box=await manage.boundingBox(),left=await profile.boundingBox();
     expect(box!.width).toBeGreaterThanOrEqual(44);

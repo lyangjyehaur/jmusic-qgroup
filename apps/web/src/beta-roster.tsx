@@ -6,7 +6,7 @@ import { BetaButton, BetaInput } from './beta-ui';
 import { type MouseEvent, useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from './router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Headphones, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Headphones, Plus, UserRoundPen } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoster, ActivityView, Viewer } from '@qgroup/contracts';
 import { betaLoginLink, betaChildState } from './beta-navigation';
@@ -220,11 +220,11 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
         <Link className="person-link" aria-describedby={'participant-'+p.id} aria-label={'登入查看 '+p.name+' 的成分'} to={betaLoginLink(from)}>{content}</Link>;
       return <li key={p.id}><div className="beta-participant-row">
         {profile}
-        {showAction&&<Link className="participant-manage" data-pending={withdrawal||undefined}
+        {showAction&&<Link className={withdrawal?'participant-manage':'participant-manage quiet circle'} title={withdrawal?undefined:'編輯報名'}
           ref={node=>{if(node&&p.id===managing)manageTrigger.current=node;}}
           aria-label={withdrawal?'處理 '+p.name+' 的退出申請':'管理 '+p.name+' 的報名'} aria-haspopup="dialog"
           {...panelLink(target)}>
-          <span>{withdrawal?'處理':'管理'}</span>
+          {withdrawal?<span>處理</span>:<UserRoundPen className="icon" aria-hidden/>}
         </Link>}
         </div>
         {viewer.authenticated&&p.managedByMe&&p.isGuest&&<Link className="quiet participant-conditions"

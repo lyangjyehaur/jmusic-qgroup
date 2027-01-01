@@ -422,12 +422,9 @@
 
 .beta-app .beta-roster-tools-inline{gap:2px;margin-left:auto}
 .beta-app .beta-roster-tools-inline .icon{width:16px;height:16px}
-.beta-app .participant-manage{display:grid;align-items:center;min-height:44px;min-width:44px;flex:none;color:var(--muted);font-size:var(--beta-font-13);font-weight:550;text-align:center;border-radius:10px}
-.beta-app .participant-manage>span{background:var(--soft);border-radius:10px;padding:6px 9px}
-.beta-app .participant-manage:is(:hover,:focus-visible){color:var(--ink)}
-.beta-app .participant-manage:is(:hover,:focus-visible)>span{background:var(--edge)}
-.beta-app .beta-roster .participant-request,.beta-app .participant-manage[data-pending]{color:var(--gold);font-weight:650}
-.beta-app .participant-manage[data-pending]>span{background:var(--warm)}
+.beta-app .beta-participant-row .participant-manage{display:grid;place-items:center;min-height:44px;min-width:44px;flex:none}
+.beta-app .beta-roster .participant-request,.beta-app .participant-manage>span{color:var(--gold);font-weight:650}
+.beta-app .participant-manage>span{background:var(--warm);border-radius:10px;padding:6px 9px;font-size:var(--beta-font-13)}
 .beta-app .beta-roster input[type=search]{width:100%;margin-top:12px}
 
 /* Keep the current task and its context together on short screens. */

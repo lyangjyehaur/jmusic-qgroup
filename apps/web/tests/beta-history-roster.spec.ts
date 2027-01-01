@@ -326,7 +326,7 @@ test('host edits the selected person in place and returns to the filtered roster
   await sheet.getByLabel('公開備註',{exact:true}).fill('提早到場');
   await sheet.getByRole('button',{name:'保存報名資料'}).click();
   await expect(page).toHaveURL(base(id)+'?q=keep');
-  await expect(person).toHaveText('管理');
+  await expect(person.locator('svg')).toBeVisible();
   await expect(page.locator('#participants .participant-note')).toHaveText('提早到場');
   await expect(page.getByLabel('搜尋參加人員')).toHaveValue('小藍');
   await page.getByRole('link',{name:'新增報名',exact:true}).click();
