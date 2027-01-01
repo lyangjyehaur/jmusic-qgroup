@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "kind": "reviewed-bot-compatibility",
+  "apiCommit": "6c1955691425034a9ba8b120e393e8e960ba5e61",
+  "botCommit": "44ba51f5f6524f3d6295005f188b12c157348e39",
+  "candidateBotFingerprint": "a7c116d825f6917626b7f632847d702fdc4103e48f5bb692fbf0a50cd4946b00",
+  "retainedBotFingerprint": "ede80b6fe58bf78d69f0abff53e9cf861a7d219a1c4b410d537749c26671bcdb",
+  "evidenceSHA256": "40379603556a80ab2ffc4676d18bb57a15a7bb5738886632b721560424596695",
+  "verifiedAt": "2027-01-01T02:08:24.262942+00:00",
+  "verification": {
+    "schemaUnchanged": true,
+    "outboxUnchanged": true,
+    "settingsUnchanged": true,
+    "retainedBotVerified": true,
+    "externalDeliveryDisabled": true,
+    "isolatedChecksPassed": true,
+    "coreCases": 151,
+    "browserCases": 235,
+    "actualUICases": 12,
+    "retainedBotCases": 78,
+    "originalHTTPReads": 572,
+    "pendingQQCases": 16
+  },
+  "notes": "151 isolated API/auth/backup tests and 235 browser HTTP binding files pass. On the latest sanitized production state, 572 reads and 16 pending QQ/login/logout checks match the currently deployed API; 78 replies match the retained actual bot. Twelve desktop/mobile screens use the fixed current frontend with the candidate API. No production test writes or external messages. Bot runtime sources, database schema, outbox and settings are unchanged. HTTPS logout now clears the same cookie name/path with the Secure attribute. The WeChat endpoints and exact original backup receipt parents are additional verified behavior."
+}
