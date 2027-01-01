@@ -2,7 +2,7 @@
 
 2027-01-01T03:37:50.254116+00:00 完成[微信群資格登入修正](releases/2027-01-01-wechat-admission.md)發布後唯讀核對。API `6eb0cb0bc7a1180866803d38dd738d9d1b3483a3`（PID 279961），前端 `3d662e1c1e36acc209521cd62d4cf44f68a91841`，官方 bot `44ba51f5f6524f3d6295005f188b12c157348e39`（PID 588）。發布範圍 web，API 與相容前端；前端檔案保留已上線名冊更新。
 
-[小程序 1.0.2](releases/2027-01-01-wechat-admission.md) 已設為管理員先驗收的體驗版，沿用 server2 正常 HTTPS API、持久化業務 SQLite 與 `qgroup-native@web.service`，不新增常駐服務、端口或業務資料副本。新增私密檔 `/etc/qgroup-native/wechat-app-secret`、`wechat-session-secret`，服務帳號 0600，父目錄 root:qgroupsvc 0710；以獨立私密憑證流程保全，不放網站備份。最近配對備份逐檔摘要與 FK 已核對；本次啟動按未滿一小時的既有規則沿用，下一次自然週期仍待監測。微信後台備案「管局審核中」；手機驗收与正式版本審核仍待完成，見[小程序發布](miniprogram-release.md)。開發用 `/mini-preview` 與已登入記憶體預覽保持。
+[小程序 1.0.2](releases/2027-01-01-wechat-admission.md) 已設為管理員先驗收的體驗版，沿用 server2 正常 HTTPS API、持久化業務 SQLite 與 `qgroup-native@web.service`，不新增常駐服務、端口或業務資料副本。新增私密檔 `/etc/qgroup-native/wechat-app-secret`、`wechat-session-secret`，服務帳號 0600，父目錄 root:qgroupsvc 0710；以獨立私密憑證流程保全，不放網站備份。最近配對備份逐檔摘要與 FK 已核對；本次啟動按未滿一小時的既有規則沿用，下一次自然週期仍待監測。微信後台備案「管局審核中」；管理員已回報手機登入、活動與喜好保存正常；正式版本審核仍未提交，見[小程序發布](miniprogram-release.md)。開發用 `/mini-preview` 與已登入記憶體預覽保持。
 
 目前原生切換工具固定 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`；備份 adapter 固定 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，原 scoped verifier／固定 Node／配置／timer 沿用。前次應用、SQLite 暫存權限與多群交接證據分別見[退群標識](releases/2026-12-23-beta-roster-fix.md)、[暫存權限](releases/2026-12-21-native-tmp-permissions.md)與[多群切換](releases/2026-12-21-multi-group.md)。main 與文件提交不代替上述運行來源。
 
