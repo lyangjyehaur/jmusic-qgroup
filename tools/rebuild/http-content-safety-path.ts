@@ -12,7 +12,7 @@ function semantic(value:unknown):unknown{
  return value;
 }
 const expected=parse("const params=request.params as Record<string,string>,rawPath=routePath.replace(/:([A-Za-z0-9_]+)/g,(_match,key:string)=>encodeURIComponent(params[key]??''));",{sourceType:'module',plugins:['typescript']}).program.body[0];
-const routeGuard=parse("const routePath=request.routeOptions.url;if(!routePath)return;",{sourceType:'module',plugins:['typescript']}).program.body;
+const routeGuard=parse("const routePath=request.routeOptions.url;if(!routePath)return;",{sourceType:'module',allowReturnOutsideFunction:true,plugins:['typescript']}).program.body;
 const guardBinding=JSON.stringify(semantic(routeGuard));
 const binding=JSON.stringify(semantic((expected as {declarations:unknown[]}).declarations));
 
