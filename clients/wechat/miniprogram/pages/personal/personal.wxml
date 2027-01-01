@@ -1,0 +1,32 @@
+<view class="page">
+ <view class="heading page-title">{{title}}</view>
+ <load-state loading="{{loading}}" error="{{!ready?error:''}}" bind:retry="retry"/>
+ <view wx:if="{{ready}}">
+  <view wx:if="{{error}}" class="error" role="alert">{{error}}</view><view wx:if="{{message}}" class="notice" role="status">{{message}}</view>
+  <view wx:if="{{pending}}" class="notice">未确认原操作结果，输入与请求编号已保留。<button class="quiet" loading="{{busy}}" disabled="{{busy}}" bindtap="retryPending">核对原操作</button></view>
+  <view class="muted">{{dirty?'本机输入已保留 · ':''}}输入版本 {{revision}} · 当前版本 {{currentRevision}}</view>
+  <view wx:if="{{kind!=='songs'}}" class="card catalog">
+   <input placeholder="搜索词条" value="{{q}}" maxlength="100" bindinput="search"/>
+   <picker range="{{choiceNames}}" bindchange="choose" disabled="{{busy || pending || loading}}"><view class="picker-value">{{kind==='music'?'添加成分词条':choiceName||'选择番剧'}} ⌄</view></picker>
+   <view wx:if="{{!choices.length}}" class="hint">没有符合的词条</view><view wx:if="{{choices.length===100}}" class="hint">显示前 100 项，可输入名称缩小范围</view>
+  </view>
+  <view wx:if="{{kind==='music'}}" class="card">
+   <view wx:if="{{!selected.length}}" class="muted">尚未选择成分</view>
+   <view wx:for="{{selected}}" wx:key="entryId" class="selection"><view class="choice"><view class="choice-name">{{item.name}}</view><picker range="{{levelLabels}}" value="{{item.level-1}}" data-id="{{item.entryId}}" bindchange="level" disabled="{{busy || pending || loading}}"><view class="chip">{{levelLabels[item.level-1]}} ⌄</view></picker></view><button class="quiet small" data-id="{{item.entryId}}" bindtap="removeSelection" disabled="{{busy || pending || loading}}">移除</button></view>
+  </view>
+  <view wx:if="{{kind==='anime'}}" class="card">
+   <view class="choice"><text>向同好分享番剧</text><button class="quiet small" bindtap="sharing" disabled="{{busy || pending || loading}}">{{shared?'已开启 · 关闭':'已关闭 · 开启'}}</button></view>
+   <view wx:if="{{choiceId}}"><view class="field"><view class="label">观看状态</view><picker range="{{statusLabels}}" value="{{statusIndex}}" data-field="statusIndex" bindchange="pick" disabled="{{busy || pending || loading}}"><view class="picker-value">{{statusLabels[statusIndex]}} ⌄</view></picker></view>
+   <view class="field"><view class="label">喜欢程度</view><picker range="{{likingLabels}}" value="{{liking}}" data-field="liking" bindchange="pick" disabled="{{busy || pending || loading}}"><view class="picker-value">{{likingLabels[liking]}} ⌄</view></picker></view>
+   <view class="field"><view class="label">看到第几话</view><input type="number" value="{{progress}}" maxlength="5" placeholder="留空表示未记录" data-field="progress" bindinput="input" disabled="{{busy || pending || loading}}"/></view></view>
+  </view>
+  <view wx:if="{{kind==='songs'}}"><button class="secondary" bindtap="songPicker" disabled="{{busy || pending || loading}}">搜索与导入歌曲</button><view class="card"><view class="row"><view class="section-title">{{songId?'修改歌曲':'添加歌曲'}}</view><button class="quiet small" bindtap="newSong" disabled="{{busy || pending || loading}}">新增</button></view>
+   <view class="field"><view class="label">歌名</view><input value="{{songTitle}}" maxlength="160" data-field="songTitle" bindinput="input" disabled="{{busy || pending || loading}}"/></view>
+   <view class="field"><view class="label">歌手</view><input value="{{artist}}" maxlength="160" data-field="artist" bindinput="input" disabled="{{busy || pending || loading}}"/></view>
+   <view class="field"><view class="label">版本</view><input value="{{songVersion}}" maxlength="100" data-field="songVersion" bindinput="input" disabled="{{busy || pending || loading}}"/></view>
+   <view class="field"><view class="label">会唱程度</view><picker range="{{songLevels}}" value="{{levelIndex}}" data-field="levelIndex" bindchange="pick" disabled="{{busy || pending || loading}}"><view class="picker-value">{{songLevels[levelIndex]}} ⌄</view></picker></view>
+   <button wx:if="{{songId}}" class="quiet" bindtap="removeSong" disabled="{{busy || pending || loading}}">从歌单移除</button>
+  </view><view class="card"><view wx:if="{{!songs.length}}" class="muted">歌单暂无歌曲</view><view wx:for="{{songs}}" wx:key="id" class="song-row" data-id="{{item.id}}" bindtap="editSong"><view class="list-name">{{item.title}}</view><view class="muted">{{item.artist}} {{item.version}} · {{item.level==='yes'?'会唱':'部分会唱'}}</view></view></view></view>
+  <view class="editor-actions"><button bindtap="save" loading="{{busy}}" disabled="{{busy || pending || loading || (kind==='anime' && !choiceId)}}">保存</button><button class="quiet" bindtap="reload" disabled="{{busy || pending || loading}}">重新读取</button></view>
+ </view>
+</view>

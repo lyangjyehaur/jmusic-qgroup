@@ -1,0 +1,22 @@
+{
+  "name": "qgroup-miniprogram",
+  "version": "1.0.3",
+  "description": "群聚 Beta 原生微信小程序",
+  "scripts": {
+    "check": "node tools/validate.mjs",
+    "test": "node tools/check.mjs",
+    "test:local": "node tools/check.mjs --local",
+    "verify": "node tools/verify.mjs",
+    "verify:service": "node tools/verify-service.mjs",
+    "preview:api": "node --import /Users/danersaka/Projects/qgroup/node_modules/tsx/dist/loader.mjs tools/preview-api.mjs",
+    "test:songs": "node tools/check.mjs --isolated-songs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "",
+  "dependencies": {},
+  "devDependencies": {
+    "miniprogram-api-typings": "^2.8.3-1",
+    "typescript": "5.9.3"
+  }
+}

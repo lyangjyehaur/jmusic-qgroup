@@ -1,0 +1,7 @@
+*.textClipping
+.env
+.env.*
+project.private.config.json
+node_modules/
+*.tsbuildinfo
+.DS_Store

@@ -1,0 +1,17 @@
+<view class="page">
+ <load-state loading="{{loading}}" error="{{error}}" bind:retry="retry"/>
+ <view wx:if="{{skillMessage}}" class="notice" role="status">{{skillMessage}}</view>
+ <view wx:if="{{kind==='anime'&&skillError}}" class="error" role="alert">{{skillError}}<button wx:if="{{!skillPending}}" class="quiet" bindtap="retry" disabled="{{skillBusy||loading}}">重新读取标记</button></view>
+ <view wx:if="{{kind==='anime'&&skillPending}}" class="notice">原标记结果未确认，已保留内容和请求编号。<button class="quiet" bindtap="retrySkill" disabled="{{skillBusy||loading}}" loading="{{skillBusy}}">核对原标记</button></view>
+ <block wx:if="{{title}}">
+  <image wx:if="{{poster}}" src="{{poster}}" class="cover" mode="aspectFill"/><view class="heading page-title">{{title}}</view><view class="muted">{{detail}}</view><view wx:if="{{description}}" class="card description">{{description}}</view>
+  <block wx:if="{{kind==='anime'}}">
+   <view class="section-title">相关歌曲</view>
+   <button wx:if="{{!member&&songs.length}}" class="secondary" bindtap="login">登录后保存会唱标记</button>
+   <load-state empty="{{!songs.length}}" empty-text="暂无相关歌曲"/>
+   <view wx:if="{{songs.length}}" class="card"><view wx:for="{{songs}}" wx:key="index" class="song-entry"><view class="list-copy"><view class="list-name">{{item.title}}</view><view class="muted">{{item.artist}} {{item.version}}</view></view><picker wx:if="{{member}}" range="{{singingLabels}}" value="{{item.levelIndex}}" data-id="{{item.id}}" bindchange="skill" disabled="{{loading||skillBusy||skillPending||!skillsReady}}" aria-label="{{item.title}}的会唱程度"><view class="chip">{{singingLabels[item.levelIndex]}} ⌄</view></picker></view></view>
+  </block>
+  <block wx:if="{{kind==='music'}}"><view class="section-title">选择此词条的同好</view><load-state empty="{{!loading&&!error&&!people.length}}" empty-text="暂无同好"/><view wx:if="{{people.length}}" class="card"><view wx:for="{{people}}" wx:key="id" class="list-row" data-id="{{item.id}}" bindtap="openPerson"><view class="avatar">{{item.name[0]}}</view><view class="list-copy">{{item.name}}</view><text class="arrow">›</text></view></view></block>
+  <block wx:if="{{kind==='person'}}"><view class="section-title">音乐成分</view><view class="card"><view wx:for="{{picks}}" wx:key="entryId" class="list-row" data-id="{{item.entryId}}" bindtap="openMusic"><text class="list-copy">{{item.name}}</text><text class="arrow">›</text></view><load-state empty="{{!picks.length}}" empty-text="尚未填写音乐成分"/></view><view wx:if="{{activities.length}}" class="section-title">共同活动</view><view wx:for="{{activities}}" wx:key="id" class="card" data-id="{{item.id}}" bindtap="openActivity"><view class="card-title">{{item.title}}</view><view class="meta">{{item.time}}</view></view></block>
+ </block>
+</view>

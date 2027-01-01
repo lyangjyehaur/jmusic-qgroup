@@ -1,0 +1,24 @@
+<view class="page">
+ <view class="heading page-title">搜索与导入歌曲</view>
+ <load-state loading="{{loading}}" error="{{!ready?error:''}}" bind:retry="retry"/>
+ <view wx:if="{{message}}" class="notice" role="status">{{message}}</view>
+ <view wx:if="{{pending}}" class="notice">原操作结果未确认，已保留内容和请求编号。<button class="quiet" bindtap="retryPending" disabled="{{busy||loading}}" loading="{{busy}}">核对原操作</button></view>
+ <block wx:if="{{ready}}">
+  <view wx:if="{{error}}" class="error" role="alert">{{error}}</view>
+  <view class="tabs"><view class="tab {{mode===0?'active':''}}" data-index="0" bindtap="mode">搜索歌曲</view><view class="tab {{mode===1?'active':''}}" data-index="1" bindtap="mode">导入歌单</view></view>
+  <view class="card"><view class="row"><text>新增歌曲的会唱程度</text><picker range="{{songLevels}}" value="{{levelIndex}}" bindchange="level" disabled="{{loading||busy||pending||parsing}}"><view class="chip">{{songLevels[levelIndex]}} ⌄</view></picker></view><view class="muted">还可新增 {{remaining}} 首</view></view>
+  <block wx:if="{{mode===0}}">
+   <view class="card"><input value="{{term}}" data-field="term" bindinput="input" bindconfirm="search" placeholder="歌名或歌手，至少 2 个字" maxlength="100" confirm-type="search" disabled="{{loading||busy||pending}}"/><button bindtap="search" loading="{{searching}}" disabled="{{loading||busy||pending||searching}}">搜索</button></view>
+   <view wx:if="{{searchError}}" class="hint" role="alert">{{searchError}}</view><load-state loading="{{searching}}" empty="{{searched&&!searching&&!searchError&&!results.length}}" empty-text="没有符合的歌曲，可返回手动添加"/>
+   <view wx:if="{{results.length}}" class="card"><view wx:for="{{results}}" wx:key="index" class="song-row"><view class="list-copy"><view class="list-name">{{item.title}}</view><view class="muted">{{item.artist}} {{item.version}}</view></view><button class="small secondary" data-index="{{index}}" bindtap="add" disabled="{{item.duplicate||loading||busy||pending||searching}}">{{item.duplicate?'已加入':'加入'}}</button></view></view>
+   <button class="quiet" bindtap="manual" disabled="{{busy||pending}}">返回手动添加</button>
+  </block>
+  <block wx:if="{{mode===1}}">
+   <view class="card"><view class="label">公开歌单链接</view><textarea value="{{url}}" data-field="url" bindinput="input" maxlength="2048" placeholder="网易云、QQ 音乐、Spotify 或 Apple Music" disabled="{{loading||busy||pending||parsing}}"/><button bindtap="parse" disabled="{{loading||busy||pending||parsing||!url}}" loading="{{parsing}}">解析歌单</button><view wx:if="{{parsing}}" class="hint">正在解析，请等待结果；较大的歌单可能需要约两分钟。</view></view>
+   <block wx:if="{{preview}}"><view class="card"><view class="card-title">{{preview.name||'公开歌单'}}</view><view class="meta">{{preview.returned}} 首返回<text wx:if="{{preview.total!==null}}"> / 共 {{preview.total}} 首</text><text wx:if="{{preview.skipped}}"> · 跳过 {{preview.skipped}} 首无效资料</text></view><view wx:if="{{!preview.complete}}" class="hint">平台仅返回部分歌曲，本次只导入下方选取的内容。</view><view wx:for="{{preview.warnings}}" wx:key="index" class="hint">{{item}}</view><view class="muted">选取版本 {{revision}} · 当前版本 {{currentRevision}}</view><button class="quiet" bindtap="rebase" disabled="{{busy||pending||loading}}">核对当前版本并保留选取</button><view class="row"><text>已选 {{selectedCount}} 首</text><button class="quiet small" bindtap="selectAll" disabled="{{busy||pending||loading}}">全选可新增</button><button class="quiet small" bindtap="clearSelection" disabled="{{busy||pending||loading}}">清除</button></view></view>
+    <view class="card"><view wx:for="{{rows}}" wx:key="index" class="song-row" data-index="{{item.index}}" bindtap="select" role="checkbox" aria-checked="{{item.selected}}" aria-label="{{item.title}}"><text class="selection">{{item.duplicate?'—':item.selected?'☑':'☐'}}</text><view class="list-copy"><view class="list-name">{{item.title}}</view><view class="muted">{{item.artist}} {{item.version}}</view></view><text wx:if="{{item.duplicate}}" class="muted">重复，略过</text></view><load-state empty="{{!rows.length}}" empty-text="没有可导入的歌曲，请核对公开歌单"/></view>
+    <button bindtap="importSongs" loading="{{busy}}" disabled="{{loading||busy||pending||parsing||!selectedCount||selectedCount>remaining||revision!==currentRevision}}">导入 {{selectedCount}} 首</button>
+   </block>
+  </block>
+ </block>
+</view>

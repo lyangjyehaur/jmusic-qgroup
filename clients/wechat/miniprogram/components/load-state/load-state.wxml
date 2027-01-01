@@ -1,0 +1,3 @@
+<view wx:if="{{error}}" class="state error"><text>{{error}}</text><button class="retry" bindtap="retry">重试</button></view>
+<view wx:elif="{{loading}}" class="skeleton" aria-label="正在读取"><view class="skeleton-row"/><view class="skeleton-row"/><view class="skeleton-row"/></view>
+<view wx:elif="{{empty}}" class="state">{{emptyText}}</view>

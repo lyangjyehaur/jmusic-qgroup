@@ -1,0 +1,27 @@
+<view class="page tab-page">
+ <app-header action="{{accessMessage?'':'＋ 发起'}}" bind:action="tools"/>
+ <view wx:if="{{accessMessage}}" class="card"><view class="hint">{{accessMessage}}</view><button bindtap="login">{{member?'核对账号':'微信登录'}}</button><button wx:if="{{member}}" class="secondary" bindtap="retry">重新核对资格</button></view>
+ <block wx:else>
+ <view class="toolbar"><view class="segments"><view wx:for="{{tabs}}" wx:key="*this" class="segment {{tab===index?'active':''}}" data-index="{{index}}" bindtap="selectTab">{{item}}</view></view><button class="icon-button {{showSearch || q?'active':''}}" bindtap="toggleSearch" aria-label="搜索活动"><image class="icon" src="/assets/icons/search.png"/></button><button class="icon-button {{showFilter || statusIndex?'active':''}}" bindtap="toggleFilter" aria-label="筛选活动"><image class="icon" src="/assets/icons/filter.png"/></button></view>
+ <input wx:if="{{showSearch}}" class="search" value="{{q}}" placeholder="搜索活动或地点" maxlength="100" confirm-type="search" bindinput="onSearch" bindconfirm="search"/>
+ <picker wx:if="{{showFilter || statusIndex}}" range="{{statusNames}}" value="{{statusIndex}}" bindchange="selectStatus"><view class="filter-row muted">{{statusNames[statusIndex]}} ⌄</view></picker>
+ <load-state loading="{{planLoading && !plans.length}}" error="{{planError}}" bind:retry="retryPlans"/>
+ <view wx:if="{{plans.length}}" class="section-title">{{tab===3?'已结束的调查':'意向调查'}}</view>
+ <view wx:for="{{plans}}" wx:key="id" class="card" data-id="{{item.id}}" bindtap="openPlan" role="button" aria-label="{{item.round.title}}"><view class="row"><text class="muted">{{item.round.category}} · {{item.label}}</text><text class="chip {{item.mine!==null?'green':''}}">{{item.closed?'已结束':item.mine!==null?'已回复':'筹备中'}}</text></view><view class="card-title field">{{item.round.title}}</view><view class="meta">{{item.owner.name}} 发起 · {{item.summary}}</view><view class="meta">{{item.cutoff}}</view><view class="row card-bottom"><text class="muted">{{item.countText}}</text><text class="action">{{item.organizer?'管理调查':'查看与回复'}} ›</text></view></view>
+ <button wx:if="{{planMore}}" class="quiet" loading="{{planLoading}}" bindtap="morePlans">更多调查</button>
+ <load-state loading="{{loading && !events.length}}" error="{{error}}" empty="{{!loading && !error && !events.length}}" empty-text="{{tab===1?'暂无已报名活动':tab===2?'暂无发起的活动':'暂无符合条件的活动'}}" bind:retry="retry"/>
+ <view class="timeline">
+ <block wx:for="{{events}}" wx:key="id">
+  <view wx:if="{{index===0 || events[index-1].dayKey!==item.dayKey}}" class="timeline-day">{{item.fullDay}}</view>
+  <view class="card activity-card" data-id="{{item.id}}" bindtap="openActivity" hover-class="card-pressed" role="button" aria-label="{{item.title}}">
+   <view class="row"><view class="inline-meta"><image class="icon" src="/assets/icons/{{item.category==='约K'?'music':'calendar'}}.png"/><text>{{item.category}} · {{item.clockRange}}</text></view><text wx:if="{{item.badge!=='报名中'}}" class="chip {{item.tone}}">{{item.badge}}</text></view>
+   <view class="card-title activity-title">{{item.title}}</view>
+   <view wx:if="{{item.ownerName}}" class="inline-meta host"><view class="face"><image wx:if="{{item.ownerAvatar}}" src="{{item.ownerAvatar}}" mode="aspectFill"/><text wx:else>{{item.ownerInitial}}</text></view><text>{{item.ownerName}} 发起</text></view>
+   <view class="inline-meta location"><image class="icon" src="/assets/icons/pin.png"/><text>{{item.location || '地点待定'}}</text></view>
+   <view class="row card-bottom"><view class="inline-meta"><view wx:if="{{item.faces.length}}" class="face-stack"><view wx:for="{{item.faces}}" wx:for-item="face" wx:key="index" class="face"><image wx:if="{{face.avatarUrl}}" src="{{face.avatarUrl}}" mode="aspectFill"/><text wx:else>{{face.initial}}</text></view></view><text>{{item.countText}}</text></view><text class="action">{{item.actionText}} ›</text></view>
+  </view>
+ </block>
+ </view>
+ <button wx:if="{{hasMore}}" class="quiet" loading="{{loading}}" bindtap="onReachBottom">加载更多</button>
+ </block>
+</view>

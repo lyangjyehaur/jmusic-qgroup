@@ -1,0 +1,1 @@
+.song-row{display:flex;align-items:center;gap:18rpx;min-height:88rpx;padding:18rpx 0;border-bottom:1rpx solid #e2e4e9}.song-row:last-child{border-bottom:0}.selection{font-size:34rpx;color:#126949}.list-copy{min-width:0}.song-row button{flex-shrink:0}.tabs{margin:18rpx 0}.card textarea{margin:12rpx 0;width:100%;min-height:120rpx}.card input{margin-bottom:16rpx}.row{flex-wrap:wrap}

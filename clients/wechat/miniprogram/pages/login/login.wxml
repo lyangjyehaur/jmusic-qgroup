@@ -1,0 +1,44 @@
+<view class="page">
+ <view class="heading page-title">登录</view>
+ <load-state loading="{{loading}}" error="{{error}}" bind:retry="check"/>
+ <view wx:if="{{member}}" class="card">
+  <view class="card-title">{{nickname}}</view>
+  <view wx:if="{{accessMessage}}" class="hint">{{accessMessage}}</view><button wx:if="{{accessMessage}}" bindtap="copyLogin">复制网站登录链接</button><button wx:if="{{accessMessage}}" class="secondary" bindtap="check">重新核对资格</button>
+  <button style="margin-top:24rpx" bindtap="goMine">返回我的</button>
+ </view>
+ <view wx:else class="card">
+  <view class="label">微信登录</view>
+  <view wx:if="{{status==='unbound'}}">
+   <view wx:if="{{!showBinding}}">
+    <view class="field"><view class="label">站内称呼</view><input value="{{nicknameInput}}" maxlength="48" disabled="{{loading||registrationPending}}" placeholder="1–24 字" bindinput="onNickname"/></view>
+    <view class="hint">建立独立账号；已有网站的报名与收藏不会自动合并。</view>
+    <checkbox-group bindchange="onCreateConfirm"><label><checkbox value="create" checked="{{createConfirmed}}" disabled="{{loading||registrationPending}}"/>确认建立新的独立账号</label></checkbox-group>
+   </view>
+   <view wx:else>
+    <view wx:if="{{groupRequired}}" class="hint">看板仅开放给 QQ 群成员。请绑定使用入群 QQ 的已有网站账号，保留原报名与喜好。</view>
+    <view class="hint">复制绑定链接，在浏览器登录已有网站账号，核对配对码并确认绑定。</view>
+    <view class="card-title">配对码：{{pairingCode}}</view>
+    <button disabled="{{loading}}" bindtap="copyBinding">复制绑定链接</button>
+    <button class="secondary" disabled="{{loading}}" bindtap="check">已绑定，核对账号</button>
+   </view>
+   <view wx:if="{{!showBinding}}">
+    <checkbox-group bindchange="onPrivacy"><label><checkbox value="privacy" checked="{{accepted}}" disabled="{{loading||registrationPending}}"/>同意隐私政策</label></checkbox-group>
+    <button class="quiet" bindtap="copyPrivacy">复制隐私政策链接</button>
+    <button disabled="{{loading||registrationPending||!accepted||!createConfirmed}}" bindtap="create">建立微信账号并登录</button>
+   </view>
+   <view wx:if="{{registrationPending}}"><view class="hint">请查询原结果；未收到回复时不要重复建立账号。</view><button disabled="{{loading}}" bindtap="check">查询原结果</button></view>
+   <button wx:if="{{!groupRequired}}" class="secondary" disabled="{{loading||registrationPending}}" bindtap="toggleBinding">{{showBinding?'改用独立微信账号':'绑定已有网站账号'}}</button>
+  </view>
+  <view wx:elif="{{status==='ready'||status==='used'}}">
+   <view class="card-title">{{nickname}}</view><view class="hint">请确认这是要使用的账号。</view><button disabled="{{loading}}" bindtap="finish">确认登录</button>
+  </view>
+  <view wx:elif="{{status==='exchanging'}}"><view class="hint">正在核对微信身份，请刷新查询结果。</view><button disabled="{{loading}}" bindtap="check">查询结果</button></view>
+  <view wx:else>
+   <view wx:if="{{status==='failed'||status==='expired'}}" class="hint">本次登录未完成，请重新获取微信登录码。</view>
+   <checkbox-group bindchange="onPrivacy"><label><checkbox value="privacy" checked="{{accepted}}"/>同意隐私政策</label></checkbox-group>
+   <button class="quiet" bindtap="copyPrivacy">复制隐私政策链接</button>
+   <button disabled="{{loading||!accepted}}" bindtap="start">微信登录</button>
+  </view>
+  <button wx:if="{{status}}" class="quiet" disabled="{{loading||!accepted||registrationPending}}" bindtap="start">重新微信登录</button>
+ </view>
+</view>
