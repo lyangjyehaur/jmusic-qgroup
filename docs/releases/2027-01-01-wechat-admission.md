@@ -22,11 +22,13 @@ API archive SHA256 `7b03ef24dca8b896539a1880d097ce8d1df35cbeb8378b0881d7e929a526
 
 190 項後端測試、TypeScript、473 HTTP 契約、235 browser bindings、小程序 37 checks／29 JS／17 WXML／18 WXSS 通過。2027-01-01 10:47:26（Asia/Taipei）正式資料的最新清理一致性副本，94 users／56 events／309 attendees，完成 572 原讀取、16 QQ 登入／登出、78 retained bot 回覆、12 微信資格案例及 12 桌面／手機 UI 頁面對照。無正式測試寫入或外部投遞；模擬微信資格案例不冒用真機結果。
 
-切換前後每日成套備份、schema22／live2、settings、terminal outbox、刪除權威及固定 checkpoint 摘要通過；微信兩個私密檔和原業務設定保持。11:12 啟動時最近配對備份 10:22:59 尚未滿一小時，依既有規則沿用；249 個 member 完整摘要、主庫／原群投影 integrity/FK 通過。下一次自然週期仍待監測，沒有強制捕捉或改動 timer。原驗證器誤要求每次重啟必產生新備份的失敗紀錄保留，補充驗證依實際排程規則更正。
+切換前後每日成套備份、schema22／live2、settings、terminal outbox、刪除權威及固定 checkpoint 摘要通過；微信兩個私密檔和原業務設定保持。11:12 啟動時最近配對備份 10:22:59 尚未滿一小時，依既有規則沿用；249 個 member 完整摘要、主庫／原群投影 integrity/FK 通過。2027-01-01 12:12:52.195（Asia/Taipei）自然週期產生新配對備份，12:15:08.419 完成 249 個檔案摘要、原群配對 manifest、主庫／原群投影 integrity/FK 核對；沒有強制捕捉、改動 timer 或重啟服務。新配對 manifest SHA256 `5acfa60378e231279c8297ce1e9735a7b9a68a8361e2cefcb59d3baf7372ab0c`，原群 manifest `612e87ad534fd27721c10516baefc504985f2e128d2d629a1c08267519e8cbf7`。原驗證器誤要求每次重啟必產生新備份的失敗紀錄保留，補充驗證依實際排程規則更正。
 
 公開 HTTPS 161 項核對通過：health／實際版本／frontend API pin／靜態檔案摘要、微信綁定 shell/script、正確裝置 scope 的狀態讀取、錯誤 scope 拒絕，以及原匿名活動拒絕保持。原 verifier 另外假設未註冊的 /g/ 前綴；失敗保留，改以實際註冊路由與 X-Account-Scope 核對，不更改 runtime。
 
 API／前端／bot 實際 native manifest 全量核對，服務 healthy、restartCount 0，bot 未重啟。固定發布包保留在 builder，逐檔／mode 與 archive 核對後退役展開包和可重建快取；中止與原失敗證據保留。私人索引只引用 SHA 與既有證據，不提交資料、憑證或個人身份。
+
+12:15 的自然週期核對仍為 API PID 279961、bot PID 588，實際版本組合與上表一致。本次補充文件的發布範圍為 `none`，不重新發布運行產物。
 
 ## 體驗驗收與回退
 
