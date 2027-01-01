@@ -23,7 +23,7 @@ import { betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';
 type Participant=z.infer<typeof ActivityRoster>['participants'][number];
 type Member=Extract<Viewer,{authenticated:true}>;
 const needsReview=(person:Participant)=>!!(person.accessState||person.participationNeedsReview);
-const musicBlocked=(person:Participant)=>person.musicAccessBlocked??needsReview(person);
+const musicBlocked=(person:Participant)=>person.isGuest||(person.musicAccessBlocked??needsReview(person));
 const accessLabels={removed:'已退群',restricted:'無看板權限',pending:'群資格待確認',unavailable:'暫時無法核對資格'};
 function participantFromHash(hash:string) {
   if(!hash.startsWith('#participant-'))return null;
@@ -119,17 +119,35 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
   const qualified=new Map(access.data?.participants.map(person=>[person.id,person]));
   const people=registered.map(person=>{const current=qualified.get(person.id);return current?{...person,connection:access.isSuccess&&current.status===person.status&&!needsReview(current)?current.connection:undefined,accessState:current.accessState,participationNeedsReview:current.participationNeedsReview,musicAccessBlocked:current.musicAccessBlocked}:person;});
   const location=useLocation(),navigate=useNavigate(),requested=participantFromHash(location.hash);
-  const intent=betaRosterIntent(new URLSearchParams(location.search));
+  const params=new URLSearchParams(location.search);
+  const intent=betaRosterIntent(params);
+  const managing=intent==='manage'&&location.state?.rosterPanel===id?params.get('person'):null;
   const returning=location.hash==='#participants'||!!requested||intent==='participants';
   const [expanded,setExpanded]=useState(returning||returningToClaimLink(viewer.scope,location.key));
   const [selected,setSelected]=useState<string|null>(()=>viewer.authenticated&&people.some(p=>p.id===requested&&!musicBlocked(p))?requested:null);
   const root=useRef<HTMLElement>(null);
   const participantTrigger=useRef<HTMLElement|null>(null);
+  const manageTrigger=useRef<HTMLAnchorElement|null>(null);
   const from=location.pathname+location.search+'#participants';
   const person=people.find(p=>p.id===selected&&!musicBlocked(p));
   useEffect(()=>{
-    if(returning){setExpanded(true);(participantTrigger.current??root.current)?.scrollIntoView({block:requested?'nearest':'start'});}
-  },[returning]);
+    if(managing)return;
+    // Returning to #participants must not scroll past the edited row or focus a previous music preview.
+    const trigger=manageTrigger.current;
+    if(trigger){
+      manageTrigger.current=null;
+      const frame=requestAnimationFrame(()=>{
+        const target=trigger.isConnected?trigger:root.current;
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:'nearest'});
+      });
+      return ()=>cancelAnimationFrame(frame);
+    }
+    if(returning){
+      setExpanded(true);
+      (requested?participantTrigger.current:root.current)?.scrollIntoView({block:requested?'nearest':'start'});
+    }
+  },[returning,managing,requested]);
   useEffect(()=>{if(selected&&!person){setSelected(null);root.current?.focus({preventScroll:true});}},[person,selected]);
   const origin=betaPersonalReturn(location.state?.betaFrom,'');
   const back=useBetaReturn(origin);
@@ -180,31 +198,33 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
     {expanded&&query&&!visible.length&&<p>找不到符合的人員。</p>}
     {access.isError&&<p role="status">無法核對群資格。<BetaButton variant="quiet" onClick={()=>void access.refetch()}>重新核對</BetaButton></p>}
     {!!people.length&&<ul aria-label="參加人員">{visible.map(p=>{
-      const avatar=<Avatar name={p.name} url={p.avatarUrl} size={38}/>;
-      const content=<>{!canManage&&avatar}
+      const showAction=viewer.authenticated&&(canManage||p.managedByMe);
+      const withdrawal=pending(p);
+      const content=<><Avatar name={p.name} url={p.avatarUrl} size={38}/>
         <span id={'participant-'+p.id} className="participant-copy">
           <span className="participant-name"><b>{p.name}</b>{p.isMe&&<small>我</small>}</span>
           {p.status!=='confirmed'&&<small className="participant-state">{p.status==='waiting'?'候補第 '+p.waitingPosition+' 位':'待確認'}</small>}
           {needsReview(p)&&<small className="participant-access">{viewer.authenticated&&p.accessState?accessLabels[p.accessState]:'參與需確認'}</small>}
-          {pending(p)&&<small className="participant-request">處理退出申請</small>}
+          {withdrawal&&<small className="participant-request">申請退出</small>}
           {p.isGuest&&<small>{p.managerName} 代報</small>}
           {p.confirmationState==='pending'&&<small className="participant-state">安排待確認</small>}
           {p.confirmationState==='declined'&&<small className="participant-state">暫不同意新安排</small>}
-          {!p.note&&!p.isGuest&&p.status==='confirmed'&&!['pending','declined'].includes(p.confirmationState)&&!!p.connection?.shared.length&&<small className="duet-clue">都喜歡 {p.connection.shared.join(' · ')}</small>}
+          {!withdrawal&&!p.note&&!p.isGuest&&p.status==='confirmed'&&!['pending','declined'].includes(p.confirmationState)&&!!p.connection?.shared.length&&<small className="duet-clue">都喜歡 {p.connection.shared.join(' · ')}</small>}
           {p.note&&<span className="participant-note">{p.note}</span>}
         </span>
-        {!canManage&&!musicBlocked(p)&&<span className="music-affordance"><ChevronRight className="icon"/></span>}
+        {!showAction&&!musicBlocked(p)&&<span className="music-affordance"><ChevronRight className="icon"/></span>}
       </>;
-      const target=betaRosterDestination('/activities/'+encodeURIComponent(id)+'/registration?'+new URLSearchParams({person:p.id,...(pending(p)?{preset:'approve'}:{})}));
-      const profile=musicBlocked(p)?(canManage?avatar:<div className="person-link">{content}</div>):viewer.authenticated?
-        <BetaButton ref={node=>{if(node&&p.id===selected)participantTrigger.current=node;}} variant="plain" className={canManage?'participant-avatar':'person-link'} aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{canManage?avatar:content}</BetaButton>:
+      const target=betaRosterDestination('/activities/'+encodeURIComponent(id)+'/registration?'+new URLSearchParams({person:p.id,...(withdrawal?{preset:'approve'}:{})}));
+      const profile=musicBlocked(p)?<div className="person-link">{content}</div>:viewer.authenticated?
+        <BetaButton ref={node=>{if(node&&p.id===selected)participantTrigger.current=node;}} variant="plain" className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</BetaButton>:
         <Link className="person-link" aria-describedby={'participant-'+p.id} aria-label={'登入查看 '+p.name+' 的成分'} to={betaLoginLink(from)}>{content}</Link>;
       return <li key={p.id}><div className="beta-participant-row">
         {profile}
-        {viewer.authenticated&&(manager||p.managedByMe)&&<Link className={canManage?'person-link participant-manage':'quiet circle'}
-          aria-label={pending(p)?'處理 '+p.name+' 的退出申請':'管理 '+p.name+' 的報名'} aria-haspopup="dialog"
+        {showAction&&<Link className={withdrawal?'participant-manage':'participant-manage quiet circle'} title={withdrawal?undefined:'編輯報名'}
+          ref={node=>{if(node&&p.id===managing)manageTrigger.current=node;}}
+          aria-label={withdrawal?'處理 '+p.name+' 的退出申請':'管理 '+p.name+' 的報名'} aria-haspopup="dialog"
           {...panelLink(target)}>
-          {canManage&&content}<UserRoundPen className="icon" aria-hidden/>
+          {withdrawal?<span>處理</span>:<UserRoundPen className="icon" aria-hidden/>}
         </Link>}
         </div>
         {viewer.authenticated&&p.managedByMe&&p.isGuest&&<Link className="quiet participant-conditions"

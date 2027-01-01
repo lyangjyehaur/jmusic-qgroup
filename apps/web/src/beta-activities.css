@@ -350,7 +350,6 @@
 @media(--app-beta-mobile){.beta-app .beta-quick-title{margin-bottom:var(--beta-gap-18)}}
 .beta-app .beta-participant-row{display:flex;align-items:center;gap:var(--beta-space-px-8)}
 .beta-app .beta-participant-row .person-link{min-width:0;flex:1}
-.beta-app .beta-participant-row .circle{flex:none}
 .beta-app .beta-registration-tools{display:flex;flex-wrap:wrap;gap:0 var(--beta-space-px-20)}
 .beta-app .beta-registration-tools .note-edit{width:100%}
 .beta-app .beta-fee-shortcut{display:flex;align-items:center;gap:var(--beta-space-px-8);margin-top:var(--beta-space-px-12);padding-top:var(--beta-space-px-12);border-top:1px solid var(--line);font-size:var(--beta-font-px-14);font-weight:550;min-height:44px}
@@ -422,12 +421,10 @@
 .beta-app .rsvp .join-person b[data-status=waiting]{color:var(--gold)}
 
 .beta-app .beta-roster-tools-inline{gap:2px;margin-left:auto}
-.beta-app .beta-roster-tools-inline .icon,.beta-app .participant-manage>.icon{width:16px;height:16px}
-.beta-app .participant-manage>.icon{color:var(--muted);flex:none}
-.beta-app .participant-manage:is(:hover,:focus-visible)>.icon{color:var(--ink)}
-.beta-app .beta-roster .participant-request{font-weight:650;color:var(--warm)}
-.beta-app .beta-participant-row .participant-avatar{padding:3px;min-width:44px;min-height:44px;border-radius:50%;background:none}
-.beta-app .beta-participant-row .participant-avatar:hover{background:var(--soft)}
+.beta-app .beta-roster-tools-inline .icon{width:16px;height:16px}
+.beta-app .beta-participant-row .participant-manage{display:grid;place-items:center;min-height:44px;min-width:44px;flex:none}
+.beta-app .beta-roster .participant-request,.beta-app .participant-manage>span{color:var(--gold);font-weight:650}
+.beta-app .participant-manage>span{background:var(--warm);border-radius:10px;padding:6px 9px;font-size:var(--beta-font-13)}
 .beta-app .beta-roster input[type=search]{width:100%;margin-top:12px}
 
 /* Keep the current task and its context together on short screens. */
