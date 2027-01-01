@@ -13,4 +13,4 @@
  <view class="card personal-links"><view class="list-row" data-kind="songs" bindtap="library"><view class="record songs"><image class="icon" src="/assets/icons/music.png"/></view><view class="list-copy"><view class="list-name">我的歌单</view><view class="muted">{{songSummary || '会唱与部分会唱的歌曲'}}</view></view><text class="arrow">›</text></view></view>
  <view class="card personal-links"><view class="list-row" data-kind="history" bindtap="library"><view class="list-copy">活动记录</view><text class="arrow">›</text></view><view class="list-row" data-kind="devices" bindtap="library"><view class="list-copy">登录设备</view><text class="arrow">›</text></view><view class="list-row" bindtap="settings"><view class="list-copy">设置</view><text class="arrow">›</text></view></view>
  </block>
-</view>
+<button wx:if="{{accessMessage}}" class="quiet" bindtap="settings">设置、退出与资料删除</button></view>

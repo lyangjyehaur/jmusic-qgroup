@@ -1,4 +1,5 @@
 import {registerWechatAuth} from './wechat-auth';
+import {registerWechatContentSafety} from './wechat-content-safety';
 import type {WechatProvider} from './wechat-provider';
 import type {SessionCookie} from './security';
 import { withActivityCards } from './activity-card-summary';
@@ -167,6 +168,7 @@ export function createApp(options: AppOptions) {
   // Register routes after plugins so their onRoute hooks enforce per-route limits.
   app.register(async function routes(app) {
     registerApplicationRequests(app,privacy.guard);
+    registerWechatContentSafety(app,db,security,options.wechat);
     registerApplicationHealth(app,options,REBUILD_SCHEMA_VERSION);
     registerAuth(app, db, security, now, options.qq, musicClaims, recordBlockedLogin, !!options.live);
     registerWechatAuth(app,db,security,now,options.wechat,options.wechatPublicPath,options.wechatSigningSecret);

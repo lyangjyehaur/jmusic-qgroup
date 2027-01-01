@@ -23,7 +23,7 @@
    </view>
    <view wx:if="{{!showBinding}}">
     <checkbox-group bindchange="onPrivacy"><label><checkbox value="privacy" checked="{{accepted}}" disabled="{{loading||registrationPending}}"/>同意隐私政策</label></checkbox-group>
-    <button class="quiet" bindtap="copyPrivacy">复制隐私政策链接</button>
+    <button class="quiet" bindtap="copyPrivacy">查看隐私政策</button>
     <button disabled="{{loading||registrationPending||!accepted||!createConfirmed}}" bindtap="create">建立微信账号并登录</button>
    </view>
    <view wx:if="{{registrationPending}}"><view class="hint">请查询原结果；未收到回复时不要重复建立账号。</view><button disabled="{{loading}}" bindtap="check">查询原结果</button></view>
@@ -36,9 +36,10 @@
   <view wx:else>
    <view wx:if="{{status==='failed'||status==='expired'}}" class="hint">本次登录未完成，请重新获取微信登录码。</view>
    <checkbox-group bindchange="onPrivacy"><label><checkbox value="privacy" checked="{{accepted}}"/>同意隐私政策</label></checkbox-group>
-   <button class="quiet" bindtap="copyPrivacy">复制隐私政策链接</button>
+   <button class="quiet" bindtap="copyPrivacy">查看隐私政策</button>
    <button disabled="{{loading||!accepted}}" bindtap="start">微信登录</button>
   </view>
   <button wx:if="{{status}}" class="quiet" disabled="{{loading||!accepted||registrationPending}}" bindtap="start">重新微信登录</button>
  </view>
+ <button class="quiet" bindtap="settings">设置与退出登录</button>
 </view>

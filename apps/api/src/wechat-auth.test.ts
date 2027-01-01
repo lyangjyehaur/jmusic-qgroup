@@ -17,11 +17,11 @@ async function setup(exchange = vi.fn(async (_code:string) => ({ subject })), co
     db.prepare("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')").run();
     migrateGroupIsolation(db, { sourceId: 'wechat-original', groupId, name: '原群', membershipBasis: 'existing_site_accounts', actorRef: 'offline:test' }, clock);
   }
-  const options = { db, origin, now: () => clock, csrfSecret: 'test-stable-key', wechat: { clientId, exchange }, sessionCookie: { name: cookieName, path: cookieName === 'kanban_session' ? '/' : '/mini-preview/' }, wechatPublicPath: cookieName === 'kanban_session' ? '' : '/mini-preview' };
+  const options = { db, origin, now: () => clock, csrfSecret: 'test-stable-key', wechat: { clientId, exchange, checkText: vi.fn(async () => ({suggest: 'pass' as const,traceId: 'isolated'})) }, sessionCookie: { name: cookieName, path: cookieName === 'kanban_session' ? '/' : '/mini-preview/' }, wechatPublicPath: cookieName === 'kanban_session' ? '' : '/mini-preview' };
   const app = grouped ? createGroupRehearsalApp(options).app : createApp(options);
   await app.ready(); resources.push(async () => { await app.close(); db.close(); });
   const read = async (cookie = '') => { const r = await app.inject({ url:'/api/v2/session', headers:{cookie} }); return { cookie:String(r.headers['set-cookie']??cookie).split(';')[0]!, viewer:r.json() }; };
-  const write = (browser:Awaited<ReturnType<typeof read>>, path:string, payload:object, override:Record<string,string>={}) => app.inject({ method:'POST',url:'/api/v2/auth/wechat/'+path,payload,headers:{cookie:browser.cookie,origin,'x-account-scope':browser.viewer.scope,'x-csrf-token':browser.viewer.csrf,...override} });
+  const write = (browser:Awaited<ReturnType<typeof read>>, path:string, payload:object, override:Record<string,string>={}) => app.inject({ method:'POST',url:'/api/v2/auth/wechat/'+path,payload,headers:{cookie:browser.cookie,origin,'x-account-scope':browser.viewer.scope,'x-csrf-token':browser.viewer.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01',...override} });
   const start = (browser:Awaited<ReturnType<typeof read>>, requestId:string = randomUUID(), code:string = randomUUID()) => write(browser,'start',{requestId,code,confirm:true,acceptPrivacy:true,privacyVersion:PRIVACY_VERSION});
   const status = (browser:Awaited<ReturnType<typeof read>>,requestId:string) => app.inject({url:'/api/v2/auth/wechat/status?requestId='+requestId,headers:{cookie:browser.cookie,'x-account-scope':browser.viewer.scope}});
   const pair = (value:{bindingUrl:string}) => Object.fromEntries(new URLSearchParams(new URL(value.bindingUrl).hash.slice(1)));

@@ -1,0 +1,1 @@
+.card button,.card checkbox-group { margin-top:24rpx; }.label { margin-top:24rpx; }.receipt { overflow-wrap:anywhere; }

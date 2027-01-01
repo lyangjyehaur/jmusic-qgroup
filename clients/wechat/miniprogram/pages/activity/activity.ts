@@ -36,7 +36,7 @@ Page({
  selectTab(e:WechatMiniprogram.TouchEvent){this.setData({tab:Number(e.currentTarget.dataset.index)});void this.loadPanel()},
  retryPanel(){void this.loadPanel()},
  toggleDescription(){this.setData({descriptionOpen:!this.data.descriptionOpen})},
- more(){wx.showActionSheet({itemList:['活动详情','报名名册','分房安排','活动歌单','费用记录','活动结算','复制网页链接'],success:r=>{if(r.tapIndex===6)this.copyWebsite();else{this.setData({tab:r.tapIndex});void this.loadPanel()}}})},
+ more(){wx.showActionSheet({itemList:['活动详情','报名名册','分房安排','活动歌单','费用记录','活动结算','复制网页链接','举报与反馈'],success:r=>{if(r.tapIndex===7)wx.navigateTo({url:'/pages/contact/contact'});else if(r.tapIndex===6)this.copyWebsite();else{this.setData({tab:r.tapIndex});void this.loadPanel()}}})},
  async loadPanel(){
   const version=++this.panelVersion,tab=this.data.tab
   if((tab===0||tab===1)&&!this.data.member){this.setData({participants:[],panelLoading:false,panelError:''});return}

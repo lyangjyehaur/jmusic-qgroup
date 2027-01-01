@@ -4,7 +4,7 @@ import {isolatedAPI} from './isolated-api.mjs'
 assert.ok(process.env.QGROUP_API_SOURCE,'Set QGROUP_API_SOURCE to the WeChat API worktree being verified')
 const origin='https://kanban.danndann.cn',clientId='wx1234567890abcdef',subject='isolated-wechat-openid'
 let currentSubject=subject
-const s=await isolatedAPI(origin,{wechat:{clientId,exchange:async()=>({subject:currentSubject})},sessionCookie:{name:'kanban_mini_preview',path:'/mini-preview/'},wechatPublicPath:'/mini-preview'})
+const s=await isolatedAPI(origin,{wechat:{clientId,exchange:async()=>({subject:currentSubject}),checkText:async()=>({suggest:'pass',traceId:'isolated'})},sessionCookie:{name:'kanban_mini_preview',path:'/mini-preview/'},wechatPublicPath:'/mini-preview'})
 try{
  await s.app.ready()
  const read=async(cookie='')=>{const r=await s.app.inject({url:'/api/v2/session',headers:{cookie}});assert.equal(r.statusCode,200);return {cookie:String(r.headers['set-cookie']??cookie).split(';')[0],viewer:r.json()}}
@@ -12,7 +12,7 @@ try{
  const users=s.db.prepare('SELECT count(*) n FROM users').get().n
  const privateRead=async(browser,path)=>{const r=await s.app.inject({url:'/api/v2'+path,headers:{cookie:browser.cookie,'x-account-scope':browser.viewer.scope}});assert.equal(r.statusCode,200,r.body);return r.json()}
  const before=await privateRead(member,'/me/music')
- const write=async(browser,path,payload)=>s.app.inject({method:'POST',url:'/api/v2/auth/wechat/'+path,payload,headers:{cookie:browser.cookie,origin,'x-account-scope':browser.viewer.scope,'x-csrf-token':browser.viewer.csrf}})
+ const write=async(browser,path,payload)=>s.app.inject({method:'POST',url:'/api/v2/auth/wechat/'+path,payload,headers:{cookie:browser.cookie,origin,'x-account-scope':browser.viewer.scope,'x-csrf-token':browser.viewer.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01'}})
  const requestId=randomUUID(),start=await write(guest,'start',{requestId,code:'isolated-test-code',confirm:true,acceptPrivacy:true,privacyVersion:guest.viewer.privacyVersion});assert.equal(start.statusCode,200,start.body);assert.equal(start.json().status,'unbound');assert.ok(start.json().bindingUrl.startsWith(origin+'/mini-preview/auth/wechat/bind#'))
  const pairing=Object.fromEntries(new URLSearchParams(new URL(start.json().bindingUrl).hash.slice(1)))
  const bind=await write(member,'bind',{...pairing,confirm:true,acceptPrivacy:true,privacyVersion:member.viewer.privacyVersion});assert.equal(bind.statusCode,200,bind.body)
@@ -27,7 +27,7 @@ try{
  for(const path of ['/me/music','/me/anime','/me/songs'])await privateRead(standalone,path)
  const gated=await s.app.inject({url:'/api/v2/activities',headers:{cookie:standalone.cookie,'x-account-scope':standalone.viewer.scope}})
  assert.equal(gated.statusCode,standalone.viewer.musicAccess.enabled?403:200,gated.body);if(gated.statusCode===403)assert.equal(gated.json().code,'MUSIC_ACCESS_REQUIRED')
- const standaloneWrite=async(method,path,payload)=>{const r=await s.app.inject({method,url:'/api/v2'+path,payload,headers:{cookie:standalone.cookie,origin,'x-account-scope':standalone.viewer.scope,'x-csrf-token':standalone.viewer.csrf,'idempotency-key':randomUUID()}});assert.equal(r.statusCode,200,r.body);return r.json()}
+ const standaloneWrite=async(method,path,payload)=>{const r=await s.app.inject({method,url:'/api/v2'+path,payload,headers:{cookie:standalone.cookie,origin,'x-account-scope':standalone.viewer.scope,'x-csrf-token':standalone.viewer.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01','idempotency-key':randomUUID()}});assert.equal(r.statusCode,200,r.body);return r.json()}
  const profile=await privateRead(standalone,'/me/music');assert.ok(before.selections.length)
  await standaloneWrite('PUT','/me/music',{profileId:profile?.id||null,musicEpoch:standalone.viewer.musicEpoch,revision:profile?.revision||0,selections:[{entryId:before.selections[0].entryId,level:2}]})
  const savedMusic=await privateRead(standalone,'/me/music');assert.equal(savedMusic.selections.length,1);assert.equal(savedMusic.selections[0].level,2)

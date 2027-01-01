@@ -10,9 +10,10 @@ import { recordConsent } from './privacy-consent';
 import { clearMusicClaims } from './music-claim-state';
 import { wechatBindingHTML, wechatBindingScript } from './wechat-binding-page';
 import { originalGroupSource } from './group-original-source';
+import {checkWechatParts,requireWechatContentConsent} from './wechat-content-safety';
 
 interface Attempt { id: string; token_hash: string; user_id: string | null; app_id: string; status: string; expires_at: string; openid: string | null; return_path: string; privacy_version: string }
-interface State { requestId: string; signature: string; target?: string; createdNickname?: string }
+interface State { requestId: string; signature: string; target?: string; createdNickname?: string; tokenVersion?: 1 }
 export function registerWechatAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider?: WechatProvider, publicPath = '', signingSecret?: string) {
   if (!/^(?:\/[a-z0-9-]+)?$/.test(publicPath)) throw Error('Invalid WeChat public path');
   if (signingSecret !== undefined && !/^[a-f0-9]{64}$/.test(signingSecret)) throw Error('Invalid WeChat signing key');
@@ -25,7 +26,9 @@ export function registerWechatAuth(app: FastifyInstance, db: DB, security: Secur
   const state = (row: Attempt): State => JSON.parse(row.return_path) as State;
   const keyFor = (id: string) => sign('wechat-binding:' + id);
   const pairFor = (id: string) => (Number.parseInt(hash(keyFor(id)).slice(0, 8), 16) % 1000000).toString().padStart(6, '0');
-  const tokenFor = (row: Attempt) => sign('wechat-session:' + row.id + ':' + row.token_hash);
+  // Existing in-flight requests retain their exact legacy token and recovery.
+  // New tokens identify the WeChat channel without trusting a caller header.
+  const tokenFor = (row: Attempt) => (state(row).tokenVersion===1?'wx1.'+row.openid+'.':'')+sign('wechat-session:' + row.id + ':' + row.token_hash);
   const rowFor = (id: string) => db.prepare("SELECT * FROM login_attempts WHERE id=? AND provider='wechat' AND app_id=?").get(id, configured().clientId) as Attempt | undefined;
   function active(row: Attempt | undefined): Attempt {
     if (!row || row.expires_at <= stamp() || row.privacy_version !== PRIVACY_VERSION) return fail('WECHAT_EXPIRED', '微信登入請求已失效，請重新登入');
@@ -67,7 +70,7 @@ export function registerWechatAuth(app: FastifyInstance, db: DB, security: Secur
       db.prepare("DELETE FROM login_attempts WHERE provider='wechat' AND expires_at<=?").run(stamp());
       db.prepare("UPDATE login_attempts SET status='failed' WHERE provider='wechat' AND token_hash=? AND status IN ('exchanging','verified')").run(device.tokenHash);
       db.prepare(`INSERT INTO login_attempts(id,token_hash,user_id,provider,app_id,mode,status,expires_at,created_at,return_path,privacy_version)
-        VALUES(?,?,NULL,'wechat',?,'login','exchanging',?,?,?,?)`).run(id, device.tokenHash, wx.clientId, new Date(now().getTime() + 600000).toISOString(), stamp(), JSON.stringify({ requestId: data.requestId, signature }), PRIVACY_VERSION);
+        VALUES(?,?,NULL,'wechat',?,'login','exchanging',?,?,?,?)`).run(id, device.tokenHash, wx.clientId, new Date(now().getTime() + 600000).toISOString(), stamp(), JSON.stringify({ requestId: data.requestId, signature, tokenVersion:1 }), PRIVACY_VERSION);
       return {};
     }).immediate();
     if (reserved.previous) return status(reserved.previous, data.requestId, request);
@@ -114,6 +117,10 @@ export function registerWechatAuth(app: FastifyInstance, db: DB, security: Secur
   }).immediate());
   app.post('/api/v2/auth/wechat/finish', async (request, reply) => {
     const data = WechatFinish.parse(request.body);
+    if('createAccount' in data){
+      const device=security.write(request),row=active(rowFor(idFor(device,data.requestId)));
+      if((state(row).tokenVersion===1||request.headers['x-qgroup-client']==='wechat')&&row.status==='verified'&&!identity(row)&&row.openid){requireWechatContentConsent(request);await checkWechatParts(provider,row.openid,[{text:data.nickname,scene:1}]);}
+    }
     const result = db.transaction(() => {
       const device = security.write(request), row = active(rowFor(idFor(device, data.requestId)));
       let bound = identity(row);

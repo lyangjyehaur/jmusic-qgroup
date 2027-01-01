@@ -1,4 +1,5 @@
 import {registerWechatAuth} from './wechat-auth';
+import {registerWechatContentSafety} from './wechat-content-safety';
 import type {WechatProvider} from './wechat-provider';
 import type {SessionCookie} from './security';
 import {DomainError} from '@qgroup/domain';
@@ -48,6 +49,7 @@ export function createGroupApplication(options:GroupAppOptions){
  if(originalPublicSource)registerPublicAPI(app,db,now,options.publicAPIKeys??(()=>process.env.KANBAN_PUBLIC_API_KEYS??''),services.guard,originalPublicSource);
  app.register(async function routes(app){
   registerApplicationRequests(app,services.guard);
+  registerWechatContentSafety(app,db,security,options.wechat);
   registerApplicationHealth(app,options,GROUP_SCHEMA_VERSION);
   registerAuth(app,db,security,now,options.qq,services.musicClaims,recordBlockedLogin,!!options.live&&!!originalAdmin);
   registerWechatAuth(app,db,security,now,options.wechat,options.wechatPublicPath,options.wechatSigningSecret);

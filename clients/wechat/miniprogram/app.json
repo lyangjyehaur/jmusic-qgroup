@@ -14,7 +14,10 @@
     "pages/song-picker/song-picker",
     "pages/entry/entry",
     "pages/settings/settings",
-    "pages/login/login"
+    "pages/login/login",
+    "pages/privacy/privacy",
+    "pages/contact/contact",
+    "pages/erasure/erasure"
   ],
   "window": {
     "navigationBarTextStyle": "black",

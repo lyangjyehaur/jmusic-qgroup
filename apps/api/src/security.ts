@@ -71,6 +71,6 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
     if (!key) throw Error('Missing operation security key');
     return createHmac('sha256', key).update('qgroup-private-operation:' + value).digest('hex');
   };
-  return { groupAccess:(userId?:string,request?:FastifyRequest,attemptId?:string)=>!request||admissionApplies(request,attemptId,userId)?admission?.check(userId):undefined, assertAllowed, origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, clearCookie:(reply:FastifyReply)=>reply.clearCookie(sessionCookie.name,{path:sessionCookie.path,httpOnly:true,sameSite:'lax',secure:origin.startsWith('https:')}), privateSignature };
+  return { sessionToken:(request:FastifyRequest)=>request.cookies[sessionCookie.name], groupAccess:(userId?:string,request?:FastifyRequest,attemptId?:string)=>!request||admissionApplies(request,attemptId,userId)?admission?.check(userId):undefined, assertAllowed, origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, clearCookie:(reply:FastifyReply)=>reply.clearCookie(sessionCookie.name,{path:sessionCookie.path,httpOnly:true,sameSite:'lax',secure:origin.startsWith('https:')}), privateSignature };
 }
 export type Security = ReturnType<typeof createSecurity>;

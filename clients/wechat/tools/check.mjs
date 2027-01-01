@@ -16,8 +16,9 @@ const app = { globalData: { viewer: null, token: '', account: null } }
 const wx = {
  getAccountInfoSync(){ return { miniProgram: { envVersion: environment } } },
  getStorageSync: k => storage.get(k), setStorageSync: (k,v) => storage.set(k,structuredClone(v)), removeStorageSync:k=>storage.delete(k),
+ getStorageInfoSync:()=>({keys:Array.from(storage.keys())}),getRandomValues:options=>options.success({randomValues:crypto.getRandomValues(new Uint8Array(options.length)).buffer}),
  request(options){ calls.push(options); handler(options) },
- showToast(){}, setNavigationBarTitle(){}, stopPullDownRefresh(){}, navigateTo(){}, redirectTo(){}, switchTab(){}, reLaunch(){},
+ showToast(){}, setNavigationBarTitle(){}, stopPullDownRefresh(){}, navigateTo(){}, redirectTo(){}, switchTab(){}, reLaunch(options){wx.lastLaunch=options.url},
  showModal(options){options.success({confirm:true})}, setClipboardData(options){wx.clipboard=options.data}, login(options){options.success({code:'temporary-wechat-code'})},
 }
 const cache=new Map()
@@ -29,7 +30,7 @@ function load(file){
  const module={exports:{}};cache.set(file,module)
  const source=file.endsWith('/config-build.ts')&&servicePackage?'export const SERVICE_BUILD = true':readFileSync(file,'utf8')
  const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
- const context=vm.createContext({module,exports:module.exports,require:id=>id.startsWith('.')?load(resolve(dirname(file),id)):require(id),wx,getApp:()=>app,Page:definition=>{lastPage=definition},Component(){},App(){},console,Promise,Map,Set,Intl,Date,Math,Number,String,Error,Object,Array,JSON})
+ const context=vm.createContext({module,exports:module.exports,require:id=>id.startsWith('.')?load(resolve(dirname(file),id)):require(id),wx,getApp:()=>app,Page:definition=>{lastPage=definition},Component(){},App(){},console,Promise,Map,Set,Intl,Date,Math,Number,String,Error,Object,Array,JSON,Uint8Array})
  vm.runInContext(output,context,{filename:file});return module.exports
 }
 function page(name){const file=`miniprogram/pages/${name}/${name}.ts`;cache.delete(resolve(root,file));load(file);const definition=lastPage; const result={...definition,data:structuredClone(definition.data)};result.setData=values=>{for(const [key,value] of Object.entries(values)){const parts=key.split('.');let target=result.data;for(const part of parts.slice(0,-1))target=target[part];target[parts.at(-1)]=value}};return result}
@@ -353,22 +354,74 @@ await check('playlist reopening preserves the original reply and clears another 
  const reopened=page('activity');Object.assign(reopened.data,{id:current.data.id,tab:3,member:true});await reopened.loadPanel();assert.equal(reopened.data.playlistPending,true)
  const originalKey=reopened.playlistKey;reopened.data.songs=[searchSong];reopened.data.replyPeople=[{id:'self',canReply:true}];reopened.data.replyAttendeeId='self';handler=o=>o.url.endsWith('/session')?respond(o,{...viewer,scope:'another-account'}):respond(o,{message:'读取失败'},503);await reopened.loadPanel();assert.equal(reopened.data.songs.length,0);assert.equal(reopened.data.replyPeople.length,0);assert.equal(reopened.data.playlistPending,false);assert.equal(storage.get(originalKey).key,pending.key);storage.delete(originalKey)
 })
+await check('logout clears confirmed session authority and preserves local drafts',async()=>{
+ api.forgetSession();handler=o=>respond(o,viewer);const current=page('settings');await current.onLoad();const base=api.apiBase(),key='qgroup:mini:compose:'+base+':'+viewer.scope;storage.set(key,{values:{title:'保留草稿'}});storage.set('qgroup:mini:cookies:'+base,{kanban_session:'private-local-token'});storage.set('qgroup:mini:wechat:'+encodeURIComponent(base),{requestId:'old-login'});app.globalData.token='old';app.globalData.account={id:'old'}
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):(assert.ok(o.url.endsWith('/auth/logout')),assert.equal(o.data.confirm,true),respond(o,{ok:true}));await current.logout()
+ assert.equal(current.data.error,'');assert.equal(storage.has('qgroup:mini:cookies:'+base),false);assert.equal(storage.has('qgroup:mini:wechat:'+encodeURIComponent(base)),false);assert.equal(app.globalData.viewer,null);assert.equal(app.globalData.token,'');assert.equal(app.globalData.account,null);assert.equal(storage.get(key).values.title,'保留草稿');assert.equal(wx.lastLaunch,'/pages/login/login');storage.delete(key)
+})
+await check('unconfirmed logout keeps session authority for recovery',async()=>{
+ handler=o=>respond(o,viewer);const current=page('settings');await current.onLoad();const key='qgroup:mini:cookies:'+api.apiBase();storage.set(key,{kanban_session:'retained-token'});handler=o=>o.url.endsWith('/session')?respond(o,viewer):o.fail({});await current.logout();assert.match(current.data.error,/退出结果尚未确认/);assert.equal(storage.get(key).kanban_session,'retained-token');assert.equal(app.globalData.viewer.scope,viewer.scope)
+})
+await check('nickname change survives reopening and retries the original command exactly once',async()=>{
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{nickname:'原称呼',revision:3});const current=page('settings');await current.onLoad();current.data.nickname='新称呼';let sent;handler=o=>o.url.endsWith('/session')?respond(o,viewer):(sent=o,o.fail({}));await current.saveNickname();assert.equal(current.data.pending,true);const saved=storage.get(current.storageKey);assert.equal(saved.key,sent.header['idempotency-key']);assert.equal(saved.body.revision,3)
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{nickname:'新称呼',revision:4});const reopened=page('settings');await reopened.onLoad();assert.equal(reopened.data.pending,true);assert.equal(reopened.data.revision,3);handler=o=>o.url.endsWith('/session')?respond(o,viewer):(assert.equal(o.method,'PUT'),assert.equal(o.header['idempotency-key'],saved.key),assert.deepEqual(o.data,saved.body),respond(o,{nickname:'新称呼',revision:4}));await reopened.saveNickname();assert.equal(reopened.data.revision,4);assert.equal(reopened.data.pending,false);assert.equal(storage.has(current.storageKey),false)
+})
+const erasure=load('miniprogram/utils/erasure.ts'),eraseSummary={profile:{id:'profile-a',revision:3},activeEvents:0,activePolls:0}
+await check('privacy deletion remains queryable after an unknown result, restart and revoked login',async()=>{
+ api.forgetSession();handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,eraseSummary);const current=page('erasure');await current.load();current.data.confirmed=true;let sent;handler=o=>o.url.endsWith('/session')?respond(o,viewer):(sent=o,o.fail({}));await current.submit();const key=erasure.erasureKey(),pending=storage.get(key);assert.equal(current.data.pending,true);assert.match(pending.body.secret,/^[a-f0-9]{64}$/);assert.equal(sent.header['idempotency-key'],pending.body.requestId);assert.equal(pending.body.profileRevision,3)
+ api.forgetSession();const reopened=page('erasure');await reopened.load();assert.equal(reopened.data.pending,true);const result={requestId:pending.body.requestId,target:'both',status:'shared_review'};handler=o=>o.url.endsWith('/session')?respond(o,{...viewer,authenticated:false,scope:'new-guest'}):(assert.ok(o.url.endsWith('/privacy/receipt')),assert.equal(o.data.secret,pending.body.secret),respond(o,result));await reopened.check();assert.equal(reopened.data.cleaned,true);assert.equal(reopened.data.result.status,'shared_review');assert.equal(storage.get(key).body.requestId,pending.body.requestId);reopened.done();assert.equal(storage.has(key),false)
+})
+await check('only a missing receipt permits resend and it uses the original deletion body',async()=>{
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,eraseSummary);const current=page('erasure');await current.load();current.data.confirmed=true;handler=o=>o.url.endsWith('/session')?respond(o,viewer):o.fail({});await current.submit();const key=erasure.erasureKey(),saved=storage.get(key);handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{message:'没有这项申请'},404);await current.check();assert.equal(current.data.canRetry,true)
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):(assert.ok(o.url.endsWith('/me/privacy/erase')),assert.equal(o.header['idempotency-key'],saved.body.requestId),assert.deepEqual(o.data,saved.body),respond(o,{requestId:saved.body.requestId,target:'both',status:'completed'}));await current.retryOriginal();assert.equal(current.data.cleaned,true);current.done()
+})
+await check('confirmed deletion clears only its account data and keeps another logged-in account',async()=>{
+ const base=api.apiBase(),encoded=encodeURIComponent(base),own='qgroup:mini:personal:'+encoded+':account-a:music',other='qgroup:mini:personal:'+encoded+':account-a-other:music',registration='qgroup:mini:registration:'+base+':event';storage.set(own,{fields:{name:'自己的输入'}});storage.set(other,{fields:{name:'其他账号'}});storage.set(registration,{scope:'account-a',body:{}});storage.set('qgroup:mini:compose:'+base+':account-b',{values:{title:'其他活动'}})
+ handler=o=>respond(o,{...viewer,scope:'account-b'});await api.session(true);erasure.clearErasedData(base,'account-a',true,false);assert.equal(storage.has(own),false);assert.equal(storage.has(registration),false);assert.equal(storage.has(other),true);assert.equal(app.globalData.viewer.scope,'account-b');storage.delete(other);storage.delete('qgroup:mini:compose:'+base+':account-b');handler=o=>respond(o,viewer);await api.session(true)
+})
+await check('leaving the deletion confirmation does not send or save an application',async()=>{
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,eraseSummary);const current=page('erasure');await current.load();current.data.confirmed=true;const original=wx.showModal;let confirm;wx.showModal=o=>{confirm=o};try{const before=calls.length,job=current.submit();current.onUnload();confirm.success({confirm:true});await job;assert.equal(calls.length,before);assert.equal(storage.has(erasure.erasureKey()),false)}finally{wx.showModal=original}
+})
+await check('text-processing refusal sends no content and acceptance stays bound to server and account',async()=>{
+ const original=wx.showModal,member={...viewer,scope:'text-consent-account'};handler=o=>respond(o,member);await api.session(true);let sent=0,asked=0
+ try{wx.showModal=o=>{asked++;o.success({confirm:false})};handler=o=>{sent++;respond(o,{ok:true})};await assert.rejects(api.request({url:'/api/v2/me/profile',method:'PUT',data:{nickname:'原输入',revision:0}}),/未同意/);assert.equal(sent,0)
+  wx.showModal=o=>{asked++;o.success({confirm:true})};handler=o=>{sent++;assert.equal(o.header['x-wechat-content-privacy-version'],'wechat-text-2027-01-01');respond(o,{ok:true})};await api.request({url:'/api/v2/me/profile',method:'PUT',data:{nickname:'原输入',revision:0}});await api.request({url:'/api/v2/me/songs',method:'POST',data:{command:'add',song:{title:'歌曲'}}});assert.equal(sent,2);assert.equal(asked,2)
+  const key='qgroup:mini:content-consent:'+encodeURIComponent(api.apiBase())+':'+member.scope+':wechat-text-2027-01-01';assert.equal(storage.get(key),true);storage.delete(key)
+ }finally{wx.showModal=original;handler=o=>respond(o,viewer);await api.session(true)}
+})
+await check('a definitive deletion rejection can reload its range while an unknown result cannot be discarded',async()=>{
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,eraseSummary);const current=page('erasure');await current.load();current.data.confirmed=true;handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,{code:'PROFILE_CHANGED',message:'资料版本已变更'},409);await current.submit();assert.equal(current.data.canReset,true);const key=erasure.erasureKey();assert.equal(storage.get(key).rejected,true)
+ handler=o=>o.url.endsWith('/session')?respond(o,viewer):respond(o,eraseSummary);await current.resetRejected();assert.equal(storage.has(key),false);assert.equal(current.data.pending,false);assert.equal(current.data.confirmed,false)
+ current.data.confirmed=true;handler=o=>o.url.endsWith('/session')?respond(o,viewer):o.fail({});await current.submit();const original=storage.get(key);await current.resetRejected();assert.equal(storage.get(key).body.requestId,original.body.requestId);assert.equal(current.data.canReset,false);storage.delete(key)
+})
 if(process.argv.includes('--isolated-songs')){
  const {isolatedAPI}=await import('./isolated-api.mjs')
  let mediaSongs=[]
- const test=await isolatedAPI('http://localhost:5197',{}, {songSearch:async()=>({available:true,songs:mediaSongs,message:''}),playlistParser:async()=>({platform:'netease',name:'隔离公开歌单',total:mediaSongs.length,returned:mediaSongs.length,complete:true,skipped:0,warnings:[],songs:mediaSongs})})
+ const safetyChecks=[]
+ const test=await isolatedAPI('http://localhost:5197',{wechat:{clientId:'wx1234567890abcdef',exchange:async()=>({subject:'isolated-native-openid'}),checkText:async(openid,text,scene)=>{safetyChecks.push({openid,text,scene});return{suggest:'pass',traceId:'isolated'}}}}, {songSearch:async()=>({available:true,songs:mediaSongs,message:''}),playlistParser:async()=>({platform:'netease',name:'隔离公开歌单',total:mediaSongs.length,returned:mediaSongs.length,complete:true,skipped:0,warnings:[],songs:mediaSongs})})
  const originalFetch=globalThis.fetch;globalThis.fetch=test.noExternal
  try{
   await test.app.ready();api.forgetSession();api.setApiBase(test.origin)
+  // Use the real start/bind/finish protocol with a simulated provider. A website
+  // token without a linked WeChat identity must never be treated as a mini login.
+  const browser=async(cookie='')=>{const r=await test.app.inject({url:'/api/v2/session',headers:{cookie}});assert.equal(r.statusCode,200,r.body);return{cookie:String(r.headers['set-cookie']||cookie).split(';')[0],viewer:r.json()}}
+  const guest=await browser(),existing=await browser('kanban_session='+test.token),requestId=crypto.randomUUID()
+  const auth=async(b,path,payload)=>test.app.inject({method:'POST',url:'/api/v2/auth/wechat/'+path,payload,headers:{cookie:b.cookie,origin:test.origin,'x-account-scope':b.viewer.scope,'x-csrf-token':b.viewer.csrf}})
+  const started=await auth(guest,'start',{requestId,code:'isolated-code',confirm:true,acceptPrivacy:true,privacyVersion:guest.viewer.privacyVersion});assert.equal(started.statusCode,200,started.body)
+  const pair=Object.fromEntries(new URLSearchParams(new URL(started.json().bindingUrl).hash.slice(1)))
+  const bound=await auth(existing,'bind',{...pair,confirm:true,acceptPrivacy:true,privacyVersion:existing.viewer.privacyVersion});assert.equal(bound.statusCode,200,bound.body)
+  const logged=await auth(guest,'finish',{requestId,confirm:true});assert.equal(logged.statusCode,200,logged.body)
+  test.token=String(logged.headers['set-cookie']).split(';')[0].slice('kanban_session='.length);assert.ok(test.token.startsWith('wx1.'))
   handler=async o=>{try{const url=new URL(o.url),r=await test.app.inject({method:o.method,url:url.pathname+url.search,headers:{...o.header,cookie:'kanban_session='+test.token},...(o.method!=='GET'?{payload:o.data}:{})});respond(o,r.json(),r.statusCode)}catch(e){o.fail({errMsg:e.message})}}
   const sessionResponse=await test.app.inject({url:'/api/v2/session',headers:{cookie:'kanban_session='+test.token}});assert.equal(sessionResponse.statusCode,200);const member=sessionResponse.json()
-  const headers={cookie:'kanban_session='+test.token,origin:test.origin,'x-account-scope':member.scope,'x-csrf-token':member.csrf}
+  const headers={cookie:'kanban_session='+test.token,origin:test.origin,'x-account-scope':member.scope,'x-csrf-token':member.csrf,'x-wechat-content-privacy-version':'wechat-text-2027-01-01'}
   const originalLibrary=await test.app.inject({url:'/api/v2/me/songs',headers});assert.equal(originalLibrary.statusCode,200)
   const baseline=originalLibrary.json(),seen=new Set(baseline.songs.map(songLibrary.songKey))
   const retained=test.db.prepare('SELECT title,artist,version FROM anime_songs ORDER BY id LIMIT 100').all()
   mediaSongs=retained.map(s=>({...s,sourceId:null,durationMs:null})).filter(s=>{const key=songLibrary.songKey(s);if(seen.has(key)||!s.title||s.title.length>160||s.artist.length>160||s.version.length>100)return false;seen.add(key);return true}).slice(0,3)
   assert.equal(mediaSongs.length,3,'latest retained data supplies three distinct songs');assert.ok(baseline.limit-baseline.songs.length>=3)
   await check('latest clean snapshot loads all four native entry pages',async()=>{for(const name of ['index','interests','people','mine']){const current=page(name);await current.load();assert.equal(current.data.error,'',name)}})
+  await check('latest clean snapshot supplies actual nickname revisions and native deletion blockers',async()=>{const settings=page('settings');await settings.onLoad();assert.equal(settings.data.error,'');assert.equal(settings.data.canEdit,true);assert.equal(typeof settings.data.revision,'number');const privacy=page('erasure');await privacy.load();assert.equal(privacy.data.error,'');assert.equal(privacy.data.member,true);assert.equal(typeof privacy.data.summary.activeEvents,'number');assert.equal(typeof privacy.data.summary.activePolls,'number')})
   await check('native search adds real retained song metadata to the same personal library',async()=>{
    const current=page('song-picker');await current.load();assert.equal(current.data.error,'');current.data.term=mediaSongs[0].title;await current.search();assert.equal(current.data.searchError,'');assert.equal(current.data.results.length,3)
    await current.add({currentTarget:{dataset:{index:0}}});assert.equal(current.data.error,'');assert.equal(current.data.pending,false);assert.match(current.data.message,/已加入/)
@@ -396,7 +449,7 @@ if(process.argv.includes('--isolated-songs')){
    const reopened=page('activity');Object.assign(reopened.data,{id:draft.id,tab:3,member:true});await reopened.loadPanel();assert.equal(reopened.data.songs[0].replyLevelIndex,1);assert.equal(reopened.data.songs[0].replyWants,true)
    await call('POST',path,{command:'settings',revision:reopened.playlistData.revision,enabled:true,locked:true});await reopened.loadPanel();const before=calls.length;await reopened.reply(song.id,{wants:false});assert.equal(calls.length,before);assert.match(reopened.data.playlistError,/锁定/)
   })
-  assert.equal(test.db.prepare('SELECT count(*) n FROM bot_outbox').get().n,0);assert.deepEqual(test.db.pragma('foreign_key_check'),[])
+  assert.ok(safetyChecks.length>0);assert.ok(safetyChecks.every(p=>p.openid==='isolated-native-openid'));assert.equal(test.db.prepare('SELECT count(*) n FROM bot_outbox').get().n,0);assert.deepEqual(test.db.pragma('foreign_key_check'),[])
   const report={passed:true,dataCapturedAt:test.status.capturedAt,sourceCommit:process.env.QGROUP_API_COMMIT,apiEntrypoint:test.apiEntrypoint,storage:'in-memory latest cleaned production snapshot',searchAndParser:'mock providers return actual songs from retained data',productionWrites:false,externalDelivery:false,checks:checks.filter(s=>s.startsWith('native ')||s.startsWith('latest '))}
   if(process.env.QGROUP_STAGE_DIR)writeFileSync(resolve(process.env.QGROUP_STAGE_DIR,'native-song-api.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600})
  }finally{globalThis.fetch=originalFetch;await test.app.close();test.db.close()}

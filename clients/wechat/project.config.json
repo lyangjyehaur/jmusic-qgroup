@@ -41,7 +41,16 @@
   },
   "libVersion": "trial",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      {
+        "type": "folder",
+        "value": "typings"
+      },
+      {
+        "type": "file",
+        "value": "tsconfig.json"
+      }
+    ],
     "include": []
   },
   "appid": "wx7a8d0897882093e2"

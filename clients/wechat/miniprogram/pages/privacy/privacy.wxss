@@ -1,0 +1,1 @@
+.card>view { margin-bottom:16rpx; }.card button { margin-top:20rpx; }

@@ -2,7 +2,6 @@ import { apiBase, request, session } from '../../utils/request'
 import { getWechatCode } from '../../utils/auth'
 import { errorText, uuid } from '../../utils/presentation'
 import { groupAccessMessage } from '../../utils/group-access'
-import { WEBSITE_BASE } from '../../config'
 
 interface LoginStatus { requestId:string;status:string;nickname?:string;bindingUrl?:string;pairingCode?:string }
 interface Registration { createAccount:true;nickname:string;acceptPrivacy:true;privacyVersion:string }
@@ -72,6 +71,7 @@ Page({
  },
  copyBinding(){if(this.data.bindingUrl)wx.setClipboardData({data:this.data.bindingUrl})},
  copyLogin(){wx.setClipboardData({data:apiBase()+'/beta/login'})},
- copyPrivacy(){wx.setClipboardData({data:WEBSITE_BASE+'/privacy'})},
+ copyPrivacy(){wx.navigateTo({url:'/pages/privacy/privacy'})},
+ settings(){wx.navigateTo({url:'/pages/settings/settings'})},
  goMine(){wx.switchTab({url:'/pages/mine/mine'})},
 })

@@ -1,5 +1,6 @@
 import { API_BASE, WECHAT_TEST_API, DEVELOPMENT_SETTINGS, WEBSITE_BASE } from '../config'
 import { Viewer } from './models'
+import {contentConsent,hasEditableText} from './content-consent'
 
 const ENV_KEY = 'qgroup:mini:api-base'
 let viewer: Viewer | null = null
@@ -21,18 +22,19 @@ export function setApiBase(value: string): void {
 }
 function cookieKey(base: string): string { return 'qgroup:mini:cookies:' + base }
 export interface RequestOptions { url: string; method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: object; query?: Record<string, string | number | undefined>; requestId?: string; auth?: boolean; timeout?: number }
-export function request<T>(options: RequestOptions): Promise<T> {
+export async function request<T>(options: RequestOptions): Promise<T> {
   if (!/^\/api\/v2\//.test(options.url) || options.url.indexOf('..') >= 0) return Promise.reject(new Error('无效的接口路径'))
   const base = apiBase(), version = generation, authority = viewer?.scope
   if (!allowedBase(base)) return Promise.reject(new Error('接口地址不在允许范围，请重新设置'))
   const cookies = (wx.getStorageSync(cookieKey(base)) || {}) as Record<string, string>
-  const header: Record<string, string> = { Accept: 'application/json', 'content-type': 'application/json' }
+  const header: Record<string, string> = { Accept: 'application/json', 'content-type': 'application/json', 'x-qgroup-client': 'wechat' }
   const method = options.method || 'GET'
   if (method !== 'GET') header.Origin = apiOrigin(base)
   if (Object.keys(cookies).length) header.Cookie = Object.keys(cookies).map(k => k + '=' + cookies[k]).join('; ')
   if (options.auth !== false && viewer) { header['x-account-scope'] = viewer.scope; header['x-csrf-token'] = viewer.csrf }
   if (options.requestId) header['idempotency-key'] = options.requestId
   if (method !== 'GET' && (!viewer || options.auth === false)) return Promise.reject(new Error('请先重新确认账号'))
+  if(method!=='GET'&&hasEditableText(options.url,options.data))header['x-wechat-content-privacy-version']=await contentConsent(base,authority!,()=>generation===version&&apiBase()===base&&viewer?.scope===authority)
   const query = options.query ? Object.keys(options.query).filter(k => options.query![k] !== undefined).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(String(options.query![k]))).join('&') : ''
   return new Promise<T>((resolve, reject) => wx.request({
     url: base + options.url + (query ? '?' + query : ''), method, data: options.data, header, timeout: options.timeout || 15000,
@@ -69,7 +71,13 @@ export function session(refresh = false): Promise<Viewer> {
   void job.then(() => { if (sessionJob === job) sessionJob = null }, () => { if (sessionJob === job) sessionJob = null })
   return job
 }
-export function forgetSession(): void { generation++; viewer = null; sessionJob = null; wx.removeStorageSync(cookieKey(apiBase())); getApp<IAppOption>().globalData.viewer = null }
+export function forgetSession(): void {
+  generation++; viewer = null; sessionJob = null
+  wx.removeStorageSync(cookieKey(apiBase()))
+  wx.removeStorageSync('qgroup:mini:wechat:' + encodeURIComponent(apiBase()))
+  wx.removeStorageSync('qgroup_token'); wx.removeStorageSync('qgroup_account')
+  const app = getApp<IAppOption>(); app.globalData.viewer = null; app.globalData.token = ''; app.globalData.account = null
+}
 export async function requireMember(): Promise<Viewer> {
   const value = await session(true)
   if (!value.authenticated) throw new Error('请先登录')
