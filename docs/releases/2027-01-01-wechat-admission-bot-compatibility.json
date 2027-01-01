@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "kind": "reviewed-bot-compatibility",
+  "apiCommit": "6eb0cb0bc7a1180866803d38dd738d9d1b3483a3",
+  "botCommit": "44ba51f5f6524f3d6295005f188b12c157348e39",
+  "candidateBotFingerprint": "ae96f2ebe5a0a209a8446b2d678e39dcf87de14a23b381e03a248720f2853fb1",
+  "retainedBotFingerprint": "ede80b6fe58bf78d69f0abff53e9cf861a7d219a1c4b410d537749c26671bcdb",
+  "evidenceSHA256": "3906f808d82dbb0a79c392e5c10846e5e096c1f0e1b5bc74c6f4a92d49ef5697",
+  "verifiedAt": "2027-01-01T02:50:31.442355+00:00",
+  "verification": {
+    "schemaUnchanged": true,
+    "outboxUnchanged": true,
+    "settingsUnchanged": true,
+    "retainedBotVerified": true,
+    "externalDeliveryDisabled": true,
+    "isolatedChecksPassed": true,
+    "coreCases": 190,
+    "browserCases": 235,
+    "actualUICases": 12,
+    "retainedBotCases": 78,
+    "originalHTTPReads": 572,
+    "pendingQQCases": 16,
+    "wechatQualificationCases": 12
+  },
+  "notes": "The exact WeChat bootstrap and binding shell routes are reachable before original QQ qualification. Target-account, bind, finish, all business routes, blacklist and all-device group revocation remain enforced. Original reads, pending QQ authorization and retained actual bot replies match the previously deployed API on the same sanitized production state. The currently installed frontend is verified with this API; its source is unchanged. Application validation is at the preceding fixed commit, with all apps/packages/deploy sources verified identical; only the manually reviewed HTTP boundary metadata differs. No schema, outbox, settings or bot runtime change, and no production test writes or external messages."
+}
