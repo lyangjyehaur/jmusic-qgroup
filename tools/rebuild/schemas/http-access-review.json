@@ -405,7 +405,7 @@
     "packages/database/src/activity-plans.ts": "284865d59eb08bfd771f7b0828e80fbef3306d6f9f579ea3f29f066a8774b4a7",
     "apps/api/src/group-connections.ts": "62b98da9f0a4ce8bf51ef225d542b0f3f561cd1943d1ab7d48bfe5a866ded14f",
     "apps/api/src/activity-card-summary.ts": "7ad664d319b4cf4cad62e3ced3cb9b120dc642f469917df834f41881057ddaa1",
-    "apps/api/src/wechat-auth.ts": "da2efdcd3160976983c92b4f550e9424a6b84d078d8b26387329da1cd3f71337",
+    "apps/api/src/wechat-auth.ts": "1d0da328233363a8a2026dbe509ba71ba548a0eccb6b3ddc95ce7ae029a04cbb",
     "apps/api/src/wechat-binding-page.ts": "7c4c962d76732d837e1ddb47ab119eacc5bac5494627e5e53412701049238d03",
     "apps/api/src/wechat-provider.ts": "ed4077487991b800021a86a9fff79b62e852fc59e7c0369c3336ea406a34c735"
   },
@@ -18956,16 +18956,19 @@
       "file": "apps/api/src/wechat-auth.ts",
       "mode": "device-write",
       "conditions": [
-        "Original device, active request and existing bound target required.",
-        "Closure, blacklist and admission rechecked before atomic session rotation.",
-        "Receipt retry reuses live rotated session only; logged-out sessions cannot be revived."
+        "Original device, active provider-verified request and explicit login or standalone registration confirmation required.",
+        "Standalone registration requires a valid Unicode name and current privacy consent. Account, WeChat identity, consent, ordinary original self-join membership and session commit together; no website session required.",
+        "An existing or concurrently bound identity cannot be replaced or merged by registration. Other groups and restricted groups receive no membership or role grant.",
+        "Closure, blacklist and applicable admission rechecked before atomic session rotation.",
+        "Receipt retry reuses the original live session and creation name only; changed registration, other devices and logged-out sessions cannot recreate an account or revive a session."
       ],
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
         "apps/api/src/wechat-provider.ts",
         "apps/api/src/privacy-consent.ts",
-        "apps/api/src/music-claim-state.ts"
+        "apps/api/src/music-claim-state.ts",
+        "apps/api/src/group-original-source.ts"
       ]
     },
     {

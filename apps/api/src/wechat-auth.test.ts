@@ -1,17 +1,24 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { openDatabase } from '@qgroup/database';
+import { openDatabase, migrateGroupIsolation, provisionGroup, requireGroupMember, readGroupPolicy, updateGroupPolicy } from '@qgroup/database';
 import { PRIVACY_VERSION } from '@qgroup/contracts';
 import { randomUUID } from 'node:crypto';
 import { createApp, accountScope, hash } from './app';
 import { fixture } from '../testsupport/fixture';
 import { wechatProvider } from './wechat-provider';
+import { createGroupRehearsalApp } from '../testsupport/group-app';
 
 const origin = 'https://kanban.danndann.cn', clientId = 'wx1234567890abcdef', subject = 'wechat-openid';
 const resources: (() => Promise<unknown>)[] = [];
 afterEach(async () => { vi.restoreAllMocks(); for (const close of resources.splice(0).reverse()) await close(); });
-async function setup(exchange = vi.fn(async (_code:string) => ({ subject })), cookieName = 'kanban_session') {
+const groupId = 'g_' + 'a'.repeat(32);
+async function setup(exchange = vi.fn(async (_code:string) => ({ subject })), cookieName = 'kanban_session', grouped = false) {
   const db = openDatabase(':memory:'); fixture(db); let clock = new Date('2026-12-30T08:00:00Z');
-  const app = createApp({ db, origin, now: () => clock, csrfSecret: 'test-stable-key', wechat: { clientId, exchange }, sessionCookie: { name: cookieName, path: cookieName === 'kanban_session' ? '/' : '/mini-preview/' }, wechatPublicPath: cookieName === 'kanban_session' ? '' : '/mini-preview' });
+  if (grouped) {
+    db.prepare("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')").run();
+    migrateGroupIsolation(db, { sourceId: 'wechat-original', groupId, name: '原群', membershipBasis: 'existing_site_accounts', actorRef: 'offline:test' }, clock);
+  }
+  const options = { db, origin, now: () => clock, csrfSecret: 'test-stable-key', wechat: { clientId, exchange }, sessionCookie: { name: cookieName, path: cookieName === 'kanban_session' ? '/' : '/mini-preview/' }, wechatPublicPath: cookieName === 'kanban_session' ? '' : '/mini-preview' };
+  const app = grouped ? createGroupRehearsalApp(options).app : createApp(options);
   await app.ready(); resources.push(async () => { await app.close(); db.close(); });
   const read = async (cookie = '') => { const r = await app.inject({ url:'/api/v2/session', headers:{cookie} }); return { cookie:String(r.headers['set-cookie']??cookie).split(';')[0]!, viewer:r.json() }; };
   const write = (browser:Awaited<ReturnType<typeof read>>, path:string, payload:object, override:Record<string,string>={}) => app.inject({ method:'POST',url:'/api/v2/auth/wechat/'+path,payload,headers:{cookie:browser.cookie,origin,'x-account-scope':browser.viewer.scope,'x-csrf-token':browser.viewer.csrf,...override} });
@@ -20,6 +27,108 @@ async function setup(exchange = vi.fn(async (_code:string) => ({ subject })), co
   const pair = (value:{bindingUrl:string}) => Object.fromEntries(new URLSearchParams(new URL(value.bindingUrl).hash.slice(1)));
   return {db,app,read,write,start,status,pair,exchange,advance:(ms:number)=>{clock=new Date(clock.getTime()+ms);} };
 }
+const registration = (requestId: string, nickname = '微信用戶') => ({ requestId, confirm: true, createAccount: true, nickname, acceptPrivacy: true, privacyVersion: PRIVACY_VERSION });
+it('creates a durable WeChat-only account without a website session and recovers the original creation exactly once', async () => {
+  const s = await setup(), guest = await s.read(), started = (await s.start(guest)).json();
+  expect(started.status).toBe('unbound');
+  expect(s.db.prepare('SELECT count(*) n FROM users').get()).toEqual({ n: 2 });
+  const body = registration(started.requestId, '  🖤微信用戶  '), first = await s.write(guest, 'finish', body);
+  expect(first.statusCode, first.body).toBe(200);
+  const member = await s.read(String(first.headers['set-cookie']).split(';')[0]);
+  expect(member.viewer).toMatchObject({ authenticated: true, nickname: '🖤微信用戶', administrator: false, privacyAccepted: true, qq: { bound: false } });
+  const second = await s.write(guest, 'finish', body);
+  expect(second.statusCode).toBe(200); expect(second.headers['set-cookie']).toBe(first.headers['set-cookie']);
+  expect((await s.write(guest, 'finish', { requestId: started.requestId, confirm: true })).headers['set-cookie']).toBe(first.headers['set-cookie']);
+  expect((await s.status(guest, started.requestId)).json()).toMatchObject({ status: 'used', nickname: '🖤微信用戶' });
+  expect((await s.write(guest, 'finish', registration(started.requestId, '改名'))).statusCode).toBe(409);
+  expect(s.db.prepare('SELECT count(*) n FROM users').get()).toEqual({ n: 3 });
+  for (const action of ['wechat_registered', 'wechat_login']) expect(s.db.prepare('SELECT count(*) n FROM account_audit WHERE action=?').get(action)).toEqual({ n: 1 });
+  expect(s.db.prepare('SELECT count(*) n FROM external_identities').get()).toEqual({ n: 1 });
+  expect(s.db.pragma('foreign_key_check')).toEqual([]);
+});
+it('logs the same WeChat into its existing standalone account on another device without creating a second account', async () => {
+  const s = await setup(), firstGuest = await s.read(), first = (await s.start(firstGuest)).json();
+  const created = await s.write(firstGuest, 'finish', registration(first.requestId)), other = await s.read();
+  expect(created.statusCode).toBe(200);
+  const next = (await s.start(other)).json(); expect(next).toMatchObject({ status: 'ready', nickname: '微信用戶' });
+  expect((await s.write(other, 'finish', registration(next.requestId))).statusCode).toBe(409);
+  const logged = await s.write(other, 'finish', { requestId: next.requestId, confirm: true });
+  expect(logged.statusCode).toBe(200); expect(logged.json().scope).toBe(created.json().scope);
+  expect(s.db.prepare('SELECT count(*) n FROM users').get()).toEqual({ n: 3 });
+});
+it('requires explicit creation, a valid Unicode name and current privacy consent before adding any account', async () => {
+  const s = await setup(), guest = await s.read(), result = (await s.start(guest)).json(), body = registration(result.requestId);
+  expect((await s.write(guest, 'finish', { requestId: result.requestId, confirm: true })).statusCode).toBe(409);
+  for (const patch of [{ confirm: false }, { createAccount: false }, { acceptPrivacy: false }, { privacyVersion: 'old' }, { nickname: '' }, { nickname: '𠮷'.repeat(25) }, { nickname: 'x\u0000' }, { userId: 'alice' }]) {
+    expect((await s.write(guest, 'finish', { ...body, ...patch })).statusCode).toBe(400);
+  }
+  const headersList: Record<string, string>[] = [{ origin: 'https://evil.example' }, { 'x-csrf-token': '0'.repeat(64) }, { 'x-account-scope': accountScope('alice') }];
+  for (const headers of headersList) expect((await s.write(guest, 'finish', body, headers)).statusCode).toBeGreaterThanOrEqual(400);
+  const other = await s.read(); expect((await s.write(other, 'finish', body)).statusCode).toBe(409);
+  expect(s.db.prepare('SELECT count(*) n FROM users').get()).toEqual({ n: 2 });
+  s.advance(600001); expect((await s.write(guest, 'finish', body)).statusCode).toBe(409);
+  expect(s.db.prepare('SELECT count(*) n FROM external_identities').get()).toEqual({ n: 0 });
+});
+it('does not create over a website binding completed while the creation form is open', async () => {
+  const s = await setup(), guest = await s.read(), alice = await s.read('kanban_session=fixture-alice'), result = (await s.start(guest)).json();
+  const bound = await s.write(alice, 'bind', { ...s.pair(result), confirm: true, acceptPrivacy: true, privacyVersion: PRIVACY_VERSION }); expect(bound.statusCode).toBe(200);
+  expect((await s.write(guest, 'finish', registration(result.requestId))).statusCode).toBe(409);
+  expect((await s.status(guest, result.requestId)).json()).toMatchObject({ status: 'ready', nickname: '小青' });
+  expect(s.db.prepare('SELECT count(*) n FROM users').get()).toEqual({ n: 2 });
+});
+it('serializes simultaneous standalone registrations and keeps the winning account without changing its name', async () => {
+  const s = await setup(), guests = await Promise.all([s.read(), s.read()]), attempts = await Promise.all(guests.map(async guest => (await s.start(guest)).json()));
+  const results = await Promise.all(guests.map((guest, i) => s.write(guest, 'finish', registration(attempts[i].requestId, '用戶' + i))));
+  expect(results.map(result => result.statusCode).sort()).toEqual([200, 409]);
+  expect(s.db.prepare('SELECT count(*) n FROM users').get()).toEqual({ n: 3 });
+  expect(s.db.prepare('SELECT count(*) n FROM external_identities').get()).toEqual({ n: 1 });
+});
+it('rolls back the new account, identity, consent and session together on a failed transaction', async () => {
+  const s = await setup(), guest = await s.read(), result = (await s.start(guest)).json(), tables = ['users', 'external_identities', 'unified_privacy_consents', 'account_audit', 'browser_sessions', 'visitor_sessions'];
+  const before = tables.map(table => s.db.prepare('SELECT * FROM ' + table + ' ORDER BY rowid').all());
+  s.db.exec("CREATE TRIGGER fail_creation BEFORE INSERT ON account_audit BEGIN SELECT RAISE(ABORT,'private-failure'); END");
+  const failed = await s.write(guest, 'finish', registration(result.requestId)); expect(failed.statusCode).toBe(500); expect(failed.headers['set-cookie']).toBeUndefined();
+  expect(tables.map(table => s.db.prepare('SELECT * FROM ' + table + ' ORDER BY rowid').all())).toEqual(before);
+  expect((await s.status(guest, result.requestId)).json().status).toBe('unbound');
+  s.db.exec('DROP TRIGGER fail_creation'); expect((await s.write(guest, 'finish', registration(result.requestId))).statusCode).toBe(200);
+});
+it('creates only ordinary membership in the original self-join board, independently of name-registration settings', async () => {
+  const s = await setup(undefined, 'kanban_mini_preview', true);
+  const unrelated = provisionGroup(s.db, { name: '其他群', adminUserIds: ['bob'] }, 'offline:test', new Date()).id;
+  const context = requireGroupMember(s.db, groupId, 'alice'), policy = readGroupPolicy(s.db, context);
+  updateGroupPolicy(s.db, context, { ...policy, policy: { ...policy.policy, nameRegistrationAllowed: false, musicAccessRequired: false } }, new Date());
+  const guest = await s.read(), result = (await s.start(guest)).json(), done = await s.write(guest, 'finish', registration(result.requestId));
+  expect(done.statusCode, done.body).toBe(200);
+  const member = await s.read(String(done.headers['set-cookie']).split(';')[0]); expect(member.viewer).toMatchObject({ authenticated: true, nickname: '微信用戶', administrator: false, qq: { bound: false } });
+  const user = s.db.prepare("SELECT user_id FROM external_identities WHERE provider='wechat'").get() as { user_id: string };
+  expect(requireGroupMember(s.db, groupId, user.user_id).role).toBe('member');
+  expect(s.db.prepare('SELECT 1 FROM group_memberships WHERE group_id=? AND user_id=?').get(unrelated, user.user_id)).toBeUndefined();
+  for (const url of ['/api/v2/activities', '/api/v2/me/music', '/api/v2/me/anime', '/api/v2/me/todos']) expect((await s.app.inject({ url, headers: { cookie: member.cookie, 'x-account-scope': member.viewer.scope } })).statusCode).toBe(200);
+  expect(s.db.pragma('foreign_key_check')).toEqual([]);
+});
+it('does not recreate a standalone session after logout or create another account for a closed WeChat identity', async () => {
+  const s = await setup(), guest = await s.read(), attempt = (await s.start(guest)).json(), created = await s.write(guest, 'finish', registration(attempt.requestId)), member = await s.read(String(created.headers['set-cookie']).split(';')[0]);
+  const headers = { cookie: member.cookie, origin, 'x-account-scope': member.viewer.scope, 'x-csrf-token': member.viewer.csrf };
+  expect((await s.app.inject({ method: 'POST', url: '/api/v2/auth/logout', payload: { confirm: true }, headers })).statusCode).toBe(200);
+  expect((await s.write(guest, 'finish', registration(attempt.requestId))).statusCode).toBe(409);
+  const user = s.db.prepare("SELECT user_id FROM external_identities WHERE provider='wechat'").get() as { user_id: string };
+  s.db.prepare("INSERT INTO privacy_requests VALUES('closed',?,'pending','now','now','')").run(user.user_id);
+  const next = await s.read(); expect((await s.start(next)).statusCode).toBe(403);
+  expect(s.db.prepare('SELECT count(*) n FROM users').get()).toEqual({ n: 3 });
+});
+it('keeps restricted-group admission and rolls back failed membership creation', async () => {
+  const s = await setup(undefined, 'kanban_mini_preview', true), guest = await s.read(), result = (await s.start(guest)).json();
+  const tables = ['users', 'external_identities', 'group_memberships', 'group_member_profiles', 'browser_sessions'];
+  const before = tables.map(table => s.db.prepare('SELECT * FROM ' + table + ' ORDER BY rowid').all());
+  s.db.exec("CREATE TRIGGER fail_membership BEFORE INSERT ON group_member_profile_history BEGIN SELECT RAISE(ABORT,'private-failure'); END");
+  expect((await s.write(guest, 'finish', registration(result.requestId))).statusCode).toBe(500);
+  expect(tables.map(table => s.db.prepare('SELECT * FROM ' + table + ' ORDER BY rowid').all())).toEqual(before);
+  s.db.exec('DROP TRIGGER fail_membership');
+  const context = requireGroupMember(s.db, groupId, 'alice'), policy = readGroupPolicy(s.db, context);
+  updateGroupPolicy(s.db, context, { ...policy, policy: { ...policy.policy, admission: 'listed' } }, new Date());
+  expect((await s.write(guest, 'finish', registration(result.requestId))).statusCode).toBeGreaterThanOrEqual(400);
+  expect(tables.map(table => s.db.prepare('SELECT * FROM ' + table + ' ORDER BY rowid').all())).toEqual(before);
+});
 it('binds only an explicitly confirmed existing account and logs the mini device into that same stable account',async()=>{
   const s=await setup(),guest=await s.read(),alice=await s.read('kanban_session=fixture-alice');
   const result=(await s.start(guest)).json();expect(result.status).toBe('unbound');expect(result.bindingUrl).toContain(origin+'/auth/wechat/bind#');

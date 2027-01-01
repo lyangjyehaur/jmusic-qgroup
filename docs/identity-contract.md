@@ -87,10 +87,13 @@ Migration 5 僅新增 browser_accounts、device_links、account_audit、attendee
 
 本輪發布範圍 `none`；若安排運行程式發布，候選影響為 `web` 的 API。新增接口不修改 schema 或 bot 投遞格式；正式發布仍須核對實際運行組合。
 
-- 小程序取得 `wx.login` code，由後端交換 OpenID。以 `(wechat, AppID, OpenID)` 辨識；不把 AppSecret、session_key 或 UnionID 傳回小程序，不用稱呼比對或建立新帳號。
+- 小程序取得 `wx.login` code，由後端交換 OpenID。以 `(wechat, AppID, OpenID)` 辨識；不把 AppSecret、session_key 或 UnionID 傳回小程序，不用稱呼比對帳號。
 - `POST /api/v2/auth/wechat/start` 須確認及目前隱私版本。先保留裝置與請求編號，再交換一次登入碼；`GET /api/v2/auth/wechat/status` 只讓原裝置查詢短期結果。斷線後查詢原請求，不自動重新交換登入碼。
-- 首次登入由小程序提供 10 分鐘綁定連結與配對碼。使用者在網站登入既有帳號，核對帳號和配對碼後，明確呼叫 `POST /api/v2/auth/wechat/bind`。兩方向綁定衝突都拒絕，不合併或搬移資料。
+- 尚未對應帳號的微信可直接在小程序填寫 1–24 字站內稱呼，同意隱私政策並確認建立獨立帳號。`POST /api/v2/auth/wechat/finish` 的 `createAccount: true` 分支於同一交易建立帳號、微信身分、同意紀錄、一般成員資格與登入 session，不需要網站或 QQ 登入。之後同一微信直接登入原帳號；不因更換裝置再次建立帳號。
+- 有既有網站資料的使用者可改選綁定。小程序提供 10 分鐘綁定連結與配對碼；使用者在網站登入既有帳號，核對帳號和配對碼後，明確呼叫 `POST /api/v2/auth/wechat/bind`。兩方向綁定衝突都拒絕，不合併或搬移資料。建立獨立帳號後不能透過這個入口覆蓋成另一帳號。
+- 獨立帳號沿用固定原群的 `self_join` 規則建立一般成員；不授予管理員或其他群資格，受限群與既有 QQ 入群核對政策仍生效。帳號建立不受「僅名稱註冊」開关影響，因為微信身分已由提供者核實。schema、QQ 登入及 bot 格式保持。
 - `POST /api/v2/auth/wechat/finish` 再核對停用、黑名單及適用群資格，於同交易輪替 session、保留原裝置帳號授權並寫入審計。遺失回應可使用原請求取回仍有效的新 session；登出後不能藉舊請求恢復。
+- 小程序提交建立帳號前保留原請求與稱呼；未知結果先查詢原請求，不自動重送或取得另一個微信碼。已建立時核對同一帳號後恢復 session；明確查到尚未建立才允許再次提交。並行建立或網站綁定以既有身分為準，拒絕覆蓋與重複建立。
 - 隔離服務可指定獨立 session Cookie 名稱與 `/mini-preview/` 路徑，原網站預設維持 `kanban_session` 與 `/`。HTTPS 隔離入口、測試網站登入、真機及真實提供者尚未驗收；現有 5138 注入的測試身份不等於微信登入。
 
 候選來源位於本機 `codex/wechat-login-20261230`。驗證採模擬提供者與隔離資料；2026-12-21 資料副本不能作為最新正式資料的功能驗收。正式配置以 `REBUILD_WECHAT_APP_ID` 及私人 `REBUILD_WECHAT_APP_SECRET_FILE` 提供，未配置時接口明確回報不可用。後續必須先整合遠端 main、固定完整來源 SHA，再依發布規則安排隔離及正式操作。

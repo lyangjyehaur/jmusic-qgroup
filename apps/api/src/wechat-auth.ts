@@ -1,5 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
+import { completeGroupAdmission, requireGroupAdmission } from '@qgroup/database';
+import { randomBytes } from 'node:crypto';
 import { DomainError } from '@qgroup/domain';
 import { PRIVACY_VERSION, WechatStart, WechatStatusQuery, WechatFinish, WechatBinding, WechatBind } from '@qgroup/contracts';
 import { hash, accountScope, type Device, type Security } from './security';
@@ -7,9 +9,10 @@ import { WechatIdentity, type WechatProvider } from './wechat-provider';
 import { recordConsent } from './privacy-consent';
 import { clearMusicClaims } from './music-claim-state';
 import { wechatBindingHTML, wechatBindingScript } from './wechat-binding-page';
+import { originalGroupSource } from './group-original-source';
 
 interface Attempt { id: string; token_hash: string; user_id: string | null; app_id: string; status: string; expires_at: string; openid: string | null; return_path: string; privacy_version: string }
-interface State { requestId: string; signature: string; target?: string }
+interface State { requestId: string; signature: string; target?: string; createdNickname?: string }
 export function registerWechatAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider?: WechatProvider, publicPath = '') {
   if (!/^(?:\/[a-z0-9-]+)?$/.test(publicPath)) throw Error('Invalid WeChat public path');
   const stamp = () => now().toISOString();
@@ -110,8 +113,22 @@ export function registerWechatAuth(app: FastifyInstance, db: DB, security: Secur
     const data = WechatFinish.parse(request.body);
     const result = db.transaction(() => {
       const device = security.write(request), row = active(rowFor(idFor(device, data.requestId)));
-      const bound = identity(row);
-      if (!bound || !['verified', 'used'].includes(row.status)) return fail('WECHAT_NOT_READY', '請先完成網站帳號綁定，再確認登入');
+      let bound = identity(row);
+      if (!['verified', 'used'].includes(row.status) || !row.openid) return fail('WECHAT_NOT_READY', '請先核對微信身分，再確認登入');
+      const creating = 'createAccount' in data;
+      if (creating && bound && (row.status !== 'used' || state(row).createdNickname !== data.nickname)) return fail('WECHAT_CONFLICT', '此微信已有帳號，請核對帳號後確認登入');
+      if (!bound) {
+        if (!creating || row.status === 'used') return fail('WECHAT_NOT_READY', '請選擇建立微信帳號或綁定既有帳號');
+        const userId = randomBytes(16).toString('hex');
+        db.prepare('INSERT INTO users VALUES(?,?,?,?)').run(userId, randomBytes(32).toString('hex'), data.nickname, stamp());
+        // The default board keeps its existing self-join policy and member role.
+        // A WeChat registration never grants access to another or restricted group.
+        const source = originalGroupSource(db);
+        if (source) completeGroupAdmission(db, requireGroupAdmission(db, source.groupId, userId, ''), userId, now());
+        db.prepare("INSERT INTO external_identities VALUES('wechat',?,?,?,'',?)").run(row.app_id, row.openid, userId, stamp());
+        db.prepare('INSERT INTO account_audit(user_id,action,details_json,created_at) VALUES(?,?,?,?)').run(userId, 'wechat_registered', '{}', stamp());
+        bound = { user_id: userId };
+      }
       const user = account(bound.user_id, request), token = tokenFor(row), tokenHash = hash(token);
       if (row.status === 'used') {
         if (state(row).target !== user.id || !db.prepare('SELECT 1 FROM browser_sessions WHERE token_hash=? AND user_id=?').get(tokenHash, user.id)) return fail('WECHAT_EXPIRED', '登入已登出或失效，請重新微信登入');
@@ -120,7 +137,7 @@ export function registerWechatAuth(app: FastifyInstance, db: DB, security: Secur
         db.prepare(`INSERT INTO browser_accounts SELECT ?,b.user_id,b.created_at FROM browser_accounts b WHERE b.token_hash=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=b.user_id)`).run(tokenHash, device.tokenHash);
         db.prepare('INSERT OR IGNORE INTO browser_accounts VALUES(?,?,?)').run(tokenHash, user.id, stamp());
         clearMusicClaims(db, device.tokenHash);
-        db.prepare("UPDATE login_attempts SET status='used',return_path=? WHERE id=?").run(JSON.stringify({ ...state(row), target: user.id }), row.id);
+        db.prepare("UPDATE login_attempts SET status='used',return_path=? WHERE id=?").run(JSON.stringify({ ...state(row), target: user.id, ...(creating ? { createdNickname: data.nickname } : {}) }), row.id);
         // Keep the old visitor only for bounded receipt recovery. It has no member grants.
         db.prepare('UPDATE visitor_sessions SET expires_at=? WHERE token_hash=?').run(row.expires_at, device.tokenHash);
         db.prepare('DELETE FROM browser_accounts WHERE token_hash=?').run(device.tokenHash);
