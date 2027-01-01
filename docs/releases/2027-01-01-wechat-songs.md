@@ -1,6 +1,6 @@
 # 微信小程序歌曲功能 1.0.3
 
-2027-01-01（Asia/Taipei）完成小程序 1.0.3 候選。web／bot 發布範圍 `none`：只新增小程序客戶端，使用已發布的 API，沒有 API、schema、outbox、設定或 bot 變更。目前體驗版仍為 1.0.2，1.0.3 上傳與後台體驗版狀態尚待核對；新功能未完成真機驗收。
+2027-01-01（Asia/Taipei）已上傳小程序 1.0.3，微信後台已核對為目前體驗版，完整體驗碼已顯示。web／bot 發布範圍 `none`：只新增小程序客戶端，使用已發布的 API，沒有 API、schema、outbox、設定或 bot 變更。新功能未完成真機驗收；沒有提交審核或正式公開上架。
 
 ## 功能
 
@@ -21,3 +21,11 @@
 驗證後端來源 `486de49e3982fb7bd7c81ef6f10ffd650ea1d03f` 的 apps/api、packages、tools、deploy 與實際 API `6eb0cb0bc7a1180866803d38dd738d9d1b3483a3` 完全相同。實際 API PID 279961、前端 `3d662e1c1e36acc209521cd62d4cf44f68a91841`、bot `44ba51f5f6524f3d6295005f188b12c157348e39` PID 588，active/running、NRestarts 0；本輪不部署或重啟這些服務。
 
 私人索引 `artifacts/private/mini-feature-20270101` 保留 1.0.2 來源摘要、被改動來源的精確還原包、原編譯及 revision 失敗與後续成功結果。小程序候選公共來源有 Git；資料副本與私人結果不提交。費用／結算／分房、其他管理編輯器、收款碼、外觀、直播、後台與通知仍未完成。
+
+## 實際體驗包
+
+客戶端來源 `b81b12f7e5363ad95dcb68f4f0f9874fa7b75e40` 已整合並推送 main，git.dan.tw 與 GitHub 的分支 SHA 分別核對一致，`check_release_source.py` 核准。打包期間用乾淨、恰為實際 API `6eb0cb0bc7a1180866803d38dd738d9d1b3483a3` 的 checkout 核對後端；每個客戶端檔案逐一對照固定 Git 來源，唯一構建轉換為 `SERVICE_BUILD=true`。
+
+官方 CLI 上傳 1.0.3 成功，後台時間為 2027-01-01 13:33:36（Asia/Taipei）；備註為「新增歌曲搜索和公开歌单导入、番剧歌曲会唱标记及活动歌单回复」。服務包含 124 份選定檔案，官方上傳內容 460,687 bytes；manifest SHA256 `93b6eaa65737887c40ade47a5006b5cb51d31c7b950699b507cd4e939e0da035`。固定包再次通過 TypeScript、微信 Babel／ES5、wcc 與 wcsc；成功後立即退役暫存包，以 Git 與 manifest 重建，不永久留第二份來源或依賴。
+
+後台顯示開發版本 1.0.3 的「體驗版」狀態，掃碼彈窗路徑為 `pages/index/index`，二維碼標示 1 月 8 日前有效。管理員可用最新體驗碼測試歌曲搜尋／匯入、動畫會唱標記與活動歌單回覆；其他體驗成員由使用者自行加入。1.0.2 的手機登入、活動與喜好驗收保持，不能代替 1.0.3 新功能的真機驗收。
