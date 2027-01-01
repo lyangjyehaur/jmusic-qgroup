@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "kind": "reviewed-bot-compatibility",
+  "apiCommit": "9b75271e818d7ebe56f2ff9f521c37668e9813da",
+  "botCommit": "44ba51f5f6524f3d6295005f188b12c157348e39",
+  "candidateBotFingerprint": "ba6cb227e50270b82a6ac4d2d5ad674352e671746cb3d77b86e6e5c2157f44ce",
+  "retainedBotFingerprint": "ede80b6fe58bf78d69f0abff53e9cf861a7d219a1c4b410d537749c26671bcdb",
+  "evidenceSHA256": "512f5c353de803d8aa12c1fda6da7823497d53db9489c252a7d25e620641b745",
+  "verifiedAt": "2027-01-01T09:35:06.475431+00:00",
+  "verification": {
+    "schemaUnchanged": true,
+    "outboxUnchanged": true,
+    "settingsUnchanged": true,
+    "retainedBotVerified": true,
+    "externalDeliveryDisabled": true,
+    "isolatedChecksPassed": true,
+    "coreCases": 248,
+    "browserCases": 237,
+    "actualUICases": 12,
+    "retainedBotCases": 78,
+    "originalHTTPReads": 572,
+    "pendingQQCases": 16,
+    "wechatQualificationCases": 11
+  },
+  "notes": "API application, packages, deploy tools and runtime build inputs are byte-identical to the fixed application accepted on the latest sanitized snapshot. Ordinary WeChat accounts create isolated boards; original QQ qualifications and existing website scopes remain. 572 original reads, 16 pending QQ steps, 78 replies using the actual retained bot source and 12 pages using the exact deployed frontend passed. No schema, outbox, settings or bot runtime change. This review does not establish phone acceptance, platform declarations or publication."
+}
