@@ -115,7 +115,10 @@ test('withdrawal requests retain the original place until an authorized manager 
   expect((await context.request.post('/api/v2/activities/'+id+'/registration',{headers:await headers(context),data:{...input,previewToken:prepared.token,conditionsVersion:prepared.conditionsVersion,acceptConditions:true,acceptPartial:true,confirm:true}})).status()).toBe(200);
   const own=(await current(context,id)).people.find((p:{isMe:boolean})=>p.isMe);await page.goto(base(id)+'?view=roster&person='+own.id+'&preset=withdraw');await page.getByLabel('原因（必填）',{exact:true}).fill('行程衝突');await savePerson(page);expect((await current(context,id)).people[0]).toMatchObject({status:'confirmed',withdrawalRequested:true});
   await login(context);await page.goto(base(id));
-  await page.getByRole('link',{name:/^處理 .+ 的退出申請$/}).click();
+  const request=page.getByRole('link',{name:/^處理 .+ 的退出申請$/});
+  await expect(request).toHaveText('處理');
+  await expect(page.locator('#participants .participant-request')).toHaveText('申請退出');
+  await request.click();
   await expect(page.getByRole('dialog',{name:'處理退出申請'})).toContainText('行程衝突');
   await page.getByLabel('原因（必填）',{exact:true}).fill('已協調退出');await savePerson(page);
   await expect(page).toHaveURL(base(id));
@@ -323,7 +326,8 @@ test('host edits the selected person in place and returns to the filtered roster
   await sheet.getByLabel('公開備註',{exact:true}).fill('提早到場');
   await sheet.getByRole('button',{name:'保存報名資料'}).click();
   await expect(page).toHaveURL(base(id)+'?q=keep');
-  await expect(person).toContainText('提早到場');
+  await expect(person).toHaveText('管理');
+  await expect(page.locator('#participants .participant-note')).toHaveText('提早到場');
   await expect(page.getByLabel('搜尋參加人員')).toHaveValue('小藍');
   await page.getByRole('link',{name:'新增報名',exact:true}).click();
   await expect(page.getByRole('dialog',{name:'新增報名'}).locator('#signup-name-0')).toBeVisible();

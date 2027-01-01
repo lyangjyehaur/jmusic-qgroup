@@ -105,7 +105,8 @@ test.describe('music preview',()=>{
       await expect(row.getByRole('link',{name:/成分/})).toHaveCount(0);
       await expect(row.locator('.music-affordance')).toHaveCount(0);
       await expect(page.getByRole('dialog',{name:'音樂成分'})).toHaveCount(0);
-      await expect(roster.getByRole('button',{name:'查看 未認領同行 的成分'})).toBeVisible();
+      await expect(roster.getByRole('button',{name:'查看 未認領同行 的成分'})).toHaveCount(0);
+      await expect(roster.getByRole('link',{name:'管理 未認領同行 的報名'})).toHaveText('管理');
       for(const width of [320,390,1440])for(const theme of ['light','dark'] as const){
         await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -156,6 +157,33 @@ test.describe('music preview',()=>{
     await expect(page.locator('#participants')).toBeFocused();
     await expect(page.locator('#participants li')).toHaveCount(3);
   });
+  test('the name and portrait open music beside an independent roster action',async({page,context})=>{
+    await music(context,'bob');await music(context,'alice');
+    await page.setViewportSize({width:320,height:660});
+    await page.goto('/beta/activities/listen#participants');
+    const row=page.locator('#participants .beta-participant-row').filter({hasText:'小白'});
+    const profile=row.getByRole('button',{name:'查看 小白 的成分'});
+    const manage=row.getByRole('link',{name:'管理 小白 的報名'});
+    await expect(manage).toHaveText('管理');
+    await expect(profile.locator('.music-affordance')).toHaveCount(0);
+    const box=await manage.boundingBox(),left=await profile.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(left!.x+left!.width).toBeLessThanOrEqual(box!.x);
+    for(const target of ['.participant-name','.avatar']){
+      await profile.locator(target).click();
+      await expect(page.getByRole('dialog',{name:'音樂成分'})).toContainText('Aimer');
+      await expect(page).toHaveURL('/beta/activities/listen#participants');
+      await page.keyboard.press('Escape');
+      await expect(profile).toBeFocused();
+    }
+    await manage.click();
+    await expect(page.getByRole('dialog',{name:'管理報名'})).toBeVisible();
+    await expect(page.getByRole('dialog',{name:'音樂成分'})).toHaveCount(0);
+    await page.getByRole('button',{name:'返回參加人員'}).click();
+    await expect(page).toHaveURL('/beta/activities/listen#participants');
+    await expect(manage).toBeFocused();
+  });
   test('shows complete music in the dialog and closes back to the same participant',async({page,context})=>{
     await music(context,'bob');await music(context,'alice');
     await page.setViewportSize({width:320,height:680});
@@ -192,8 +220,11 @@ test.describe('music preview',()=>{
     await expect(person).toBeFocused();
     await expect(page).toHaveURL('/beta/activities/listen');
     await expect(person).toBeInViewport();
-    await page.getByRole('button',{name:'查看 未認領同行 的成分'}).click();
-    await expect(dialog).toContainText('尚未關聯成分');
+    const guest=page.locator('#participants li').filter({hasText:'未認領同行'});
+    await expect(guest).toContainText('同行原文');
+    await expect(guest.getByRole('link',{name:'邀請本人認領'})).toBeVisible();
+    await guest.locator('.participant-name').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
   test('does not reveal a linked profile before the viewer has music',async({page,context})=>{
     await music(context,'bob');await login(context,'alice');
