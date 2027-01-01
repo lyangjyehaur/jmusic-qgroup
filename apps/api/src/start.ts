@@ -1,4 +1,4 @@
-import {wechatProvider} from './wechat-provider';
+import {wechatRuntime} from './wechat-runtime';
 import { groupAdmissionConfig } from './group-admission';
 import { localImgproxy } from './anime-imgproxy';
 import { runtimeInfo,webRuntimeConfig } from '@qgroup/runtime';
@@ -21,6 +21,7 @@ import {createLiveRuntime} from './live-runtime';
 const version=runtimeInfo('web');
 if(process.argv.length>2){if(process.argv.length!==3||process.argv[2]!=='--version')throw Error('Unsupported web argument');process.stdout.write(JSON.stringify(version)+'\n');process.exit(0);}
 const {port,host,origin,database,production}=webRuntimeConfig(process.env);
+const wechatOptions=wechatRuntime(process.env);
 const groupNameWebhook=groupNameWebhookConfig(process.env,join(dirname(resolve(database)),'group-name-notification.json'));
 const groupNameWebhooks=scopedGroupNameWebhookConfigs(process.env.REBUILD_GROUP_NAME_SCOPED_CONFIG);
 if(groupNameWebhook&&groupNameWebhooks.length)throw Error('Choose explicit legacy or scoped group name configuration');
@@ -39,7 +40,7 @@ let app:ReturnType<typeof createApp>;
 let live:ReturnType<typeof createLiveRuntime>;
 try {
 live=createLiveRuntime(database,process.env);
-const options={ live, groupAdmission:groupAdmissionConfig(process.env), playlistParser: createPlaylistParser(process.env), db, origin, groupNameWebhook,groupNameWebhooks,runtimeInfo:version, legacyHistory, qq: qqProvider(origin), wechat:wechatProvider(), animeProvider: createAnimeProvider(animeRelayFetcher(process.env)), animePosterFetcher: animeRelayFetcher(process.env), animePosterTransform:posterTransform, logger: true, musicTrendSampling: true, activityFormationScheduling: true, adminCredentialHash: () => process.env.REBUILD_ADMIN_KEY_HASH ?? '', botEnabledDefault: process.env.REBUILD_BOT_ENABLED === '1',
+const options={ live, groupAdmission:groupAdmissionConfig(process.env), playlistParser: createPlaylistParser(process.env), db, origin, groupNameWebhook,groupNameWebhooks,runtimeInfo:version, legacyHistory, qq: qqProvider(origin), ...wechatOptions, animeProvider: createAnimeProvider(animeRelayFetcher(process.env)), animePosterFetcher: animeRelayFetcher(process.env), animePosterTransform:posterTransform, logger: true, musicTrendSampling: true, activityFormationScheduling: true, adminCredentialHash: () => process.env.REBUILD_ADMIN_KEY_HASH ?? '', botEnabledDefault: process.env.REBUILD_BOT_ENABLED === '1',
   activityBot:{enabled:process.env.REBUILD_BOT_ENABLED==='1',scheduleEnabled:process.env.REBUILD_BOT_SCHEDULE!=='0',keyboard:process.env.REBUILD_BOT_KEYBOARD==='1',personalQueue:process.env.REBUILD_BOT_PERSONAL_QUEUE==='1',baseURL:process.env.REBUILD_BOT_BASE_URL??origin,...(process.env.REBUILD_BOT_BROADCAST_KINDS?.trim()?{broadcastKinds:process.env.REBUILD_BOT_BROADCAST_KINDS.split(',').map(kind=>kind.trim()).filter(Boolean)}:{})},
   ...(frontendRoot?{frontendRoot}:existsSync(staticRoot)?{staticRoot}:{}) };
 if(kind==='group'){

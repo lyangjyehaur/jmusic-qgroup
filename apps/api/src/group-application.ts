@@ -27,7 +27,7 @@ import {registerPublicAPI} from './public-api';
 import {createOriginalPublicSource} from './group-original-public-source';
 
 export interface GroupAppOptions extends HttpApplicationOptions,GroupRouteOptions,GroupServiceOptions {
- wechat?:WechatProvider; wechatPublicPath?:string; sessionCookie?:SessionCookie;
+ wechat?:WechatProvider; wechatSigningSecret?:string; wechatPublicPath?:string; sessionCookie?:SessionCookie;
  live?:LiveOptions;
  groupAdmission?:GroupAdmissionOptions;
  now?:()=>Date;csrfSecret?:string;qq?:QQProvider;publicAPIKeys?:()=>string;animePosterFetcher?:typeof fetch;animePosterTransform?:(filename:string)=>Promise<Buffer>;
@@ -50,7 +50,7 @@ export function createGroupApplication(options:GroupAppOptions){
   registerApplicationRequests(app,services.guard);
   registerApplicationHealth(app,options,GROUP_SCHEMA_VERSION);
   registerAuth(app,db,security,now,options.qq,services.musicClaims,recordBlockedLogin,!!options.live&&!!originalAdmin);
-  registerWechatAuth(app,db,security,now,options.wechat,options.wechatPublicPath);
+  registerWechatAuth(app,db,security,now,options.wechat,options.wechatPublicPath,options.wechatSigningSecret);
   registerAccountDevices(app,db,security,now);
   registerPrivacyConsent(app,db,security,now);
   registerPersonalSongs(app,db,security,now,options.songSearch,options.songArtwork,options.playlistParser);

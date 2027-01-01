@@ -1,5 +1,7 @@
 # 服務分布與維護入口
 
+2027-01-01 小程序體驗版仍在本機準備，尚未部署。計畫沿用 server2 的 `qgroup-native@web.service`、正常 HTTPS 網站 API 與持久化業務 SQLite；不新增服务、端口、資料副本或 bot。web 配置新增獨立微信簽署金鑰檔 `/etc/qgroup-native/wechat-session-secret`，連同 AppSecret 由私密憑證流程保全，原資料與 bot 設定保持。實際安裝、運行版本及核對時間須在發布後另記；見[小程序發布準備](miniprogram-release.md)。開發用 `/mini-preview` 與已登入的記憶體預覽保持，不作其他用戶的體驗後端。
+
 2026-12-31 13:26:24（Asia/Taipei）完成[Beta 首屏、活動與版本更新](releases/2026-12-31-beta-postlaunch.md)發布後核對。前端 2c1be7a41a4553327baf227da7153a12356762ae，API a73bb377f4983c53eb85ec190d9c4e0be4e260a7，PID 589。官方 bot 44ba51f5f6524f3d6295005f188b12c157348e39，PID 588。兩個服務皆為 active/running，切換前後程序和啟動時間相同。發布範圍為 web（frontend），文件同步範圍為 none。原有服務、連接埠、資料表、備份與投遞設定保持。
 
 目前原生切換工具固定 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`；備份 adapter 固定 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，原 scoped verifier／固定 Node／配置／timer 沿用。前次應用、SQLite 暫存權限與多群交接證據分別見[退群標識](releases/2026-12-23-beta-roster-fix.md)、[暫存權限](releases/2026-12-21-native-tmp-permissions.md)與[多群切換](releases/2026-12-21-multi-group.md)。main 與文件提交不代替上述運行來源。

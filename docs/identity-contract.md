@@ -85,6 +85,8 @@ Migration 5 僅新增 browser_accounts、device_links、account_audit、attendee
 
 ## 微信小程序登入（本機候選，未發布）
 
+體驗版發布準備見 [小程序發布](miniprogram-release.md)。啟用微信的正常 production web 另須 `REBUILD_WECHAT_SESSION_SECRET_FILE`，其私密 64 hex 金鑰只簽署微信配對與登入結果，跨重啟保留；不改動原網站／QQ 的 CSRF 與授權語意。服務端先保留原持久化資料庫及憑證，再安排發布，不能以重建私人副本代替。
+
 本輪發布範圍 `none`；若安排運行程式發布，候選影響為 `web` 的 API。新增接口不修改 schema 或 bot 投遞格式；正式發布仍須核對實際運行組合。
 
 - 小程序取得 `wx.login` code，由後端交換 OpenID。以 `(wechat, AppID, OpenID)` 辨識；不把 AppSecret、session_key 或 UnionID 傳回小程序，不用稱呼比對帳號。

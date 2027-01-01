@@ -101,7 +101,7 @@ import { ScopedGroupNameWebhook, type ScopedGroupNameWebhookConfig } from './sco
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { wechat?:WechatProvider; wechatPublicPath?:string; sessionCookie?:SessionCookie; live?:LiveOptions; groupAdmission?:GroupAdmissionOptions; playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { wechat?:WechatProvider; wechatSigningSecret?:string; wechatPublicPath?:string; sessionCookie?:SessionCookie; live?:LiveOptions; groupAdmission?:GroupAdmissionOptions; playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
@@ -169,7 +169,7 @@ export function createApp(options: AppOptions) {
     registerApplicationRequests(app,privacy.guard);
     registerApplicationHealth(app,options,REBUILD_SCHEMA_VERSION);
     registerAuth(app, db, security, now, options.qq, musicClaims, recordBlockedLogin, !!options.live);
-    registerWechatAuth(app,db,security,now,options.wechat,options.wechatPublicPath);
+    registerWechatAuth(app,db,security,now,options.wechat,options.wechatPublicPath,options.wechatSigningSecret);
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     if(options.live)attachLive(app,options.live,security,admin,now);

@@ -59,6 +59,21 @@ export function createOriginalBackupImage(db:DB,entries:GroupStoredIntent[]){
      insert.run(value.__native_rowid,...names.map(name=>table.name==='rebuild_schema'&&name==='version'?REBUILD_SCHEMA_VERSION:value[name]));
     }
    }
+   // Native receipts still reference request_results. New original-group music
+   // writes store their parent in group_request_results; retain that exact row.
+   // Other groups and unreferenced scoped operations remain in the group archive.
+   const resultColumns=['user_id','request_key','signature','response_json','response_status','created_at'];
+   const parent=copy.prepare('SELECT '+resultColumns.map(ident).join(',')+' FROM request_results WHERE user_id=? AND request_key=?').safeIntegers(true);
+   const append=copy.prepare('INSERT INTO request_results('+resultColumns.map(ident).join(',')+') VALUES(?,?,?,?,?,?)');
+   for(const receipt of db.prepare(`SELECT r.user_id,r.request_key,r.signature,r.response_json,r.response_status,r.created_at
+    FROM music_profile_receipts p JOIN group_request_results r
+    ON r.group_id=p.group_id AND r.user_id=p.user_id AND r.request_key=p.request_key
+    WHERE p.group_id=? ORDER BY p.user_id,p.request_key`).safeIntegers(true).iterate(source.groupId) as Iterable<Record<string,unknown>>){
+    const previous=parent.get(receipt.user_id,receipt.request_key) as Record<string,unknown>|undefined;
+    if(previous){
+     if(resultColumns.some(name=>previous[name]!==receipt[name]))throw Error('Original backup receipt parent conflicts with retained native result');
+    }else append.run(...resultColumns.map(name=>receipt[name]));
+   }
    // Restore counters without float conversion, including absent counters and
    // unused AUTOINCREMENT tables. Never activate native insertion triggers.
    copy.exec('DELETE FROM sqlite_sequence');

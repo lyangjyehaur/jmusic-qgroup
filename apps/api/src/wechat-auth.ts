@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { completeGroupAdmission, requireGroupAdmission } from '@qgroup/database';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { DomainError } from '@qgroup/domain';
 import { PRIVACY_VERSION, WechatStart, WechatStatusQuery, WechatFinish, WechatBinding, WechatBind } from '@qgroup/contracts';
 import { hash, accountScope, type Device, type Security } from './security';
@@ -13,16 +13,19 @@ import { originalGroupSource } from './group-original-source';
 
 interface Attempt { id: string; token_hash: string; user_id: string | null; app_id: string; status: string; expires_at: string; openid: string | null; return_path: string; privacy_version: string }
 interface State { requestId: string; signature: string; target?: string; createdNickname?: string }
-export function registerWechatAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider?: WechatProvider, publicPath = '') {
+export function registerWechatAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider?: WechatProvider, publicPath = '', signingSecret?: string) {
   if (!/^(?:\/[a-z0-9-]+)?$/.test(publicPath)) throw Error('Invalid WeChat public path');
+  if (signingSecret !== undefined && !/^[a-f0-9]{64}$/.test(signingSecret)) throw Error('Invalid WeChat signing key');
+  // Keep this key separate from website/QQ CSRF and authorization semantics.
+  const sign = signingSecret === undefined ? security.privateSignature : (value: string) => createHmac('sha256', signingSecret).update(value).digest('hex');
   const stamp = () => now().toISOString();
   const fail = (code: string, message: string, status = 409): never => { throw new DomainError(code, message, status); };
   const configured = () => provider ?? fail('WECHAT_NOT_CONFIGURED', '微信登入尚未配置', 503);
   const idFor = (device: Device, requestId: string) => hash('wechat:' + device.tokenHash + ':' + requestId);
   const state = (row: Attempt): State => JSON.parse(row.return_path) as State;
-  const keyFor = (id: string) => security.privateSignature('wechat-binding:' + id);
+  const keyFor = (id: string) => sign('wechat-binding:' + id);
   const pairFor = (id: string) => (Number.parseInt(hash(keyFor(id)).slice(0, 8), 16) % 1000000).toString().padStart(6, '0');
-  const tokenFor = (row: Attempt) => security.privateSignature('wechat-session:' + row.id + ':' + row.token_hash);
+  const tokenFor = (row: Attempt) => sign('wechat-session:' + row.id + ':' + row.token_hash);
   const rowFor = (id: string) => db.prepare("SELECT * FROM login_attempts WHERE id=? AND provider='wechat' AND app_id=?").get(id, configured().clientId) as Attempt | undefined;
   function active(row: Attempt | undefined): Attempt {
     if (!row || row.expires_at <= stamp() || row.privacy_version !== PRIVACY_VERSION) return fail('WECHAT_EXPIRED', '微信登入請求已失效，請重新登入');
@@ -53,7 +56,7 @@ export function registerWechatAuth(app: FastifyInstance, db: DB, security: Secur
   app.post('/api/v2/auth/wechat/start', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async request => {
     const data = WechatStart.parse(request.body), device = security.write(request), wx = configured();
     if (device.kind !== 'visitor') return fail('ALREADY_LOGGED_IN', '目前已登入，請先確認目前帳號');
-    const id = idFor(device, data.requestId), signature = security.privateSignature('wechat-code:' + data.code);
+    const id = idFor(device, data.requestId), signature = sign('wechat-code:' + data.code);
     const reserved = db.transaction(() => {
       const previous = rowFor(id);
       if (previous) {
