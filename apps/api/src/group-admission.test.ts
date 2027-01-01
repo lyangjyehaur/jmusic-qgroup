@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, chmodSync,
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import Database from 'better-sqlite3';
+import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openDatabase, migrateGroupIsolation } from '@qgroup/database';
 import {createGroupApplication} from './group-application';
@@ -37,7 +38,8 @@ async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: Re
     writeFileSync(join(directory,'index.html'),`<html lang="zh-Hant"><head><meta name="qgroup-build" content="${hash('auth-shell')}" /></head><body>auth-shell</body></html>`);
     symlinkSync(directory,join(frontendRoot,'current'));
   }
-  const appOptions={db:site,origin,now:()=>time,qq:provider,groupAdmission:settings,frontendRoot,runtimeInfo:frontend?{service:'web',runtime:'typescript',version:1,source:'origin-main',commit:'a'.repeat(40),tree:'d'.repeat(40)}:undefined,pairedBackupScheduling:false,adminCredentialHash:()=>hash('R'.repeat(32))} satisfies Parameters<typeof createApp>[0];let app=createApp(appOptions);route?.(app);await app.ready();
+  const wechatExchange=async (_code:string)=>({subject:'wechat-device'});
+  const appOptions={db:site,origin,now:()=>time,qq:provider,wechat:{clientId:'wx1234567890abcdef',exchange:wechatExchange},groupAdmission:settings,frontendRoot,runtimeInfo:frontend?{service:'web',runtime:'typescript',version:1,source:'origin-main',commit:'a'.repeat(40),tree:'d'.repeat(40)}:undefined,pairedBackupScheduling:false,adminCredentialHash:()=>hash('R'.repeat(32))} satisfies Parameters<typeof createApp>[0];let app=createApp(appOptions);route?.(app);await app.ready();
   cleanups.push(async()=>{await app.close();store.close();site.close();rmSync(root,{recursive:true,force:true});});
   const advance=(n=1000)=>{time=new Date(time.getTime()+n);};
   const event=(type:string,extra:Record<string,unknown>={},step=1)=>{seq+=step;store.record({op:0,t:type,s:seq,id:'event-'+seq,d:{group_openid:config.group,member_openid:'person',timestamp:Math.floor(time.getTime()/1000),union_openid:subject,...extra}});};
@@ -50,6 +52,40 @@ async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: Re
   return{now:()=>time,site,root,store,settings,reader,app,event,message,bind,advance,browser,get,post,useGroups};
 }
 describe('official group admission and all-device revocation',()=>{
+  it.each(['single','group'] as const)('lets an unqualified WeChat device reach account binding while retaining all original fences (%s)',async composition=>{
+    const s=await setup();if(composition==='group')await s.useGroups();
+    const guest=await s.browser(),requestId=randomUUID(),startBody={requestId,code:'device-code',confirm:true,acceptPrivacy:true,privacyVersion:PRIVACY_VERSION};
+    expect(guest.groupAccess).toMatchObject({mode:'enforce',state:'login_required',allowed:false});
+    for(const url of ['/auth/wechat/bind','/auth/wechat/bind.js']){const r=await s.get(guest,url);expect(r.statusCode,r.body).toBe(200);expect(r.headers['cache-control']).toBe('no-store');}
+    for(const url of ['/api/v2/activities','/api/v2/me/music','/auth/wechat/bind/other','/api/v2/auth/wechat/other'])expect((await s.get(guest,url)).json().code).toBe('GROUP_ACCESS_REQUIRED');
+    for(const patch of [{origin:'https://wrong.invalid'},{'x-csrf-token':'0'.repeat(64)},{'x-account-scope':'wrong'}])expect((await s.post(guest,'/api/v2/auth/wechat/start',startBody,patch)).statusCode).toBeGreaterThanOrEqual(400);
+    const started=await s.post(guest,'/api/v2/auth/wechat/start',startBody);expect(started.statusCode,started.body).toBe(200);expect(started.json().status).toBe('unbound');
+    expect((await s.post(guest,'/api/v2/auth/wechat/start',startBody)).json()).toEqual(started.json());
+    expect((await s.get(guest,'/api/v2/auth/wechat/status?requestId='+requestId)).json()).toEqual(started.json());
+    expect((await s.get(guest,'/api/v2/auth/wechat/status?requestId='+requestId,{'x-account-scope':'wrong'})).json().code).toBe('ACCOUNT_CHANGED');
+    const other=await s.browser();expect((await s.get(other,'/api/v2/auth/wechat/status?requestId='+requestId)).json().status).toBe('not_found');
+    const tables=['users','external_identities','browser_sessions','account_audit',...composition==='group'?['group_memberships','group_member_profiles']:[]],before=tables.map(table=>s.site.prepare('SELECT * FROM '+table+' ORDER BY rowid').all());
+    const create=await s.post(guest,'/api/v2/auth/wechat/finish',{requestId,confirm:true,createAccount:true,nickname:'unqualified',acceptPrivacy:true,privacyVersion:PRIVACY_VERSION});expect(create.json().code).toBe('GROUP_ACCESS_REQUIRED');expect(create.headers['set-cookie']).toBeUndefined();
+    expect(tables.map(table=>s.site.prepare('SELECT * FROM '+table+' ORDER BY rowid').all())).toEqual(before);
+    const binding=Object.fromEntries(new URLSearchParams(new URL(started.json().bindingUrl).hash.slice(1))),body={...binding,confirm:true,acceptPrivacy:true,privacyVersion:PRIVACY_VERSION};
+    const memberBefore=await s.browser('kanban_session=fixture-bob');expect((await s.post(memberBefore,'/api/v2/auth/wechat/bind',body)).json().code).toBe('GROUP_ACCESS_REQUIRED');
+    s.bind();s.message();const member=await s.browser(memberBefore.cookie);expect(member.groupAccess.allowed).toBe(true);
+    const membership=composition==='group'?s.site.prepare('SELECT * FROM group_memberships ORDER BY rowid').all():null;
+    const bound=await s.post(member,'/api/v2/auth/wechat/bind',body);expect(bound.statusCode,bound.body).toBe(200);
+    const ready=await s.get(guest,'/api/v2/auth/wechat/status?requestId='+requestId);expect(ready.statusCode,ready.body).toBe(200);expect(ready.json()).toMatchObject({status:'ready',nickname:member.nickname});expect(ready.body).not.toContain('wechat-device');
+    const done=await s.post(guest,'/api/v2/auth/wechat/finish',{requestId,confirm:true});expect(done.statusCode,done.body).toBe(200);expect(done.json().scope).toBe(member.scope);
+    const mini=await s.browser(String(done.headers['set-cookie']).split(';')[0]);expect(mini).toMatchObject({authenticated:true,scope:member.scope,administrator:false,groupAccess:{allowed:true}});
+    expect((await s.get(mini,'/api/v2/activities')).statusCode).toBe(200);expect((await s.browser(member.cookie)).scope).toBe(member.scope);
+    if(composition==='group')expect(s.site.prepare('SELECT * FROM group_memberships ORDER BY rowid').all()).toEqual(membership);
+    s.advance();s.event('GROUP_MEMBER_REMOVE');
+    for(const url of ['/api/v2/activities','/api/v2/me/music','/api/v2/auth/wechat/status?requestId='+requestId])expect((await s.get(url.includes('/wechat/')?guest:mini,url)).json().code).toBe('GROUP_ACCESS_REQUIRED');
+    expect((await s.post(guest,'/api/v2/auth/wechat/finish',{requestId,confirm:true})).json().code).toBe('GROUP_ACCESS_REQUIRED');
+    expect((await s.post(mini,'/api/v2/auth/logout',{confirm:true})).statusCode).toBe(200);
+    s.site.prepare("INSERT INTO panel_blacklist VALUES('bob',1,1,?)").run(s.now().toISOString());
+    expect((await s.get(member,'/auth/wechat/bind')).json().code).toBe('ACCOUNT_BLOCKED');
+    expect(s.site.pragma('foreign_key_check')).toEqual([]);
+  });
+
   it.each(['single','group'] as const)('preserves original registered music reads through observer changes (%s)',async composition=>{
     const s=await setup();s.bind();s.message();
     s.site.prepare("INSERT INTO external_identities VALUES('qq','12345',?,'alice','QQ','before')").run('B'.repeat(32));

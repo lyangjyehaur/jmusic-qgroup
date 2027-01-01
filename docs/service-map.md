@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-2027-01-01 小程序體驗版仍在本機準備，尚未部署。計畫沿用 server2 的 `qgroup-native@web.service`、正常 HTTPS 網站 API 與持久化業務 SQLite；不新增服务、端口、資料副本或 bot。web 配置新增獨立微信簽署金鑰檔 `/etc/qgroup-native/wechat-session-secret`，連同 AppSecret 由私密憑證流程保全，原資料與 bot 設定保持。實際安裝、運行版本及核對時間須在發布後另記；見[小程序發布準備](miniprogram-release.md)。開發用 `/mini-preview` 與已登入的記憶體預覽保持，不作其他用戶的體驗後端。
+2027-01-01 10:24:18（Asia/Taipei）完成[微信體驗版發布](releases/2027-01-01-wechat-experience.md)後唯讀核對。API `6c1955691425034a9ba8b120e393e8e960ba5e61`，PID 272308；前端 `aa25e8a793505df1d5acb7b760c48378d97582e6`，API pin `6c1955691425034a9ba8b120e393e8e960ba5e61`；官方 bot `44ba51f5f6524f3d6295005f188b12c157348e39`，PID 588 與切換前一致。兩服務 active/running、healthy、NRestarts 0，schema22／live schema2 與原設定保持。發布範圍 `web`（API 與必要前端）；文件同步 `none`。
 
-2026-12-31 19:08:51（Asia/Taipei）完成[Beta 報名、活動詳情、列表與同好](releases/2026-12-31-beta-flow.md)發布後核對。前端 4b24071e0e12cca5bd5d88034377bd6038ab2498，API 2edb077abd0c4d5693ff02bd8c5ef942025eda1e，PID 137418。官方 bot 44ba51f5f6524f3d6295005f188b12c157348e39，PID 588。兩個服務皆為 active/running，bot 程序和啟動時間不變。發布範圍為 web（frontend 和 API），文件同步範圍為 none。原有服務、連接埠、資料結構、備份與投遞設定保持。
+小程序 1.0.1 已設為管理員先驗收的體驗版，沿用 server2 正常 HTTPS API、持久化業務 SQLite 與 `qgroup-native@web.service`，不新增常駐服務、端口或業務資料副本。新增私密檔 `/etc/qgroup-native/wechat-app-secret`、`wechat-session-secret`，服務帳號 0600，父目錄 root:qgroupsvc 0710；以獨立私密憑證流程保全，不放網站備份。新配對備份實際排程、逐檔摘要與 FK 已核對。微信後台備案「管局審核中」；手機驗收与正式版本審核仍待完成，見[小程序發布](miniprogram-release.md)。開發用 `/mini-preview` 與已登入記憶體預覽保持。
 
 目前原生切換工具固定 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`；備份 adapter 固定 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，原 scoped verifier／固定 Node／配置／timer 沿用。前次應用、SQLite 暫存權限與多群交接證據分別見[退群標識](releases/2026-12-23-beta-roster-fix.md)、[暫存權限](releases/2026-12-21-native-tmp-permissions.md)與[多群切換](releases/2026-12-21-multi-group.md)。main 與文件提交不代替上述運行來源。
 
@@ -29,6 +29,7 @@
 ```mermaid
 flowchart LR
   browser[使用者瀏覽器] --> ingress[server2 HTTPS 入口]
+  mini[微信小程序] --> ingress
   ingress --> web[server2 網站 API 與前端]
   web --> db[(server2 業務 SQLite)]
   official[server2 官方 bot] --> db
@@ -175,7 +176,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | 對象 | 操作依據 | 必須保全／核對 |
 | --- | --- | --- |
 | server2 API／官方 bot | [發布政策](deployment-policy.md)、[server2 保全流程](../README.md#server2-部署与保全) | 先確定 web／bot／both，固定來源與版本包 manifest／Node 摘要，驗證 schema／outbox、前端綁定及實際未更新服務的組合；不並行啟動兩個投遞者 |
-| server2 前端 | [前端獨立發布](frontend-release.md)、[本輪實際版本](releases/2026-12-31-beta-flow.md) | 核對靜態 manifest／逐檔摘要與 API pin，保留舊分頁 assets 及必要回退包；純前端修改不重啟 API／bot |
+| server2 前端 | [前端獨立發布](frontend-release.md)、[本輪實際版本](releases/2027-01-01-wechat-experience.md) | 核對靜態 manifest／逐檔摘要與 API pin，保留舊分頁 assets 及必要回退包；純前端修改不重啟 API／bot |
 | server2 imgproxy | [海報指南](anime-music-posters.md)、[基礎發布紀錄](releases/2026-11-29-server2-anime-imgproxy.md) | 原圖目錄、私人簽名配置、固定上游映像；僅操作其獨立 Compose |
 | server4 番劇轉送 | [番劇模組資料出口](anime-module.md#私人網路資料出口)、[快取轉送紀錄](releases/2026-11-29-anime-cached-proxy.md) | 原 unit／current、金鑰、access；公開快取不等同本站業務資料 |
 | server4 Spotify／server5 parser | [解析服務指南](playlist-parser.md)、[實際發布與回退](releases/2026-12-03-playlist-resilience.md)、[故障排查](playlist-parser-troubleshooting.md) | 兩個 manifest、固定來源／映像、私人金鑰與網路規則；舊 parser 的 Spotify 直連仍有已知出網問題，不能稱為四平台完整回退 |
