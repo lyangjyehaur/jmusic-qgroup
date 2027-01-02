@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "kind": "reviewed-bot-compatibility",
+  "apiCommit": "726abe087c6ad61c087d57be5f6c51c96d6fccf2",
+  "botCommit": "44ba51f5f6524f3d6295005f188b12c157348e39",
+  "candidateBotFingerprint": "c5445349f312a19cfb88d9e9e7d2cc0bed3d61f782688cfed7c55bcdeb95925f",
+  "retainedBotFingerprint": "ede80b6fe58bf78d69f0abff53e9cf861a7d219a1c4b410d537749c26671bcdb",
+  "evidenceSHA256": "65eeee6c5db32e2d0e0e15c10e358ef3726fffdb3b94ce97cde91605e0823c10",
+  "verifiedAt": "2027-01-02T08:14:16.490440+00:00",
+  "verification": {
+    "schemaUnchanged": true,
+    "outboxUnchanged": true,
+    "settingsUnchanged": true,
+    "retainedBotVerified": true,
+    "externalDeliveryDisabled": true,
+    "isolatedChecksPassed": true,
+    "coreCases": 444,
+    "browserCases": 9,
+    "actualUICases": 12,
+    "retainedBotCases": 78,
+    "originalHTTPReads": 578,
+    "pendingQQCases": 16,
+    "wechatQualificationCases": 11
+  },
+  "notes": "API and mini runtime bytes are identical to the fixed 8f04733f3372deb95a99dc5afc84d3e2989ead51 candidate verified on the sanitized production snapshot. The selected API commit adds the corrected snapshot-relative account audit and durable activity reservation verification only. Existing original-group reads and pending QQ flows, exact retained bot replies, 12 actual deployed frontend pages, account/session recovery and complete paired backups passed. No schema, outbox or settings change. Ordinary accounts use fixed private reservations and exact activity grants. Phone acceptance, backend platform declarations and audit acceptance remain separate."
+}
