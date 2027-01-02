@@ -308,8 +308,6 @@
 .beta-app .music-affordance{display:flex;align-items:center;gap:var(--app-space-1);font-size:var(--app-font-compact);color:var(--muted);transition:color .2s,transform .24s var(--e)}
 .beta-app .music-affordance .icon{width:15px}
 .beta-app .person-link:is(:hover,:focus-visible) .music-affordance{color:var(--ink);transform:translateX(3px)}
-.beta-app .roster-more{width:100%;background:var(--soft);margin-top:var(--app-space-2)}
-.beta-app .roster-more[aria-expanded=true] svg{transform:rotate(180deg)}
 .beta-app .music-person{min-width:0;gap:var(--app-space-3);font-size:var(--beta-font-18);overflow-wrap:anywhere;padding-block:var(--app-space-1) var(--app-space-2)}
 .beta-app .music-scroll{max-height:max(100px,min(460px,calc(85dvh - 180px)));overflow-y:auto;overscroll-behavior:contain;min-width:0;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;padding-right:var(--app-space-1)}
 .beta-app .music-scroll section+section{margin-top:var(--app-space-5)}

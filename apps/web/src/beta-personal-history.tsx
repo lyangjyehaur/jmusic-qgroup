@@ -13,7 +13,7 @@ import {Link,useLocation,useSearchParams} from './router';
 type Entry=z.infer<typeof ListedActivity>;
 const source={betaFrom:betaMe};
 
-function PastCompany({roster,all,toggle}:{roster:ReturnType<typeof useConnectionRoster>;all:boolean;toggle:()=>void}){
+function PastCompany({roster}:{roster:ReturnType<typeof useConnectionRoster>}){
   const location=useLocation();
   if(roster.isError)return <BetaButton variant="quiet" onClick={()=>void roster.refetch()}>重新讀取同場名單</BetaButton>;
   if(!roster.isSuccess||!roster.isFetchedAfterMount)return <p role="status">正在讀取同場名單…</p>;
@@ -22,14 +22,11 @@ function PastCompany({roster,all,toggle}:{roster:ReturnType<typeof useConnection
   const peers=participants.filter(p=>!p.isMe&&p.connection?.shared.length);
   if(!peers.length)return <p>沒有公開共同喜好的同場成員。</p>;
   return <div className="past-company">
-    {peers.slice(0,all?peers.length:4).map(p=><Link key={p.id} to={'/beta/people/'+encodeURIComponent(p.connection!.profileId)}
+    {peers.map(p=><Link key={p.id} to={'/beta/people/'+encodeURIComponent(p.connection!.profileId)}
       state={{betaFrom:location.pathname+location.search}}>
       <Avatar name={p.name} url={p.avatarUrl} size={31}/><span><b>{p.name}</b><small>{p.connection!.shared.join(' · ')}</small></span>
       <ChevronRight className="icon" aria-hidden/>
     </Link>)}
-    {peers.length>4&&<BetaButton variant="quiet" aria-expanded={all} onClick={toggle}>
-      {all?'收起同好':'全部 '+peers.length+' 位同好'}
-    </BetaButton>}
   </div>;
 }
 
@@ -46,7 +43,6 @@ export function PersonalHistory({viewer,events,ready,requested,total,retry}:{
   const roster=useConnectionRoster(viewer,expanded?.id??'');
   // The focused peer is absent until the fresh, authorized roster arrives.
   useBetaListPosition(ready&&(!expanded||roster.isFetchedAfterMount||roster.isError),viewer.scope,true);
-  const all=params.get('peers')==='all';
   function change(key:string,value:string){
     const next=new URLSearchParams(params);
     if(value)next.set(key,value);else next.delete(key);
@@ -69,7 +65,7 @@ export function PersonalHistory({viewer,events,ready,requested,total,retry}:{
           {event.visibility==='public'&&<BetaButton variant="quiet" aria-expanded={open} aria-label={event.title+'的同場同好'}
             onClick={()=>change('company',open?'':event.id)}><UsersRound className="icon"/>同好<ChevronDown className="icon"/></BetaButton>}
         </div>
-        {open&&event.visibility==='public'&&<PastCompany roster={roster} all={all} toggle={()=>change('peers',all?'':'all')}/>}
+        {open&&event.visibility==='public'&&<PastCompany roster={roster}/>}
       </div>;
     })}
     {retry?<BetaButton className="past-more" variant="quiet" onClick={retry}>重新讀取過往報名</BetaButton>:

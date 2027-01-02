@@ -1,12 +1,11 @@
 import { RegistrationRecovery } from './activity-registration';
 import { EventConnections,PairSongs,useEventSongs,useConnectionRoster } from './beta-event-connections';
-import {returningToClaimLink} from './beta-list-navigation';
 import { BetaActions } from './beta-compatible-workspace';
 import { BetaButton, BetaInput } from './beta-ui';
 import { type MouseEvent, useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from './router';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Headphones, Plus, UserRoundPen } from 'lucide-react';
+import { ChevronRight, Headphones, Plus, UserRoundPen } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoster, ActivityView, Viewer } from '@qgroup/contracts';
 import { betaLoginLink, betaChildState } from './beta-navigation';
@@ -123,7 +122,6 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
   const intent=betaRosterIntent(params);
   const managing=intent==='manage'&&location.state?.rosterPanel===id?params.get('person'):null;
   const returning=location.hash==='#participants'||!!requested||intent==='participants';
-  const [expanded,setExpanded]=useState(returning||returningToClaimLink(viewer.scope,location.key));
   const [selected,setSelected]=useState<string|null>(()=>viewer.authenticated&&people.some(p=>p.id===requested&&!musicBlocked(p))?requested:null);
   const root=useRef<HTMLElement>(null);
   const participantTrigger=useRef<HTMLElement|null>(null);
@@ -144,7 +142,6 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
       return ()=>cancelAnimationFrame(frame);
     }
     if(returning){
-      setExpanded(true);
       (requested?participantTrigger.current:root.current)?.scrollIntoView({block:requested?'nearest':'start'});
     }
   },[returning,managing,requested]);
@@ -164,15 +161,14 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
   const panelLink=(to:string)=>({to,preventScrollReset:true,state:{
     betaFrom:location.pathname+location.search+location.hash,rosterPanel:id,rosterSearch:to.slice(to.indexOf('?'))
   }});
-  const previewSize=4;
-  const query=filter.trim().toLowerCase();
   const manager=capabilities?.isOwner||capabilities?.myScopes.includes('roster');
   const canManage=manager&&viewer.authenticated;
   const canAttend=canManage||capabilities?.attendance.canAdd||capabilities?.attendance.canObserve||capabilities?.myScopes.includes('attendance');
   const delegated=!!capabilities?.myScopes.length;
   const pending=(p:Participant)=>canManage&&p.withdrawalRequested;
-  const visible=expanded?people.filter(p=>!query||p.name.toLowerCase().includes(query)||p.managerName.toLowerCase().includes(query)):
-    people.filter((p,i)=>i<previewSize||pending(p));
+  const searchable=canManage&&people.length>8;
+  const query=searchable?filter.trim().toLowerCase():'';
+  const visible=query?people.filter(p=>p.name.toLowerCase().includes(query)||p.managerName.toLowerCase().includes(query)):people;
   const waiting=people.filter(p=>p.status==='waiting').length;
   return <>
     <section className="sheet beta-roster"  id="participants" ref={root} tabIndex={-1} aria-label="報名列表">
@@ -194,8 +190,8 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
       <RegistrationRecovery viewer={viewer} id={id} mode="manage" link={panelLink}/>
       <RegistrationRecovery viewer={viewer} id={id} mode="signup" link={panelLink}/>
     </>}
-    {canManage&&expanded&&people.length>8&&<BetaInput type="search" value={filter} aria-label="搜尋參加人員" placeholder="搜尋姓名或代報人" onChange={e=>setFilter(e.target.value)}/>}
-    {expanded&&query&&!visible.length&&<p>找不到符合的人員。</p>}
+    {searchable&&<BetaInput type="search" value={filter} aria-label="搜尋參加人員" placeholder="搜尋姓名或代報人" onChange={e=>setFilter(e.target.value)}/>}
+    {query&&!visible.length&&<p>找不到符合的人員。</p>}
     {access.isError&&<p role="status">無法核對群資格。<BetaButton variant="quiet" onClick={()=>void access.refetch()}>重新核對</BetaButton></p>}
     {!!people.length&&<ul aria-label="參加人員">{visible.map(p=>{
       const showAction=viewer.authenticated&&(canManage||p.managedByMe);
@@ -233,8 +229,6 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
         {viewer.authenticated&&p.managedByMe&&!p.isMe&&['pending','declined'].includes(p.confirmationState)&&<Link className="quiet participant-conditions" aria-label={'核對 '+p.name+' 的安排'} to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions?'+new URLSearchParams({person:p.id}))} state={betaChildState(location.state)}>{p.confirmationState==='pending'?'確認新安排':'核對安排'}</Link>}
         </li>;
     })}</ul>}
-    {(expanded||visible.length<people.length)&&<BetaButton variant="quiet" className="roster-more" aria-expanded={expanded} onClick={()=>{setExpanded(v=>!v);setFilter('');}}>
-      {expanded?'收起名單':'查看全部 '+people.length+' 人'}<ChevronDown className="icon"/></BetaButton>}
     {person&&viewer.authenticated&&<MusicPreview self={access.isSuccess&&access.data.hasPlaylist?people.find(p=>p.isMe&&p.status==='confirmed'&&!needsReview(p))?.id:undefined} key={person.id+':'+viewer.musicEpoch} person={person} viewer={viewer} id={id} from={from} close={closePreview} returnFocus={participantTrigger}/>}
   </section>
     <EventConnections id={id} people={people.filter(p=>!needsReview(p))}/>

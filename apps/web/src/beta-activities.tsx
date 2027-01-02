@@ -220,15 +220,9 @@ function Timeline({viewer,tab,q,status,onClear,plans}:{viewer:Viewer;tab:number;
   </>;
 }
 
-function Description({title,text,fold=false}:{title:string;text:string;fold?:boolean}) {
+function Description({title,text}:{title:string;text:string}) {
   const [expanded,setExpanded]=useState(false);
   if(!text)return null;
-  if(fold&&text)return <section className="desc">
-    <div className="beta-quick-heading">
-      <BetaButton variant="plain" className="beta-fold" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{title}<ChevronDown className="icon" aria-hidden/></BetaButton>
-    </div>
-    {expanded&&<p className="para">{text}</p>}
-  </section>;
   const long=text.length>100||text.split('\n').length>4;
   return <section className="desc"><h2>{title}</h2>
     {text&&<p className={'para'+(long&&!expanded?' clamped':'')}>{text}</p>}
@@ -279,7 +273,6 @@ function ActivityDetail({id,viewer,history,covered=false}:DetailProps) {
   const stage=participationStage(event),closed=closedActivity(event);
   const onsite=stage==='today'||stage==='live';
   const record=closed?.record;
-  const fold=onsite||!!closed;
   const self=roster.isSuccess?roster.data.participants.find(p=>p.isMe):undefined;
   const showFee=viewer.authenticated&&(hasSettlement||caps?.canManageSettlement&&['ended','cancelled'].includes(event.lifecycle));
   if(isJoinPage(location)&&viewer.authenticated){
@@ -339,7 +332,7 @@ function ActivityDetail({id,viewer,history,covered=false}:DetailProps) {
           {stage==='elapsed'&&closed&&<h2 className="beta-elapsed" aria-live="polite">{closed.title}</h2>}
           {!participant&&viewer.authenticated&&<BetaActivityManagement onQuickEdit={quickEdit} event={event} viewer={viewer} heading={heading}/>}
         </div>
-        {!record&&event.feePolicy&&<><div className="divider"/><Description fold={!!closed||!!self} title="費用" text={event.feePolicy}/></>}
+        {!record&&event.feePolicy&&<><div className="divider"/><Description title="費用" text={event.feePolicy}/></>}
         {record&&(event.description||event.feePolicy)&&<details className="beta-original-info">
           <summary>活動資訊<ChevronDown className="icon" aria-hidden/></summary>
           {event.description&&<Description title="活動說明" text={event.description}/>}
@@ -348,7 +341,7 @@ function ActivityDetail({id,viewer,history,covered=false}:DetailProps) {
         {history}
       </section>
       {!record&&event.description&&<div className="sheet beta-description">
-        <Description fold={fold||!!self} title="活動說明" text={event.description}/>
+        <Description title="活動說明" text={event.description}/>
       </div>}
       </div>
       <aside className="side">

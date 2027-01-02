@@ -72,7 +72,7 @@ test('beta keeps the signup, waiting list and withdrawal on the event page', asy
   const action = (name: string) => page.getByRole('button', {name, exact:true});
   await action('發布活動').click();
   await expect(page.getByRole('heading', {name:'週末唱歌'})).toBeVisible();
-  await action('活動說明').click();
+  await expect(action('活動說明')).toHaveCount(0);
   await expect(page.getByText('平分', {exact:true})).toBeVisible();
   await expect(action('退出報名')).toBeVisible();
   const eventURL = page.url();
@@ -401,4 +401,31 @@ test('member cards load without per-card details and roster, unavailable section
   await expect(page.getByRole('link',{name:'歷史',exact:true})).toBeVisible();
   await page.goto('/beta/activities/listen?view=rooms');
   await expect(page.getByRole('tab',{name:'分房'})).toBeVisible();
+});
+
+test('survey shows returned names inline and keeps private results anonymous',async({page,context})=>{
+  await login(context,'bob');
+  await page.setViewportSize({width:320,height:640});
+  const id='plan-0123456789abcdef';
+  let privateNames=false;
+  await page.route('**/api/v2/activity-plans?*',route=>route.fulfill({json:{enabled:true,page:1,hasMore:false,plans:[{
+    id,revision:1,organizer:false,owner:{name:'主辦',avatar:''},ballot:1,published:false,recipients:0,history:[],
+    round:{title:'時間調查',category:'约K',location:'',description:'',privateNames,mode:'poll',deadline:'2099-01-01T00:00:00Z',
+      slots:[{day:'2099-01-03'},{day:'2099-01-04'}]},
+    closed:false,count:2,totals:[1,1],unavailable:0,undecided:0,mine:null,
+    people:privateNames?[]:[{name:'第一位',avatar:'',choices:[0]},{name:'第二位',avatar:'',choices:[1]}]
+  }]}}));
+  await page.goto('/beta/activities/'+id);
+  const roster=page.getByRole('region',{name:'回覆名單'});
+  await expect(roster.locator('.plan-person')).toHaveCount(2);
+  await expect(roster).toContainText('第二位');
+  await page.locator('.plan-number').first().click();
+  await expect(page.getByRole('dialog')).toContainText('第一位');
+  await expect(page.getByRole('dialog')).not.toContainText('第二位');
+  await page.keyboard.press('Escape');
+  privateNames=true;
+  await page.reload();
+  await expect(page.getByText(/名單僅發起人可見/)).toBeVisible();
+  await expect(roster).toHaveCount(0);
+  await expect(page.locator('.plan-number')).toHaveCount(0);
 });

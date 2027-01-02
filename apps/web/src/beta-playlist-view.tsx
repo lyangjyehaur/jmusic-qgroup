@@ -46,23 +46,16 @@ function Chorus({song,people}:{song:Song;people:Map<string,Person>}){
   </>;
 }
 
-function ReplyGroup({text,people,fold}:{text:string;people:Person[];fold:boolean}){
+function ReplyGroup({text,people}:{text:string;people:Person[]}){
   const location=useLocation();
-  const [open,setOpen]=useState(false);
   if(!people.length)return null;
-  const collapsible=fold&&people.length>3;
   return <section aria-label={text+'的人員'}>
     <h4>{text}</h4>
-    <div>
-      {collapsible&&<BetaButton variant="quiet" aria-expanded={open} onClick={()=>setOpen(!open)}>
-        {open?'收起':'查看 '+people.length+' 人'}<ChevronDown className="icon"/>
-      </BetaButton>}
-      {(!collapsible||open)&&<ul>{people.map(p=><li key={p.id}>
+    <ul>{people.map(p=><li key={p.id}>
         <Link to={location.pathname+'#participant-'+encodeURIComponent(p.id)} state={{betaFrom:location.pathname+location.search}}>
           <WorkspaceAvatar person={p} size={22}/>{p.name}{status(p)&&<small>{status(p)}</small>}
         </Link>
-      </li>)}</ul>}
-    </div>
+    </li>)}</ul>
   </section>;
 }
 
@@ -73,8 +66,8 @@ function Replies({song,people}:{song:Song;people:Person[]}){
     <div className="beta-reply-totals">{levels.map(([level,text])=><span key={level}>{text}<b>{song.counts[level]}</b></span>)}<span>想唱<b>{song.counts.wants}</b></span></div>
     {song.counts.waitingYes+song.counts.waitingWants>0&&<p className="beta-workspace-note">候補：{song.counts.waitingYes} 人會唱 · {song.counts.waitingWants} 人想唱</p>}
     {people.length>0&&<div className="beta-reply-groups">
-      <ReplyGroup text="想唱" people={wants} fold={false}/>
-      {levels.map(([level,text])=><ReplyGroup key={level} text={text} fold={level==='no'||level==='unknown'}
+      <ReplyGroup text="想唱" people={wants}/>
+      {levels.map(([level,text])=><ReplyGroup key={level} text={text}
         people={people.filter(p=>(replies.get(p.id)?.level??'unknown')===level)}/>)}
     </div>}
   </div>;

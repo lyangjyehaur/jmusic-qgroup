@@ -123,7 +123,7 @@ test('the narrow room editor has one vertical scroller and excludes people missi
   await expect(page.getByRole('dialog')).toHaveCSS('height','844px');
 });
 
-test('my room comes first and my name stays in the six-person preview even when assigned last',async({page,context})=>{
+test('my room comes first and all members remain visible before and after search',async({page,context})=>{
   await login(context);
   await page.route('**/activities/listen/rooms/overview',async route=>{
     const response=await route.fetch(),data=await response.json();
@@ -134,13 +134,13 @@ test('my room comes first and my name stays in the six-person preview even when 
   await page.setViewportSize({width:320,height:640});await page.goto('/beta/activities/listen?view=rooms');
   const first=page.locator('.beta-room-card').first();
   await expect(first).toHaveAccessibleName('二房');await expect(first).toContainText('我的包間');
-  await expect(first.getByRole('listitem')).toHaveCount(6);await expect(first).toContainText('成員7');
+  await expect(first.getByRole('listitem')).toHaveCount(8);await expect(first).toContainText('成員7');
   await page.getByLabel('找人或包間').fill('成員6');
   await expect(first.locator('[data-match] > div:last-child')).toHaveText('成員6');
   await expect(page.locator('.beta-room-card')).toHaveCount(1);
   await button(page,'清除搜尋').click();
-  await button(page,'查看全部 8 人').click();await expect(first.getByRole('listitem')).toHaveCount(8);
-  await button(page,'收起人員').click();await expect(first.getByRole('listitem')).toHaveCount(6);
+  await expect(first.getByRole('listitem')).toHaveCount(8);
+  await expect(first.getByRole('button',{name:/查看全部|收起人員/})).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -251,4 +251,22 @@ test('playlist copy offers recent activities and does not write when cancelled',
   await page.getByText('貼上其他活動連結').click();
   await expect(page.getByLabel('來源活動 ID 或網址')).not.toHaveValue('listen');
   await button(page,'關閉複製歌單').click();expect(writes).toBe(0);
+});
+
+test('song replies list the entire unanswered group on first open',async({page,context})=>{
+  await login(context);await enable(context);
+  await page.setViewportSize({width:320,height:640});
+  await page.goto('/beta/activities/listen?view=songs');
+  await add(page,'合唱');
+  await page.route('**/activities/listen/playlist',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    for(let i=1;i<=5;i++)data.people.push({id:'member-'+i,name:'成員'+i,status:'confirmed',canReply:false});
+    await route.fulfill({response,json:data});
+  });
+  await page.reload();
+  await button(page,'查看 合唱 的回覆').click();
+  const group=page.getByRole('region',{name:'未填的人員'});
+  await expect(group.getByRole('link',{name:/成員[1-5]/})).toHaveCount(5);
+  await expect(group.getByRole('button')).toHaveCount(0);
+  expect(await page.getByRole('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
 });

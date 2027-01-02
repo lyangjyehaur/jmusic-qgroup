@@ -57,8 +57,8 @@ export function Results({result:r,picker,children,summaryShown=false}:{result:Re
   const text=n+(index===-4?uiText(' 人待確認新增選項'):index===-3?uiText(' 人待選時間'):index<0?uiText(' 人都不方便'):uiText(' 人'));
   return canSee&&n&&(index!==-3||r.people.some(p=>p.choices==='interested'))?<BetaButton variant="quiet" className="plan-number" aria-label={(index<0?'':(dates?uiText('日期 '):uiText('時段 '))+(index+1)+' · ')+text} onClick={()=>setNames(index)}>{text}<ChevronRight className="icon"/></BetaButton>:<small>{text}</small>;
  }
- const shown=names===undefined||names===-2?null:slots[names];
- const people=r.people.filter(p=>names===-2||(names===-4?p.pendingReview:p.choices==='interested'?names===-3:names===-1?!p.pendingReview&&!p.choices.length:names!==undefined&&p.choices.includes(names)));
+ const shown=names===undefined?null:slots[names];
+ const people=r.people.filter(p=>(names===-4?p.pendingReview:p.choices==='interested'?names===-3:names===-1?!p.pendingReview&&!p.choices.length:names!==undefined&&p.choices.includes(names)));
  return <>
   {slots.map((o,i)=>{
    const marked=Array.isArray(selected)&&selected.includes(i),n=r.totals[i]!;
@@ -75,10 +75,12 @@ export function Results({result:r,picker,children,summaryShown=false}:{result:Re
   </BetaButton>}
   {(r.undecided>0||r.unavailable>0||!!r.pendingReview)&&<div className="flex survey-counts">{r.undecided>0&&number(-3,r.undecided)}{r.unavailable>0&&number(-1,r.unavailable)}{!!r.pendingReview&&number(-4,r.pendingReview)}</div>}
   {children}
-  {canSee?<BetaButton variant="plain" className="plan-row plan-roster" onClick={()=>setNames(-2)}><span className="flex"><Faces people={r.people}/>{summaryShown?'回覆名單':count(r)}</span><ChevronRight className="icon"/></BetaButton>:
-   summaryShown?null:<div className="flex plan-roster">{r.round.privateNames&&<LockKeyhole className="icon"/>}{count(r)}</div>}
+  {canSee?<section className="plan-roster" aria-label="回覆名單">
+   <b>{summaryShown?'回覆名單':count(r)}</b>
+   {r.people.map((person,i)=><div key={i} className="flex plan-person"><Avatar size={32} name={person.name} url={person.avatar}/>{person.name}{slots.length>0&&<small>{person.pendingReview?'待確認新增選項':person.choices==='interested'?'待選時間':person.choices.length?person.choices.length+uiText(' 項方便'):'都不方便'}</small>}</div>)}
+  </section>:summaryShown?null:<div className="flex plan-roster">{r.round.privateNames&&<LockKeyhole className="icon"/>}{count(r)}</div>}
   {names!==undefined&&<BetaDialog title={shown?optionLabel(shown):names===-4?'待確認新增選項':names===-1?'都不方便':names===-3?'待選時間':'回覆名單'} closeLabel="關閉名單" onClose={()=>setNames(undefined)}>
-   {people.map((person,i)=><div key={i} className="flex plan-person"><Avatar size={32} name={person.name} url={person.avatar}/>{person.name}{names===-2&&slots.length>0&&<small>{person.pendingReview?'待確認新增選項':person.choices==='interested'?'待選時間':person.choices.length?person.choices.length+uiText(' 項方便'):'都不方便'}</small>}</div>)}
+   {people.map((person,i)=><div key={i} className="flex plan-person"><Avatar size={32} name={person.name} url={person.avatar}/>{person.name}</div>)}
   </BetaDialog>}
  </>;
 }

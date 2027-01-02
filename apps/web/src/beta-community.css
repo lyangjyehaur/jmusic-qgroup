@@ -26,4 +26,3 @@
 .beta-app .community .segments button{flex:1;min-width:0;width:auto;min-height:44px}
 .beta-app .rank-line{display:block;width:min(100%,220px);height:4px;margin-top:4px;background:var(--soft);border-radius:10px}
 .beta-app .rank-line i{display:block;height:100%;background:var(--active);border-radius:10px;opacity:.68}
-.beta-app .community .circle-set>.quiet{min-height:44px;color:var(--active)}

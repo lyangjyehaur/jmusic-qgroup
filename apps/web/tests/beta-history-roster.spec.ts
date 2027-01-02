@@ -319,7 +319,7 @@ test('retrying a quick attendance mark reuses the saved request after a lost rep
 
 test('host edits the selected person in place and returns to the filtered roster',async({page,context})=>{
   const id=await published(context);await add(context,id,['小藍','松','竹','梅','春','夏','秋','冬']);
-  await page.goto(base(id)+'?q=keep');await button(page,'查看全部 9 人').click();
+  await page.goto(base(id)+'?q=keep');await expect(page.locator('#participants .beta-participant-row')).toHaveCount(9);
   await page.getByLabel('搜尋參加人員').fill('小藍');
   const person=page.getByRole('link',{name:'管理 小藍 的報名'});
   await person.click();const sheet=page.getByRole('dialog',{name:'管理報名'});
