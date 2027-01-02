@@ -7,6 +7,8 @@
 .beta-app .beta-category-bar .quiet{padding-inline:var(--beta-space-px-3);min-height:44px}
 .beta-app .beta-category-bar small{font-size:var(--beta-font-px-11);font-weight:500}
 .beta-app .beta-discovery{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--beta-space-px-16)}
+/* Let the outer grid center the page. Auto margins shrink its nested results to their content. */
+.beta-app .beta-discovery>.beta-discovery{margin-inline:0}
 .beta-app .beta-discovery h1{margin:0;font-size:var(--beta-font-px-27);letter-spacing:-.04em}
 .beta-app .beta-discovery h2{margin:var(--beta-space-px-12) var(--beta-space-px-3) 0;color:var(--muted);font-size:var(--beta-font-px-15)}
 .beta-app .discovery-tools{display:flex;align-items:center;gap:var(--beta-space-px-10)}

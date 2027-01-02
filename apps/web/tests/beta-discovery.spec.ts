@@ -70,6 +70,41 @@ test('recommendations keep the two groups separate and support changing sort',as
   await expect(page).toHaveURL(origin+'/beta/people?sort=familiar');
   await expect(list.getByRole('link')).toHaveCount(6);
 });
+test('people results align with the heading across search states and tabs',async({page,context})=>{
+  await login(context);
+  const heading=page.locator('.discovery-heading');
+  const toolbar=page.locator('.discovery-toolbar');
+  async function expectAligned(){
+    await expect(toolbar).toBeVisible();
+    const bounds=await heading.boundingBox();
+    await expect.poll(async()=>{
+      const box=await toolbar.boundingBox();
+      return [box?.x,box?.width];
+    }).toEqual([bounds!.x,bounds!.width]);
+  }
+  for(const width of [1280,390,320]){
+    await page.setViewportSize({width,height:800});
+    await page.goto('/beta/people');
+    const list=page.getByRole('list',{name:'同好推薦'});
+    await expect(list).toBeVisible();
+    await expectAligned();
+    await page.getByRole('button',{name:'搜尋同好',exact:true}).click();
+    const search=page.getByRole('searchbox',{name:'搜尋同好'});
+    await search.fill('no-such-person');
+    await expect(page.getByText('沒有符合的同好。')).toBeVisible();
+    await expectAligned();
+    await search.fill('20003');
+    await expect(page.getByRole('button',{name:'查詢 QQ 成分'})).toBeVisible();
+    await expectAligned();
+    await search.press('Escape');
+    await expect(list).toBeVisible();
+    await expectAligned();
+    await page.getByRole('button',{name:'番劇',exact:true}).click();
+    await expect(page.getByRole('button',{name:'搜尋番劇同好'})).toBeVisible();
+    await expectAligned();
+  }
+});
+
 test('guest does not fetch recommendations',async({page})=>{
   const requests:string[]=[];
   page.on('request',req=>{if(req.url().includes('/music/matches'))requests.push(req.url());});
