@@ -129,12 +129,12 @@
     "packages/contracts/src/http-queries.ts": "bc0f5de9e7ce4bfa28b17f1b8bfebf2bdfcf70418d7f32da39789462b3e37c8f",
     "packages/contracts/src/http/client.ts": "3231c1bb58ada0f813c9f8a44aa2864dfeead8a69f7ad1079474be9630ca9652",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "980b5da59234343dd0cc16f534ff0ec93d16f13d0bf123fc87e9756e3b6e16c2",
+    "packages/contracts/src/http/operations.generated.ts": "8a4f81e885f13c53a1106e671bdf62aae08f083444d439db7d119067b6125414",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "968c180463319c2f64332e1200cf945b75e3f92887aa6cf287c20c6d679b8b2c",
+    "packages/contracts/src/http/responses.ts": "932afae76c0ef1c8ff04230f5181a804ea45b0bbb1b7df84da688643d95b1cad",
     "packages/contracts/src/http/transport.ts": "24ab9f9551ffcecb6125c85f2ac20a685a1af27a085271284b4e0fee567c178f",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
-    "packages/contracts/src/index.ts": "7580ae8a99dac0e03ab15a4c6aa8bb42c06c9a473234aa771226e6093e82875f",
+    "packages/contracts/src/index.ts": "2707b99ca27ccfdcc52f240f4e396e1e9606ffe65c578fc85cbe48cdbcd25035",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -278,7 +278,7 @@
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "6463293cb94ca16c3efac20758c1a4136462cd1b2eeec57b3649c94772eec9f9",
     "apps/api/src/group-original-administration.ts": "fc372b07ae7f4fc01e0a17cd2ab38a7f8ebaadbb66f822013423c2a9f5944321",
-    "apps/api/src/group-original-admission-scope.ts": "82b228448c2dc0a97cf49bb26a7f3a0a0660916217af569fbc494b9cbb9a43c4",
+    "apps/api/src/group-original-admission-scope.ts": "bf284cc7490d96c2c9606811db6019e3b44f9e1828bccb17e7dc2bc553544901",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "f34c6aa2c6cf695909fabae7e3abc84151b93b0fe0305413fbfc8131683bf106",
@@ -318,7 +318,7 @@
     "apps/api/src/group-public-api.ts": "cea1e4232800658e5848839c20f49f8a5371deef832211d06be42138391c5252",
     "apps/api/src/group-registration.ts": "616b42b760a96b432c52ca490c32ca8f1e6ea08b6f16408557947cc271b16450",
     "apps/api/src/group-room-plan-command.ts": "6fc12b15ef32d2d5c3080ea2e18f94e05812e01be165d10d467629ba0742d69c",
-    "apps/api/src/group-routes.ts": "6362605190f54877abbe5b0f0d3be5f771b508740c7826b252a37bec0f24edb5",
+    "apps/api/src/group-routes.ts": "56f22f633f9813ed2c43208b67dcb650a30b9486cfdfc6841c64a043228e6c6a",
     "apps/api/src/group-search.ts": "bf12116767dbea10d449ffdc9839d567f233047370d730da6a8b10913ecbd39e",
     "apps/api/src/group-security.ts": "1d05d19f7a017f3cc463810750b49f6d8e572294707b1b203555c477c2d63451",
     "apps/api/src/group-settlement-calculation.ts": "6da747ba69913c1fc4997fe03a7aeb0b39c1288076c3fb764637baee235c8533",
@@ -411,7 +411,9 @@
     "apps/api/src/boards.ts": "7469901eae00255671e63f7fae8acb3b6ba0dc08e73e60d0db0051bf39f81659",
     "apps/api/src/wechat-content-safety.ts": "79a8be88ff6e016b8f0a8437748262a87a21b98ee46734fc4f065b7ce6dfad9a",
     "packages/contracts/src/boards.ts": "5af613848455edb8c51ded626863ccd9762c9f6b488f2edd4f00bd6c9f3cec73",
-    "apps/api/src/wechat-content-receipts.ts": "e1ba9eea5a20d290f6d28f81d5ce3a1aedadf77f1d834463e54fcfffda214479"
+    "apps/api/src/wechat-content-receipts.ts": "e1ba9eea5a20d290f6d28f81d5ce3a1aedadf77f1d834463e54fcfffda214479",
+    "apps/api/src/wechat-reservations.ts": "33edd01c674cc1384d0b4d1f3343a2772807b4d34e80a5f46e89b13ff382d18f",
+    "packages/contracts/src/reservations.ts": "57e6707cb014a1f7ef758cf86a8462bd4dfe5dd9dfff0092f7c7345d36ac575c"
   },
   "operations": [
     {
@@ -26554,6 +26556,54 @@
         "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/reservations/session",
+      "file": "apps/api/src/wechat-reservations.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current account scope; only the account-owned fixed reservation workspace."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-original-admission-scope.ts",
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-activities-repository.ts"
+      ]
+    },
+    {
+      "id": "POST /api/v2/reservations/workspace",
+      "file": "apps/api/src/wechat-reservations.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Current account scope, origin and CSRF; explicit confirmation; one fixed private activity workspace per account."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-original-admission-scope.ts",
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-activities-repository.ts"
+      ]
+    },
+    {
+      "id": "GET /api/v2/reservations/activities",
+      "file": "apps/api/src/wechat-reservations.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current account scope; only reservation workspaces; current membership or exact activity grant revalidated for each result."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-original-admission-scope.ts",
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-activities-repository.ts"
+      ]
     }
   ],
   "requireAllOperations": true,

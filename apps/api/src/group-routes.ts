@@ -18,6 +18,7 @@ import {registerGroupMusicCircles} from './group-music-circles';
 import {registerGroupMusicTrend} from './group-music-trend';
 import { registerGroups } from './groups';
 import { registerBoards } from './boards';
+import {registerWechatReservations} from './wechat-reservations';
 import { registerGroupBusiness } from './group-business';
 import { registerGroupActivityDrafts } from './group-activity-drafts';
 import { registerGroupActivityRegistration } from './group-activity-registration-routes';
@@ -67,6 +68,7 @@ export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,securit
  registerGroupPublicAPI(app,db,now);
  registerGroups(app, db, security, now);
  registerBoards(app, db, security, now);
+ registerWechatReservations(app,db,security,now);
  registerGroupLegacyRecovery(app,db,security);
  registerGroupOnboarding(app,db,security,now,options.botEnabledDefault);
  registerGroupSearch(app,db,security,now);

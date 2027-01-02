@@ -5,18 +5,17 @@
   <view class="card-title">{{nickname}}</view>
   <view wx:if="{{accessMessage}}" class="hint">{{accessMessage}}</view><button wx:if="{{accessMessage}}" bindtap="copyLogin">复制网站登录链接</button><button wx:if="{{accessMessage}}" class="secondary" bindtap="check">重新核对资格</button>
   <button style="margin-top:24rpx" bindtap="goMine">返回我的</button>
-  <button class="secondary" bindtap="boards">我的看板</button>
  </view>
  <view wx:else class="card">
   <view class="label">微信登录</view>
   <view wx:if="{{status==='unbound'}}">
    <view wx:if="{{!showBinding}}">
     <view class="field"><view class="label">站内称呼</view><input value="{{nicknameInput}}" maxlength="48" disabled="{{loading||registrationPending}}" placeholder="1–24 字" bindinput="onNickname"/></view>
-    <view class="hint">建立独立账号；已有网站的报名与收藏不会自动合并。</view>
+    <view class="hint">建立独立账号；已有网站的报名资料不会自动合并。</view>
     <checkbox-group bindchange="onCreateConfirm"><label><checkbox value="create" checked="{{createConfirmed}}" disabled="{{loading||registrationPending}}"/>确认建立新的独立账号</label></checkbox-group>
    </view>
    <view wx:else>
-    <view class="hint">原 QQ 群须验证群资格。已有网站账号可在此绑定，继续使用原报名与喜好。</view>
+    <view class="hint">已有网站账号可在此绑定，继续使用账号身份。</view>
     <view class="hint">复制绑定链接，在浏览器登录已有网站账号，核对配对码并确认绑定。</view>
     <view class="card-title">配对码：{{pairingCode}}</view>
     <button disabled="{{loading}}" bindtap="copyBinding">复制绑定链接</button>

@@ -77,6 +77,6 @@ Page({
  copyLogin(){wx.setClipboardData({data:apiBase()+'/beta/login'})},
  copyPrivacy(){wx.navigateTo({url:'/pages/privacy/privacy'})},
  settings(){wx.navigateTo({url:'/pages/settings/settings'})},
- boards(){wx.navigateTo({url:'/pages/boards/boards'})},
+
  goMine(){wx.switchTab({url:'/pages/mine/mine'})},
 })

@@ -1,2 +1,0 @@
-.cover { width:240rpx; height:330rpx; border-radius:24rpx; margin:20rpx 0; } .description { margin-top:24rpx; }
-.song-entry{display:flex;align-items:center;gap:20rpx;padding:22rpx 0;min-height:88rpx;border-bottom:1rpx solid #e2e4e9}.song-entry:last-child{border-bottom:0}.song-entry picker{flex-shrink:0}.song-entry .list-copy{min-width:0}

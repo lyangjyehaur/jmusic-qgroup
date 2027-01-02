@@ -24,10 +24,10 @@ function run(cwd,args,executable=process.execPath,extra={}){
 }
 let packagePath
 try{
- run(source,['node_modules/vitest/vitest.mjs','run','--config','vitest.rebuild.config.ts','--maxWorkers','1','apps/api/src/wechat-runtime.test.ts','apps/api/src/group-original-backup-receipts.test.ts'])
+ run(source,['node_modules/vitest/vitest.mjs','run','--config','vitest.rebuild.config.ts','--maxWorkers','1','apps/api/src/wechat-runtime.test.ts','apps/api/src/wechat-reservations.test.ts','apps/api/src/boards.test.ts','apps/api/src/group-original-backup-receipts.test.ts'])
  report.backup=JSON.parse(run(root,['--import',tsx,'tools/check-wechat-backup.mjs']))
  report.persistence=JSON.parse(run(root,['--import',tsx,'tools/check-wechat-persistence.mjs']))
- run(root,['tools/check.mjs'])
+ report.registration=JSON.parse(run(root,['--import',tsx,'tools/check-registration.mjs']))
  const prepared=JSON.parse(run(root,['tools/prepare-service.mjs']))
  packagePath=prepared.package
  const manifestBytes=readFileSync(join(packagePath,'source-manifest.json')),manifest=JSON.parse(manifestBytes)

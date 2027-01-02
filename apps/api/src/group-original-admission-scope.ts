@@ -13,7 +13,7 @@ export function originalAdmissionScope(db:DB,cookieName='kanban_session'){
   if(!current||current.sourceId!==source.sourceId||current.groupId!==source.groupId||current.sourceDigest!==source.sourceDigest)throw Error('Original admission source changed');
   const path=request.url.split('?')[0]!,match=/^\/api\/(?:v2|public\/v[12])\/groups\/([^/]+)(?:\/|$)/.exec(path);
   if(match){let id;try{id=decodeURIComponent(match[1]!);}catch{return true;}return id===source.groupId;}
-  if(path==='/api/v2/me/groups'||path==='/api/v2/me/platform'||path.startsWith('/api/v2/platform/')||/^\/api\/v2\/boards(?:\/|$)/.test(path))return false;
+  if(path==='/api/v2/me/groups'||path==='/api/v2/me/platform'||path.startsWith('/api/v2/platform/')||/^\/api\/v2\/(?:boards|reservations)(?:\/|$)/.test(path))return false;
   // Schema-22 account privacy retains the native own-privacy exception.
   // Writes check the current device; receipts verify their exact body-secret
   // proof after closure. The global blacklist fence still runs first.

@@ -1,26 +1,15 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/interests/interests",
-    "pages/people/people",
     "pages/mine/mine",
     "pages/activity/activity",
-    "pages/plan/plan",
     "pages/drafts/drafts",
     "pages/compose/compose",
-    "pages/inbox/inbox",
-    "pages/library/library",
-    "pages/personal/personal",
-    "pages/song-picker/song-picker",
-    "pages/entry/entry",
     "pages/settings/settings",
     "pages/login/login",
     "pages/privacy/privacy",
     "pages/contact/contact",
-    "pages/erasure/erasure",
-    "pages/boards/boards",
-    "pages/account-erasure/account-erasure",
-    "pages/music-term/music-term"
+    "pages/account-erasure/account-erasure"
   ],
   "window": {
     "navigationBarTextStyle": "black",
@@ -38,14 +27,6 @@
       {
         "pagePath": "pages/index/index",
         "text": "活动"
-      },
-      {
-        "pagePath": "pages/interests/interests",
-        "text": "兴趣"
-      },
-      {
-        "pagePath": "pages/people/people",
-        "text": "同好"
       },
       {
         "pagePath": "pages/mine/mine",

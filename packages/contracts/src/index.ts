@@ -77,6 +77,7 @@ export * from './admin-music';
 export * from './onboarding';
 export * from './groups';
 export * from './boards';
+export * from './reservations';
 export * from './group-legacy-recovery';
 export * from './live';
 export * from './activity-plans';

@@ -1,1 +1,0 @@
-.choice {border:2rpx solid #e2e4e9;border-radius:20rpx;padding:22rpx;margin-top:16rpx;}.choice.selected {border-color:#126949;background:#e3f7ec;}.reply {margin-top:20rpx;}.slot-row {padding:16rpx 0;border-bottom:1rpx solid #e2e4e9;}

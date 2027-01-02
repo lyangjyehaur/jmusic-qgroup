@@ -15,7 +15,7 @@ export interface Activity {
   isOrganizer?: boolean; myRegistration?: string | null; myWaitingPosition?: number | null
   myConfirmationState?: string | null; ownerAvatarUrl?: string
   card?: { ownerName: string; ownerAvatarUrl: string; faces: { name: string; avatarUrl: string }[] }
-  capabilities?: { ownerName?: string }
+  capabilities?: { ownerName?: string; isOwner?:boolean }
 }
 export interface ActivityPage { events: Activity[]; page: number; hasMore: boolean; agenda?: Activity[] }
 export interface ActivityVM extends Activity { day: string; dayKey: string; fullDay: string; month: string; dateNumber: string; clock: string; clockRange: string; badge: string; tone: string; countText: string; actionText: string; ownerName: string; ownerInitial: string; ownerAvatar: string; faces: {name:string;avatarUrl:string;initial:string}[] }
