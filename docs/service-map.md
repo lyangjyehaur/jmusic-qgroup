@@ -1,5 +1,7 @@
 # 服務分布與維護入口
 
+2027-01-02 16:26:31（Asia/Taipei）完成[微信活動預約／報名 1.0.5 整改](releases/2027-01-02-wechat-registration.md)發布後核對。API `726abe087c6ad61c087d57be5f6c51c96d6fccf2`（PID 537465），相容前端 `4ef2867081e3f3b6122acc58fe2398586761bbc4`，官方 bot `44ba51f5f6524f3d6295005f188b12c157348e39`（PID 588）保持。發布範圍 web（API＋前端版本標記），網站畫面来源保持；後台已核對體驗版 1.0.5，介紹掃碼、最終隱私及真機驗收／重新送審待完成。本次文件補充範圍 none。
+
 2027-01-02 10:50:22（Asia/Taipei）完成[Beta 名單、搜尋與操作提示](releases/2027-01-02-beta-lists.md)發布後核對。前端 `7e64526202b7d338dfa80eaf10cad0e90099f535`，API `9b75271e818d7ebe56f2ff9f521c37668e9813da`（PID 344446），官方 bot `44ba51f5f6524f3d6295005f188b12c157348e39`（PID 588）。本次僅切換前端，兩個原生服務均持續運行。
 
 前次於 2027-01-01T12:07:11.225980+00:00 完成[微信 1.0.4 API 與相容前端](releases/2027-01-01-wechat-submit.md)後續唯讀核對。API `9b75271e818d7ebe56f2ff9f521c37668e9813da`（PID 344446），前端 `13f5858a337f1d6b41becbfd89e6497739f432cd`，官方 bot `44ba51f5f6524f3d6295005f188b12c157348e39`（PID 588）保持。發布範圍 web，API 與相容前端；本次文件補充範圍 none。固定 manifest、實際 exe/cwd、健康、原設定／已完成投遞及前後備份通過。2027-01-01T11:28:05.929Z 自然週期產生新版配對備份，249 檔摘要及原群投影 integrity/FK 通過，監測完成。官方 CLI 已上傳小程序 1.0.4，後台已核對為體驗版並保存 UGC 聲明。最終隱私指引及審核表單已完成草稿，尚未提交；本次包真機驗收、附屬興趣類目與來源權利仍待確認。備案仍為管局審核中。原開發預覽保持。
@@ -114,9 +116,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `9b75271e818d7ebe56f2ff9f521c37668e9813da`，schema 22，activity-plans-v1 已啟用，直播 schema 2 | `releases/web-9b75271e818d7ebe56f2ff9f521c37668e9813da-a67c7188e87ad2a7` |
+| server2 web API | `726abe087c6ad61c087d57be5f6c51c96d6fccf2`，schema 22，activity-plans-v1 已啟用，直播 schema 2 | `releases/web-726abe087c6ad61c087d57be5f6c51c96d6fccf2-80bcb79852c5d5e7` |
 | server2 官方 bot | `44ba51f5f6524f3d6295005f188b12c157348e39`；原群綁定／指令／投遞保全，直播封面與直達按鈕 | `releases/bot-44ba51f5f6524f3d6295005f188b12c157348e39-7499c1c3a3ececb5` |
-| server2 前端 | `7e64526202b7d338dfa80eaf10cad0e90099f535`，API pin `9b75271e818d7ebe56f2ff9f521c37668e9813da`，預設 Beta | `releases/7e64526202b7d338dfa80eaf10cad0e90099f535-958a60ad037a4be9` |
+| server2 前端 | `4ef2867081e3f3b6122acc58fe2398586761bbc4`，API pin `726abe087c6ad61c087d57be5f6c51c96d6fccf2`，預設 Beta | `releases/4ef2867081e3f3b6122acc58fe2398586761bbc4-47c575553c91dd9a` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -125,7 +127,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-web、bot 與前端於 2027-01-01T12:07:11.225980+00:00 唯讀核對。其他列沿用各自發布紀錄。備份與回退見[微信 1.0.4 發布](releases/2027-01-01-wechat-submit.md)。調查資料保全仍依[調查啟用紀錄](releases/2026-12-28-beta-survey-activation.md)辦理。
+web、bot 與前端於 2027-01-02T08:26:31.222292+00:00 唯讀核對。其他列沿用各自發布紀錄。備份與回退見[微信 1.0.5 整改發布](releases/2027-01-02-wechat-registration.md)。調查資料保全仍依[調查啟用紀錄](releases/2026-12-28-beta-survey-activation.md)辦理。
 
 ## 先查什麼
 
