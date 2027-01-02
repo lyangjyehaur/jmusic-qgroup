@@ -14,7 +14,7 @@ writeFileSync(key,randomBytes(32).toString('hex')+'\n',{mode:0o600,flag:'wx'})
 const captured=await isolatedAPI(origin)
 const entry=captured.db.prepare('SELECT entry_id FROM music_selections LIMIT 1').get()
 assert.ok(entry,'实际副本须有音乐成分供验证')
-const snapshot=captured.status.capturedAt
+const snapshot=captured.status.capturedAt,initialRegistrations=captured.db.prepare("SELECT count(*) n FROM account_audit WHERE action='wechat_registered'").get().n
 const media=linkSnapshotMedia(captured.db,root)
 // Preserve a receipt from the original account using its genuine API, then
 // remove all copied sessions before exercising a new ordinary WeChat account.
@@ -64,6 +64,10 @@ try{
  const saved=await write(member,'/me/music',{profileId:profile?.id||null,musicEpoch:member.musicEpoch,revision:profile?.revision||0,selections:[{entryId:catalog.entries[0].id,level:2}]},'PUT');assert.equal(saved.statusCode,200,saved.body)
  const music=await get(member,'/me/music')
  const plan=await write(member,'/activity-plans',{action:'create',round:{title:'持久化隔离验证',category:'约K',location:'',description:'',deadline:'',privateNames:true,mode:'interest',range:'2030 年'}});assert.equal(plan.statusCode,200,plan.body)
+ const workspace=await write(member,'/reservations/workspace',{confirm:true});assert.equal(workspace.statusCode,200,workspace.body)
+ const booking=workspace.json().workspace,bookingMember={...member,groupScope:booking.scope};const event=await write(bookingMember,'/groups/'+booking.id+'/activities/drafts',{values:{title:'持久化活动预约',category:'其他',location:'隔离验证地点',startsAt:'2030-01-02T18:00:00+08:00',deadline:'2030-01-01T18:00:00+08:00',capacity:3,visibility:'invitation',timezone:'Asia/Shanghai',botEnabled:false,joinOwner:false},publish:true,confirm:true,acceptConditions:true});assert.equal(event.statusCode,200,event.body)
+ assert.equal((await get(member,'/reservations/activities')).events[0].id,event.json().id)
+
  // Exercise the real paired adapter as well as SQLite's online backup. Retain
  // both group data and the native original-group receipt projection.
  const beforePaired=running.db.serialize()
@@ -89,6 +93,7 @@ try{
  await running.close();running=await boot(backup);guest=await read(guest.cookie)
  const restored=await read(member.cookie);restored.boardId=member.boardId;const restoredScope=await get(restored,'/groups/'+restored.boardId+'/session');restored.groupScope=restoredScope.scope;assert.equal(restored.viewer.authenticated,true);assert.equal(restored.viewer.scope,member.viewer.scope)
  assert.deepEqual(await get(restored,'/me/music'),music)
+ const restoredBooking=await get(restored,'/reservations/session');assert.equal(restoredBooking.workspace.id,booking.id);assert.equal((await get(restored,'/reservations/activities')).events[0].id,event.json().id)
  assert.equal((await get(restored,'/activity-plans?id='+plan.json().id)).plans[0].id,plan.json().id)
  const replay=await write(guest,'/auth/wechat/finish',body);assert.equal(replay.statusCode,200,replay.body);assert.equal(replay.headers['set-cookie'],created.headers['set-cookie'])
  const next=await read(),nextId=randomUUID(),again=await write(next,'/auth/wechat/start',{requestId:nextId,code:'simulated-another-device',confirm:true,acceptPrivacy:true,privacyVersion:next.viewer.privacyVersion});assert.equal(again.statusCode,200,again.body);assert.equal(again.json().status,'ready')
@@ -96,8 +101,8 @@ try{
  const logout=await write(restored,'/auth/logout',{confirm:true});assert.equal(logout.statusCode,200,logout.body)
  await running.close();running=await boot(backup);guest=await read(guest.cookie)
  assert.equal((await write(guest,'/auth/wechat/finish',body)).statusCode,409)
- assert.equal(running.db.prepare("SELECT count(*) n FROM account_audit WHERE action='wechat_registered'").get().n,1)
+ assert.equal(running.db.prepare("SELECT count(*) n FROM account_audit WHERE action='wechat_registered'").get().n,initialRegistrations+1)
  assert.equal(running.db.prepare('SELECT count(*) n FROM bot_outbox').get().n,0)
  assert.equal(running.db.pragma('integrity_check',{simple:true}),'ok');assert.deepEqual(running.db.pragma('foreign_key_check'),[])
- console.log(JSON.stringify({passed:true,snapshotCapturedAt:snapshot,provider:'simulated; no external I/O',productionDeployed:false,media,safetyChecks,checks:['normal website API and session cookie','pending binding survives restart','explicit text consent refuses pre-write and then allows the ordinary flow','independent account, separate board, music and activity plan survive backup and restore','original memberships remain unchanged','complete paired backup retains group accounts, sessions and exact native music receipt parents','paired adapter leaves live database unchanged','confirmed login replay retains original session','another device returns to the same account','logout remains revoked after restart','one account creation and no bot delivery']}))
+ console.log(JSON.stringify({passed:true,snapshotCapturedAt:snapshot,provider:'simulated; no external I/O',productionDeployed:false,media,safetyChecks,checks:['normal website API and session cookie','pending binding survives restart','explicit text consent refuses pre-write and then allows the ordinary flow','independent account and fixed activity reservation survive complete backup and restore','existing website board, music and activity plan remain compatible','original memberships remain unchanged','complete paired backup retains group accounts, sessions and exact native music receipt parents','paired adapter leaves live database unchanged','confirmed login replay retains original session','another device returns to the same account','logout remains revoked after restart','exactly one additional account creation relative to the actual snapshot and no bot delivery']}))
 }finally{await running.close()}
