@@ -270,3 +270,20 @@ test('song replies list the entire unanswered group on first open',async({page,c
   await expect(group.getByRole('button')).toHaveCount(0);
   expect(await page.getByRole('dialog').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
 });
+
+test('room lookup includes unassigned people and clears in place',async({page,context})=>{
+  await login(context);await page.setViewportSize({width:320,height:680});
+  await page.route('**/activities/listen/rooms/overview',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    const unassigned=Array.from({length:7},(_,i)=>({id:'p'+i,name:'成員'+i,status:'confirmed',is_me:false,managed_guest:false,missing:false}));
+    const rooms=[{id:'one',name:'一房',payer_name:'小青',people:[]}];
+    await route.fulfill({response,json:{...data,rooms,unassigned,my_room_id:null}});
+  });
+  await page.goto('/beta/activities/listen?view=rooms');
+  const input=page.getByLabel('找人或包間');
+  await input.fill('成員６');
+  await expect(page.locator('.beta-room-members [data-match] > div:last-child')).toHaveText('成員6');
+  await button(page,'清除搜尋').click();await expect(input).toBeFocused();
+  await expect(page.locator('.beta-room-card')).toHaveCount(1);
+  await expect(input).toHaveValue('');
+});

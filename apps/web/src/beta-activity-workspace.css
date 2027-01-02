@@ -18,9 +18,12 @@
 .beta-app .beta-song-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--beta-space-px-5);margin:var(--beta-space-px-6) 0 var(--beta-space-px-12)}
 .beta-app .beta-song-stats-toggle{font-size:var(--beta-font-px-13);padding-inline:var(--beta-space-px-8)}
 .beta-app .beta-song-stats-toggle[aria-pressed=true]{background:var(--ink);color:var(--surface)}
-.beta-app .beta-song-search,.beta-app .beta-room-search{display:flex;align-items:center;gap:var(--beta-space-px-9);background:var(--soft);border-radius:11px;padding:0 var(--beta-space-px-12);margin-bottom:var(--beta-space-px-12)}
-.beta-app .beta-song-search input,.beta-app .beta-room-search input{background:none;padding-inline:0;font-size:var(--beta-font-px-14)}
-.beta-app .beta-song-search>.icon,.beta-app .beta-room-search>.icon{color:var(--muted)}
+.beta-app .beta-inline-search{min-width:0;display:flex;align-items:center;gap:var(--beta-space-px-9);background:var(--soft);border-radius:11px;padding:0 var(--beta-space-px-12);margin-bottom:var(--beta-space-px-12)}
+.beta-app .beta-inline-search input{flex:1;min-width:0;background:none;padding-inline:0;font-size:16px}
+.beta-app .beta-inline-search input::-webkit-search-cancel-button{display:none}
+.beta-app .beta-inline-search .circle{flex:none;margin-inline-end:-8px;background:transparent}
+.beta-app .beta-room-assignments .beta-inline-search:has(.circle)>.icon{display:none}
+.beta-app .beta-inline-search>.icon{flex:none;color:var(--muted)}
 .beta-app .beta-song-progress{display:flex;align-items:center;gap:var(--beta-space-px-8);position:relative;font-size:var(--beta-font-px-14);color:var(--muted);font-weight:500;white-space:nowrap}
 .beta-app .beta-song-progress svg:first-child{width:26px;height:26px;fill:none;stroke-width:3;stroke-linecap:round}
 .beta-app .beta-song-progress circle{transition:stroke-dashoffset .3s var(--e)}

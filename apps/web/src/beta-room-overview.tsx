@@ -1,10 +1,10 @@
+import {ActivitySearch, searchKey} from './beta-activity-search';
 import { useState } from 'react';
-import { DoorOpen, Users, ListMusic, Search, X } from 'lucide-react';
+import { DoorOpen, Users, ListMusic } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoomOverview } from '@qgroup/contracts';
 import { Link, useLocation } from './router';
 import { songLink } from './beta-duets';
-import { BetaButton, BetaInput } from './beta-ui';
 import { WorkspaceAvatar, useRoomPeers, useRemovedWorkspacePeople } from './beta-workspace-loader';
 import { EmptyNotice, WarningNotice } from './shared';
 
@@ -12,7 +12,7 @@ type Overview=z.infer<typeof ActivityRoomOverview>;
 
 function Members({people,connect,query=''}:{connect?:boolean;people:Overview['unassigned'];query?:string}){
   const location=useLocation(),peers=useRoomPeers();
-  const match=(p:Overview['unassigned'][number])=>!!query&&normalize(p.name).includes(query);
+  const match=(p:Overview['unassigned'][number])=>!!query&&searchKey(p.name).includes(query);
   return <ul className="beta-room-members">{people.map(p=>{const peer=connect&&peers.get(p.id);return <li key={p.id} data-match={match(p)||undefined}>
       <WorkspaceAvatar person={p} size={30}/>
       <div>{peer?<Link className="room-peer" to={'/beta/people/'+encodeURIComponent(peer.profileId)} state={{betaFrom:location.pathname+location.search}}>
@@ -22,8 +22,6 @@ function Members({people,connect,query=''}:{connect?:boolean;people:Overview['un
       </div>
     </li>})}</ul>;
 }
-
-const normalize=(text:string)=>text.normalize('NFKC').toLowerCase().trim();
 
 function Room({room,mine,query,songs,connect}:{connect:boolean;room:Overview['rooms'][number];mine:boolean;query:string;songs?:string}){
   const location=useLocation();
@@ -42,13 +40,14 @@ function Room({room,mine,query,songs,connect}:{connect:boolean;room:Overview['ro
 
 export function BetaRoomOverview({data,hasPlaylist}:{data:Overview;hasPlaylist?:boolean}){
   const [search,setSearch]=useState('');
-  const query=normalize(search);
+  const query=searchKey(search);
   const removed=useRemovedWorkspacePeople();
   const unassigned=data.unassigned.filter(person=>!removed.has(person.id));
   const mine=data.rooms.find(r=>r.id===data.my_room_id);
   const ordered=mine?[mine,...data.rooms.filter(room=>room!==mine)]:data.rooms;
-  const visible=ordered.filter(r=>normalize(r.name).includes(query)||r.people.some(p=>!p.missing&&normalize(p.name).includes(query)));
-  const showPending=unassigned.some(person=>normalize(person.name).includes(query));
+  const visible=ordered.filter(r=>searchKey(r.name).includes(query)||r.people.some(p=>!p.missing&&searchKey(p.name).includes(query)));
+  const visibleMemberCount=ordered.length===1?ordered[0]!.people.filter(p=>!p.missing).length:0;
+  const showPending=unassigned.some(person=>searchKey(person.name).includes(query));
   const waiting=data.has_self&&!mine&&data.rooms.length>0;
   const pending=showPending&&unassigned.length>0&&data.rooms.length>0&&<section className="beta-room-unassigned" aria-label="未分配人員">
     <header><Users className="icon"/><h3>待分配 · {unassigned.length} 人</h3></header>
@@ -58,10 +57,8 @@ export function BetaRoomOverview({data,hasPlaylist}:{data:Overview;hasPlaylist?:
     {data.historical&&<WarningNotice>預分歷史的姓名與本人標示依目前名單顯示，結算帳單保留發布時姓名。</WarningNotice>}
     {waiting&&<p className="beta-room-waiting">我的包間尚待分配</p>}
     {data.self_waiting&&data.kind==='plan'&&<p className="beta-room-waiting">候補預分，不代表正式名額。</p>}
-    {(ordered.length>1||!!search||ordered.some(r=>r.people.length>6))&&<div className="beta-room-search room-lookup">
-      <Search className="icon"/><BetaInput aria-label="找人或包間" placeholder="找人或包間" value={search} onChange={e=>setSearch(e.target.value)}/>
-      {search&&<BetaButton variant="icon" aria-label="清除搜尋" onClick={()=>setSearch('')}><X className="icon"/></BetaButton>}
-    </div>}
+    {(ordered.length>1||!!search||ordered.length===1&&(visibleMemberCount+unassigned.length>6))&&
+      <ActivitySearch className="beta-room-search room-lookup" label="找人或包間" value={search} change={setSearch}/>}
     {query&&!visible.length&&!pending&&<p role="status">沒有符合的人員或包間。</p>}
     {waiting&&pending}
     {!ordered.length?<EmptyNotice>{data.kind==='actual'?'這版結算沒有按包間分配。':'尚未安排包間。'}</EmptyNotice>:

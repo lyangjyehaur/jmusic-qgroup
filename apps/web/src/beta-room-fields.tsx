@@ -1,5 +1,6 @@
+import {ActivitySearch, searchKey} from './beta-activity-search';
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Plus, Search, Trash2, Users, Undo2 } from 'lucide-react';
+import { Check, ChevronDown, Plus, Trash2, Users, Undo2 } from 'lucide-react';
 import { BetaButton, BetaInput } from './beta-ui';
 import { BetaCheckbox, BetaSelect } from './beta-fields';
 import { WorkspaceAvatar, useRemovedWorkspacePeople } from './beta-workspace-loader';
@@ -32,7 +33,7 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
     setLastMove({before:rooms.map(r=>r.person_ids),after:JSON.stringify(next.map(r=>[r.id,r.person_ids])),count:allowed.length,to:roomId});
     change(next);
   }
-  const visible=candidates.filter(person=>(filter==='all'?true:filter==='unassigned'?!roomFor(person.id):roomFor(person.id)?.id===filter)&&person.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).sort((a,b)=>Number(initiallyAssigned.has(a.id))-Number(initiallyAssigned.has(b.id)));
+  const visible=candidates.filter(person=>(filter==='all'?true:filter==='unassigned'?!roomFor(person.id):roomFor(person.id)?.id===filter)&&searchKey(person.label).includes(searchKey(query))).sort((a,b)=>Number(initiallyAssigned.has(a.id))-Number(initiallyAssigned.has(b.id)));
   const options:readonly (readonly [string,string])[]=[['','待分配'],...rooms.map((room,index)=>[room.id,room.name||'包間 '+(index+1)] as const)];
   // Only show direct choices when the room names fit alongside the person's name.
   const direct=rooms.length>0&&rooms.length<=2&&rooms.every(r=>r.name.trim()&&Array.from(r.name).length<=3)
@@ -63,7 +64,7 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
       </section>
       <section className="beta-room-assignments" aria-label="人員安排">
         <div className="row">
-          <div className="beta-room-search"><Search className="icon"/><BetaInput aria-label="搜尋分房人員" placeholder="搜尋人員" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+          <ActivitySearch className="beta-room-search" label="搜尋分房人員" placeholder="搜尋人員" value={query} change={setQuery}/>
           <BetaSelect label="顯示人員" value={filter} disabled={disabled} options={[["all","全部人員"],["unassigned","待分配"],...rooms.map((room,index)=>[room.id,room.name||'包間 '+(index+1)] as const)]} onChange={setFilter}/>
         </div>
         <div className="row">

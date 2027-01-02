@@ -58,7 +58,12 @@ test('room workspace selects people in a search, assigns the batch once and revi
   await button(page,'多選').click();
   const rows=page.locator('.beta-room-person'),names=await rows.getByRole('checkbox').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')||n.getAttribute('aria-labelledby')));expect(names.length).toBeGreaterThan(1);
   const search=page.getByRole('textbox',{name:'搜尋分房人員',exact:true});await search.fill('小青');await page.getByRole('checkbox',{name:/選取目前顯示的/}).check();
-  const selected=await rows.count();expect(selected).toBeGreaterThan(0);await page.locator('.room-batch').getByRole('button',{name:'同房',exact:true}).click();
+  const selected=await rows.count();expect(selected).toBeGreaterThan(0);
+  await button(page,'清除搜尋').click();await expect(search).toBeFocused();await expect(search).toHaveValue('');
+  await expect(rows).toHaveCount(names.length);await expect(rows.getByRole('checkbox',{checked:true})).toHaveCount(selected);
+  await search.fill('找不到');await search.press('Escape');await expect(search).toHaveValue('');
+  await search.press('Enter');await expect(page.getByRole('dialog')).toBeVisible();
+  await page.locator('.room-batch').getByRole('button',{name:'同房',exact:true}).click();
   await expect(page.locator('.room-batch')).toHaveCount(0);await search.fill('');await page.getByRole('combobox',{name:'顯示人員',exact:true}).click();await page.getByRole('option',{name:'同房',exact:true}).click();await expect(rows).toHaveCount(selected);
   await button(page,'展開包間設定').click();await button(page,'移除包間 1').click();await expect(page.getByText('移除包間後，'+selected+' 人回到待分配。',{exact:true})).toBeVisible();await button(page,'取消').click();await expect(rows).toHaveCount(selected);
   await page.getByRole('checkbox',{name:'已核對包間人員與付款人，確認保存。',exact:true}).check();await button(page,'保存預分包間').click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
@@ -220,4 +225,16 @@ test('finished playlist can advance to a song and prepare a private copy before 
   await button(page,'加入歌單').click();
   await expect(page.locator('.library-pick')).toContainText('已在我的歌單');
   expect(writes).toHaveLength(1);
+});
+
+test('clearing a song search preserves the filter and Escape returns to its trigger',async({page,context})=>{
+  await login(context);await songs(context);await page.setViewportSize({width:320,height:680});
+  await page.goto('/beta/activities/listen?view=songs&mix=unanswered&songq=第二');
+  const search=page.getByLabel('在歌單中搜尋');
+  await expect(page.locator('.beta-song-row')).toHaveCount(1);
+  await button(page,'清除歌單搜尋').click();await expect(search).toBeFocused();
+  await expect(page).not.toHaveURL(/songq=/);await expect(page).toHaveURL(/mix=unanswered/);
+  await expect(page.locator('.beta-song-row')).toHaveCount(3);
+  await search.fill('找不到');await search.press('Escape');await expect(search).toHaveValue('');
+  await search.press('Escape');await expect(search).toHaveCount(0);await expect(button(page,'搜尋歌單')).toBeFocused();
 });

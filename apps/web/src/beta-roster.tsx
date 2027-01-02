@@ -1,7 +1,8 @@
+import {ActivitySearch, searchKey} from './beta-activity-search';
 import { RegistrationRecovery } from './activity-registration';
 import { EventConnections,PairSongs,useEventSongs,useConnectionRoster } from './beta-event-connections';
 import { BetaActions } from './beta-compatible-workspace';
-import { BetaButton, BetaInput } from './beta-ui';
+import { BetaButton } from './beta-ui';
 import { type MouseEvent, useEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useLocation, useNavigate } from './router';
 import { useQuery } from '@tanstack/react-query';
@@ -167,8 +168,8 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
   const delegated=!!capabilities?.myScopes.length;
   const pending=(p:Participant)=>canManage&&p.withdrawalRequested;
   const searchable=canManage&&people.length>8;
-  const query=searchable?filter.trim().toLowerCase():'';
-  const visible=query?people.filter(p=>p.name.toLowerCase().includes(query)||p.managerName.toLowerCase().includes(query)):people;
+  const query=searchable?searchKey(filter):'';
+  const visible=query?people.filter(p=>searchKey(p.name).includes(query)||searchKey(p.managerName).includes(query)):people;
   const waiting=people.filter(p=>p.status==='waiting').length;
   return <>
     <section className="sheet beta-roster"  id="participants" ref={root} tabIndex={-1} aria-label="報名列表">
@@ -190,7 +191,7 @@ export function BetaRoster({id,people:registered,viewer,count,capabilities,open}
       <RegistrationRecovery viewer={viewer} id={id} mode="manage" link={panelLink}/>
       <RegistrationRecovery viewer={viewer} id={id} mode="signup" link={panelLink}/>
     </>}
-    {searchable&&<BetaInput type="search" value={filter} aria-label="搜尋參加人員" placeholder="搜尋姓名或代報人" onChange={e=>setFilter(e.target.value)}/>}
+    {searchable&&<ActivitySearch className="beta-roster-search" type="search" label="搜尋參加人員" placeholder="搜尋姓名或代報人" value={filter} change={setFilter}/>}
     {query&&!visible.length&&<p>找不到符合的人員。</p>}
     {access.isError&&<p role="status">無法核對群資格。<BetaButton variant="quiet" onClick={()=>void access.refetch()}>重新核對</BetaButton></p>}
     {!!people.length&&<ul aria-label="參加人員">{visible.map(p=>{
