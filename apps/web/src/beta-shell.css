@@ -200,16 +200,15 @@
 .beta-app .beta-dialog-actions .btn{min-height:45px}
 .beta-app .beta-dialog-actions .discard{color:var(--app-error)}
 /* Keep portal notices inside the active Beta surface, including the active dialog. */
-.beta-app .beta-toasts{position:fixed;z-index:var(--app-layer-toast);top:calc(var(--app-space-3) + var(--safe-area-top,0px));max-height:40dvh;overflow-y:auto;padding:var(--app-space-3);left:50%;transform:translateX(-50%);width:max-content;max-width:min(400px,calc(100% - 2 * var(--app-space-4)));pointer-events:none;display:grid;gap:var(--app-space-2);overscroll-behavior:contain}
+.beta-app .beta-toasts{position:fixed;z-index:var(--app-layer-toast);inset:auto;margin:0;border:0;background:transparent;height:auto;top:calc(var(--toast-top,0px) + var(--app-space-3) + var(--safe-area-top,0px));max-height:calc(var(--toast-height,100dvh) * .4);overflow-y:auto;padding:var(--app-space-3);left:50%;transform:translateX(-50%);width:max-content;max-width:min(400px,calc(100% - 2 * var(--app-space-4)));pointer-events:none;display:grid;gap:var(--app-space-2);overscroll-behavior:contain}
 .beta-app .beta-toasts .operation-toast-item{display:flex;align-items:center;gap:var(--app-space-2);background:var(--ink);color:var(--surface);box-shadow:0 6px 24px #0002;border-radius:17px;padding:var(--app-space-1) var(--app-space-1) var(--app-space-1) var(--app-space-3);font-size:var(--app-font-meta);animation:beta-rise .26s var(--e);pointer-events:none}
 .beta-app .beta-toasts .operation-toast{white-space:pre-line;overflow-wrap:anywhere;min-width:0}
 .beta-app .beta-toasts .operation-toast-item>.icon{height:20px;width:20px}
 .beta-app .beta-toasts .operation-toast-item[data-tone=success]>.icon{background:var(--green);color:var(--active);border-radius:50%;padding:var(--app-optical-3);stroke-width:3}
 .beta-app .beta-toasts .operation-toast-item[data-tone=error]>.icon{color:var(--warm)}
-.beta-app .beta-toasts .circle{color:inherit;pointer-events:auto;opacity:.85}
+.beta-app .beta-toasts .circle{color:inherit;background:none;pointer-events:auto;opacity:.85;width:40px;height:40px;min-height:40px;flex:none}
 .beta-app .beta-toasts .circle .icon{width:16px;height:16px}
-.beta-app .beta-dialog>.beta-toasts{position:static;padding:0;width:100%;max-width:none;transform:none;margin-top:var(--app-space-3)}
-.beta-app .beta-dialog .beta-toasts .circle{background:none}
+.beta-app .beta-toasts::backdrop{background:transparent;pointer-events:none}
 .beta-app .beta-update-notices{display:grid;gap:var(--beta-space-px-6);margin:var(--beta-space-px-6) auto 0;width:min(816px,calc(100% - 32px))}
 .beta-app .beta-update-notice{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--beta-space-px-6);padding:var(--beta-space-px-2) var(--beta-space-px-4) var(--beta-space-px-2) var(--beta-space-px-12);background:var(--surface);border:1px solid var(--edge);border-radius:14px;font-size:var(--beta-font-px-13)}
 .beta-app .beta-update-notice>.icon{color:var(--muted)}
@@ -355,3 +354,11 @@
   .beta-app .notice-loading{animation:beta-notice-in .14s ease-out .12s backwards}
 }
 @keyframes beta-notice-in{from{opacity:0}to{opacity:1}}
+
+/* Embedded browsers without the Popover API need a transform-free containing block. */
+.beta-app .beta-dialog[data-fixed-toast]{animation:none;transition:none;translate:none}
+@media(--app-beta-mobile){
+ .beta-app .beta-dialog[data-fixed-toast]:not(.beta-finance-editor-dialog,.beta-room-editor-dialog){
+   transform:none;top:auto;bottom:max(0px,calc(100% - var(--beta-visible-top) - var(--beta-visible-height)))
+ }
+}

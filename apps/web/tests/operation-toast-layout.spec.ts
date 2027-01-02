@@ -109,8 +109,7 @@ test('wrapped dialog title and safe area keep close usable, then feedback return
     };
     rename(data); await route.fulfill({ response, json: data });
   });
-  await page.goto('/music'); await page.addStyleTag({ content: ':root { --browser-safe-area-top:36px; }' });
-  await page.getByRole('link', { name: title, exact: true }).first().click();
+  await page.goto('/music?entry=sub-0'); await page.addStyleTag({ content: ':root { --browser-safe-area-top:36px; }' });
   await page.getByRole('button', { name: '選取此詞條', exact: true }).click(); await closeMusicLevel(page);
   await page.clock.install(); await page.getByRole('button', { name: '保存我的成分', exact: true }).click();
   const dialog = page.getByRole('dialog').filter({ has: page.locator(stack) }); await expect(dialog.locator(stack)).toBeVisible();

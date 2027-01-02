@@ -15,6 +15,45 @@ async function create(page:Page,name='Beta 草稿'){
   return new URL(page.url()).pathname.split('/')[4]!;
 }
 
+for(const width of [320,390,1280])test('Beta toast stays at the viewport top when a dialog opens at '+width+'px',async({page,context})=>{
+  await login(context);
+  if(width===320)await page.addInitScript(()=>{
+    Object.defineProperty(HTMLElement.prototype,'showPopover',{value:undefined});
+  });
+  await page.setViewportSize({width,height:740});
+  await create(page);
+  await page.getByLabel('活動名稱').fill('提示位置驗證');
+  await page.clock.install();
+  await button(page,'保存活動草稿').click();
+  const toast=page.locator('.beta-toasts');
+  await expect(toast.getByRole('status')).toHaveText('活動草稿已保存。');
+  const position=()=>toast.evaluate(el=>{
+    const {top,left,width}=el.getBoundingClientRect();
+    return [Math.round(top),Math.round(left+width/2)];
+  });
+  const initial=await position();
+  expect(initial[0]).toBeLessThan(40);
+  expect(initial[1]).toBe(width/2);
+  await button(page,'活動日期').click();
+  const dialog=page.getByRole('dialog',{name:'活動日期'});
+  await expect(dialog.locator('.beta-toasts')).toBeVisible();
+  await expect.poll(position,{timeout:1500}).toEqual(initial);
+  await button(page,'取消選擇').click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(position).toEqual(initial);
+  await button(page,'活動日期').click();
+  await expect(dialog.locator('.beta-toasts')).toBeVisible();
+  await page.setViewportSize({width,height:330});
+  await dialog.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await expect.poll(position).toEqual(initial);
+  const close=toast.getByRole('button',{name:'關閉提示'});
+  await close.focus();await expect(close).toBeFocused();
+  await page.clock.fastForward(6000);
+  await close.click();await expect(toast).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await button(page,'取消選擇').click();await expect(button(page,'活動日期')).toBeFocused();
+});
+
 test('hosted scans personal pages, excludes drafts and other organizers, and restores search and card focus',async({page,context})=>{
   await login(context);
   const seen:number[]=[];

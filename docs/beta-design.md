@@ -109,7 +109,7 @@
 | 單選、勾選、開關、計數 | [BetaSelect、BetaCheckbox、BetaSwitch、BetaCount](../apps/web/src/beta-fields.tsx) 與 [beta-fields.css](../apps/web/src/beta-fields.css) |
 | 日期、時段、期限 | [BetaDateField](../apps/web/src/beta-date-field.tsx) 與 [日期運算](../apps/web/src/beta-datetime.ts) |
 | 確認、預覽、焦點與掛載位置 | [BetaDialog、BetaSurface](../apps/web/src/beta-dialog.tsx) |
-| 操作成功或失敗 | [操作提示](../apps/web/src/operation-toast.tsx) 及 `.beta-toasts`，彈窗開啟時讓訊息在彈窗內可見 |
+| 操作成功或失敗 | [操作提示](../apps/web/src/operation-toast.tsx) 及 `.beta-toasts`，固定於可視區域上方置中，彈窗內仍可聚焦關閉，避免跟著內容捲動或撐高彈窗 |
 
 沿用 `@base-ui/react` 的互動與可及性機制。一般欄位高度至少 44px。選擇器、日期和開關都要涵蓋鍵盤、觸控、選中、錯誤、停用及鎖定。浮層掛在 Beta 主題內，關閉後焦點回到觸發處。錯誤要留在可修正的位置，短暫提示不能是唯一恢復入口。
 
